@@ -1226,7 +1226,7 @@
   <data name="Acc_LoginKeyInputLabel" xml:space="preserve"><value>登录密钥</value></data>
   <data name="Acc_LoginKeyInputPlaceholder" xml:space="preserve"><value>输入osmk_开头的登录密钥</value></data>
   <data name="Acc_RowTwoFa" xml:space="preserve"><value>两步验证（2FA）</value></data>
-  <data name="Acc_RowTwoFaDesc" xml:space="preserve"><value>使用邮箱密码登录时需额外校验6位动态验证码</value></data>
+  <data name="Acc_RowTwoFaDesc" xml:space="preserve"><value>登录时可使用验证器、邮箱验证码或已配对的手机确认</value></data>
   <data name="Acc_TwoFaEnabled" xml:space="preserve"><value>已开启</value></data>
   <data name="Acc_TwoFaDisabled" xml:space="preserve"><value>未开启</value></data>
   <data name="Acc_EnableTwoFaBtn" xml:space="preserve"><value>开启2FA</value></data>
@@ -1818,4 +1818,8 @@
   <data name="FastUpdate_LaunchInstaller" xml:space="preserve"><value>正在启动安装程序</value></data>
   <data name="FastUpdate_InstallerInvalid" xml:space="preserve"><value>安装包与发布信息不符，已停止更新。请重新下载或联系管理员。</value></data>
   <data name="FastUpdate_InstallerPermission" xml:space="preserve"><value>未启动安装程序。请重试并在系统提示时确认。</value></data>
+  <data name="Acc_FactorEmailSend" xml:space="preserve"><value>发送邮箱验证码</value></data>
+  <data name="Acc_FactorEmailResend" xml:space="preserve"><value>重新发送邮箱验证码</value></data>
+  <data name="Acc_FactorEmailExisting" xml:space="preserve"><value>使用已收到的邮箱验证码</value></data>
+  <data name="Acc_FactorEmailSent" xml:space="preserve"><value>请输入发送至{0}的6位验证码。</value></data>
 </root>

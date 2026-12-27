@@ -60,7 +60,9 @@ public sealed partial class AccountPage : Page
 
         bool loggedIn = false;
         bool expired = false;
-        AddPhoneApproval(dlg, panel, descText, codeBox, feedbackText, twoFaToken, session =>
+        long generation = acc.LoginGeneration;
+        bool emailMode = false;
+        AddLoginFactors(dlg, panel, descText, codeBox, feedbackText, twoFaToken, value => emailMode = value, session =>
         {
             acc.ApplyLoginSession(session.Email, session);
             loggedIn = true;
@@ -68,11 +70,11 @@ public sealed partial class AccountPage : Page
 
         dlg.PrimaryButtonClick += async (_, args) =>
         {
-            string code = new string(codeBox.Text.Where(char.IsDigit).ToArray());
-            if (code.Length != 6)
+            string code = codeBox.Text.Trim();
+            if (code.Length != 6 || !code.All(char.IsAsciiDigit))
             {
                 args.Cancel = true;
-                feedbackText.Text = LocalizationService.GetString("Acc_ErrEnterTwoFaCode");
+                feedbackText.Text = LocalizationService.GetString(emailMode ? "Acc_ErrEnterOtpFirst" : "Acc_ErrEnterTwoFaCode");
                 return;
             }
 
@@ -80,7 +82,10 @@ public sealed partial class AccountPage : Page
             try
             {
                 feedbackText.Text = string.Empty;
-                var res = await acc.VerifyTwoFaLoginAsync(twoFaToken, code);
+                panel.IsHitTestVisible = false;
+                bool useEmail = emailMode;
+                var res = await acc.VerifyTwoFaLoginAsync(twoFaToken, code, useEmail);
+                if (generation != acc.LoginGeneration || XamlRoot == null) return;
                 if (res.RequiresCaptcha && res.Challenge != null)
                 {
                     var verified = await CloudCaptchaWindow.ShowChallengeAsync<AccountLoginSessionData>(
@@ -97,7 +102,8 @@ public sealed partial class AccountPage : Page
 
                 if (res.Ok && res.Data != null && !string.IsNullOrWhiteSpace(res.Data.Stoken))
                 {
-                    acc.ApplyLoginSession(email, res.Data);
+                    if (generation != acc.LoginGeneration || XamlRoot == null || !acc.HasAgreementConsent) return;
+                    acc.ApplyLoginSession(res.Data.Email.Length > 0 ? res.Data.Email : email, res.Data);
                     loggedIn = true;
                     return;
                 }
@@ -109,12 +115,15 @@ public sealed partial class AccountPage : Page
                 }
 
                 args.Cancel = true;
-                feedbackText.Text = acc.FormatFriendlyError(res.Code, res.HttpStatusCode, res.RetryAfter);
+                feedbackText.Text = useEmail && res.Code == OsmiumErrorCode.TwoFaInvalid
+                    ? LocalizationService.GetString("Acc_ErrOtpInvalid")
+                    : acc.FormatFriendlyError(res.Code, res.HttpStatusCode, res.RetryAfter);
                 codeBox.SelectAll();
                 codeBox.Focus(FocusState.Programmatic);
             }
             finally
             {
+                panel.IsHitTestVisible = true;
                 deferral.Complete();
             }
         };
@@ -190,6 +199,7 @@ public sealed partial class AccountPage : Page
         };
 
         bool loggedIn = false;
+        string? pendingTwoFaToken = null;
 
         dlg.PrimaryButtonClick += async (_, args) =>
         {
@@ -227,6 +237,13 @@ public sealed partial class AccountPage : Page
                     res = verified;
                 }
 
+                if (res.RequiresTwoFa && res.TwoFaChallenge is { TwoFaToken.Length: > 0 } challenge)
+                {
+                    pendingTwoFaToken = challenge.TwoFaToken;
+                    keyBox.Password = string.Empty;
+                    return;
+                }
+
                 if (res.Ok && acc.IsLoggedIn)
                 {
                     loggedIn = true;
@@ -245,6 +262,12 @@ public sealed partial class AccountPage : Page
         if (await dlg.ShowAsync() == ContentDialogResult.Secondary)
         {
             await SignInWithPasskeyAsync();
+            return;
+        }
+
+        if (pendingTwoFaToken != null && acc.HasAgreementConsent && !acc.IsLoggedIn)
+        {
+            await ShowTwoFaVerifyDialogAsync(string.Empty, pendingTwoFaToken);
             return;
         }
 

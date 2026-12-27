@@ -1226,7 +1226,7 @@
   <data name="Acc_LoginKeyInputLabel" xml:space="preserve"><value>Login Key</value></data>
   <data name="Acc_LoginKeyInputPlaceholder" xml:space="preserve"><value>Enter login key starting with osmk_</value></data>
   <data name="Acc_RowTwoFa" xml:space="preserve"><value>Two-Factor Authentication (2FA)</value></data>
-  <data name="Acc_RowTwoFaDesc" xml:space="preserve"><value>Require a 6-digit authenticator code when signing in with email and password</value></data>
+  <data name="Acc_RowTwoFaDesc" xml:space="preserve"><value>Confirm sign-in with your authenticator, email or a paired phone</value></data>
   <data name="Acc_TwoFaEnabled" xml:space="preserve"><value>Enabled</value></data>
   <data name="Acc_TwoFaDisabled" xml:space="preserve"><value>Disabled</value></data>
   <data name="Acc_EnableTwoFaBtn" xml:space="preserve"><value>Enable 2FA</value></data>
@@ -1818,4 +1818,8 @@
   <data name="FastUpdate_LaunchInstaller" xml:space="preserve"><value>Starting the installer</value></data>
   <data name="FastUpdate_InstallerInvalid" xml:space="preserve"><value>The installer does not match the published release. Download it again or contact the administrator.</value></data>
   <data name="FastUpdate_InstallerPermission" xml:space="preserve"><value>The installer was not started. Try again and approve the system prompt.</value></data>
+  <data name="Acc_FactorEmailSend" xml:space="preserve"><value>Send an email code</value></data>
+  <data name="Acc_FactorEmailResend" xml:space="preserve"><value>Resend email code</value></data>
+  <data name="Acc_FactorEmailExisting" xml:space="preserve"><value>Use the code sent by email</value></data>
+  <data name="Acc_FactorEmailSent" xml:space="preserve"><value>Enter the 6-digit code sent to {0}.</value></data>
 </root>

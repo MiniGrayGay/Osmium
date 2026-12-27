@@ -168,8 +168,8 @@ public sealed partial class AccountPage
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
-    private void AddPhoneApproval(ContentDialog dialog, StackPanel panel, TextBlock description, TextBox code,
-        TextBlock message, string token, Action<AccountLoginSessionData> success)
+    private void AddLoginFactors(ContentDialog dialog, StackPanel panel, TextBlock description, TextBox code,
+        TextBlock message, string token, Action<bool> selectEmail, Action<AccountLoginSessionData> success)
     {
         var account = App.Engine.AccountService;
         long generation = account.LoginGeneration;
@@ -184,24 +184,117 @@ public sealed partial class AccountPage
             FontSize = 30, TextAlignment = TextAlignment.Center,
             CharacterSpacing = 140, Visibility = Visibility.Collapsed
         };
+        var send = new Button { HorizontalAlignment = HorizontalAlignment.Stretch };
+        var switchCode = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, Visibility = Visibility.Collapsed };
         panel.Children.Add(number);
+        panel.Children.Add(switchCode);
+        panel.Children.Add(send);
         panel.Children.Add(action);
+        var countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        long retryAt = 0;
+        string? destination = null;
+        bool email = false;
+        bool sending = false;
         bool closed = false;
         CancellationTokenSource? active = null;
         bool Available() => !closed && XamlRoot != null && account.LoginGeneration == generation && account.HasAgreementConsent;
+        void UpdateSend()
+        {
+            int seconds = (int)Math.Max(0, (retryAt - Environment.TickCount64 + 999) / 1000);
+            if (seconds == 0) countdown.Stop();
+            send.Content = seconds > 0
+                ? string.Format(LocalizationService.GetString("Acc_OtpResendCooldownFmt"), seconds)
+                : LocalizationService.GetString(destination == null ? "Acc_FactorEmailSend" : "Acc_FactorEmailResend");
+            send.IsEnabled = !sending && seconds == 0 && active == null;
+            switchCode.IsEnabled = !sending && active == null;
+        }
         void ShowCode(bool waiting)
         {
             code.Visibility = waiting ? Visibility.Collapsed : Visibility.Visible;
-            description.Text = LocalizationService.GetString(waiting ? "Acc_PhoneInstructions" : "Acc_TwoFaLoginDesc");
+            send.Visibility = waiting ? Visibility.Collapsed : Visibility.Visible;
+            switchCode.Visibility = !waiting && destination != null ? Visibility.Visible : Visibility.Collapsed;
+            switchCode.Content = LocalizationService.GetString(email ? "Acc_PhoneFallback" : "Acc_FactorEmailExisting");
+            code.Header = LocalizationService.GetString(email ? "Acc_RowOtp" : "Acc_TwoFaCodeLabel");
+            description.Text = waiting ? LocalizationService.GetString("Acc_PhoneInstructions")
+                : email ? string.Format(LocalizationService.GetString("Acc_FactorEmailSent"), destination)
+                    + "\n" + LocalizationService.GetString("Acc_EmailCodeSpamHint")
+                : LocalizationService.GetString("Acc_TwoFaLoginDesc");
+            UpdateSend();
             number.Visibility = waiting ? Visibility.Visible : Visibility.Collapsed;
             action.Content = LocalizationService.GetString(waiting ? "Acc_PhoneFallback" : "Acc_PhoneRequest");
             dialog.IsPrimaryButtonEnabled = !waiting;
             code.Text = "";
             if (!waiting) number.Text = "";
         }
+        countdown.Tick += (_, _) => UpdateSend();
+        UpdateSend();
+        switchCode.Click += (_, _) =>
+        {
+            if (!Available() || sending || active != null || !panel.IsHitTestVisible || destination == null) return;
+            email = !email;
+            selectEmail(email);
+            message.Text = "";
+            ShowCode(false);
+            code.Focus(FocusState.Programmatic);
+        };
+        send.Click += async (_, _) =>
+        {
+            if (!Available() || sending || active != null || !panel.IsHitTestVisible || retryAt > Environment.TickCount64) return;
+            sending = true;
+            message.Text = "";
+            action.IsEnabled = dialog.IsPrimaryButtonEnabled = false;
+            UpdateSend();
+            try
+            {
+                var result = await account.SendTwoFaEmailAsync(token);
+                if (!Available()) return;
+                if (result.RequiresCaptcha && result.Challenge != null)
+                {
+                    var solved = await CloudCaptchaWindow.ShowChallengeAsync<AccountOtpSentData>(account, result.Challenge);
+                    if (!Available()) return;
+                    if (solved == null)
+                    {
+                        message.Text = LocalizationService.GetString("Conn_CaptchaCancelled");
+                        return;
+                    }
+                    result = solved;
+                }
+                if (!result.Ok || result.Data == null)
+                {
+                    message.Text = account.FormatFriendlyError(result.Code, result.HttpStatusCode, result.RetryAfter);
+                    if (result.RetryAfter is { TotalSeconds: > 0 } retry)
+                    {
+                        retryAt = Environment.TickCount64 + (long)Math.Min(300000, retry.TotalMilliseconds);
+                        countdown.Start();
+                    }
+                    return;
+                }
+                destination = result.Data.MaskedEmail;
+                email = true;
+                selectEmail(true);
+                retryAt = Environment.TickCount64 + Math.Clamp(result.Data.RetryAfterSeconds, 60, 300) * 1000L;
+                countdown.Start();
+                ShowCode(false);
+                code.Focus(FocusState.Programmatic);
+            }
+            catch
+            {
+                if (Available()) message.Text = LocalizationService.GetString("Acc_ErrNetwork");
+            }
+            finally
+            {
+                sending = false;
+                if (!closed)
+                {
+                    action.IsEnabled = dialog.IsPrimaryButtonEnabled = true;
+                    UpdateSend();
+                }
+            }
+        };
         dialog.Closed += (_, _) =>
         {
             closed = true;
+            countdown.Stop();
             active?.Cancel();
             number.Text = "";
         };
@@ -221,13 +314,13 @@ public sealed partial class AccountPage
             if (active != null)
             {
                 active.Cancel();
-                ShowCode(false);
-                action.Visibility = Visibility.Collapsed;
+                action.IsEnabled = false;
                 return;
             }
-            if (!Available()) return;
+            if (!Available() || sending || !panel.IsHitTestVisible) return;
             using var attempt = new CancellationTokenSource();
             active = attempt;
+            UpdateSend();
             var ct = attempt.Token;
             message.Text = "";
             action.IsEnabled = false;
@@ -280,8 +373,8 @@ public sealed partial class AccountPage
                 if (!completed && id != null) _ = account.CancelPhoneApprovalAsync(token, id);
                 if (!closed && !completed)
                 {
-                    if (!ct.IsCancellationRequested) ShowCode(false);
-                    action.Visibility = Visibility.Collapsed;
+                    action.IsEnabled = true;
+                    ShowCode(false);
                 }
             }
         };

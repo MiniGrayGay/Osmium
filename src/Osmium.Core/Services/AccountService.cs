@@ -1149,12 +1149,17 @@ public sealed partial class AccountService : IDisposable
             blocked_user_id = blockedUserId
         });
 
-    public Task<AccountApiResult<AccountLoginSessionData>> VerifyTwoFaLoginAsync(string twoFaToken, string code)
-        => SendAnonymousJsonAsync<AccountLoginSessionData>(HttpMethod.Post, "/api/auth/login/2fa/verify", new
-        {
-            two_fa_token = twoFaToken.Trim(),
-            code = code.Trim()
-        }, retryOnTransient: false);
+    public Task<AccountApiResult<AccountOtpSentData>> SendTwoFaEmailAsync(string twoFaToken)
+        => SendAnonymousJsonAsync<AccountOtpSentData>(HttpMethod.Post, "/api/auth/login/2fa/email/send-code",
+            new { two_fa_token = twoFaToken.Trim() }, retryOnTransient: false);
+
+    public Task<AccountApiResult<AccountLoginSessionData>> VerifyTwoFaLoginAsync(string twoFaToken, string code, bool useEmail = false)
+    {
+        string token = twoFaToken.Trim();
+        return SendAnonymousJsonAsync<AccountLoginSessionData>(HttpMethod.Post, "/api/auth/login/2fa/verify",
+            useEmail ? new { two_fa_token = token, code = code.Trim(), factor = "email" }
+                     : new { two_fa_token = token, code = code.Trim() }, retryOnTransient: false);
+    }
 
     public async Task<AccountApiResult<AccountLoginSessionData>> LoginWithKeyAsync(string loginKey)
     {

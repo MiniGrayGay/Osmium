@@ -706,6 +706,12 @@ public sealed class AccountPasswordSetData
 
 public sealed class AccountOtpSentData
 {
+    [JsonPropertyName("retry_after")]
+    public int RetryAfterSeconds { get; set; }
+
+    [JsonPropertyName("masked_email")]
+    public string MaskedEmail { get; set; } = string.Empty;
+
     [JsonPropertyName("expires_in")]
     public int ExpiresIn
     {

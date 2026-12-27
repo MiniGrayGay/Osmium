@@ -3508,9 +3508,9 @@ class RemoteSessionController extends ChangeNotifier {
       if (_isStale(epoch) || revision != _recovery.revision) return;
       if (_phase == SessionPhase.streaming && _sessionHandle != null) {
         if (SessionRecovery.silent(_sessionHandle)) _recoverStream();
-      } else if (!resumed && _attemptNetwork != revision && _request?.lanPeer == null &&
+      } else if (_attemptNetwork != revision && _request?.lanPeer == null &&
           (_phase == SessionPhase.negotiatingTransport || _phase == SessionPhase.connectingRelay)) {
-        _retryNetwork();
+        if (!resumed) _retryNetwork();
       }
     });
   }

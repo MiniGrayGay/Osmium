@@ -173,7 +173,7 @@ function message(item, kind) {
     if (Buffer.byteLength(JSON.stringify(body)) > 23400) {
         body = Array.from(body).slice(0, 3600).join('') + '\n请前往GitHub查看完整内容。';
     }
-    return { id: item.id, author, body, kind, created, updated, reactions:counts(item) };
+    return { id:item.id, author, userId:item.user?.id, body, kind, created, updated, reactions:counts(item) };
 }
 
 async function deliver(number, tasks, post) {

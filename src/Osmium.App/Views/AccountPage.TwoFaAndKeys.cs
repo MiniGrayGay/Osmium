@@ -60,6 +60,11 @@ public sealed partial class AccountPage : Page
 
         bool loggedIn = false;
         bool expired = false;
+        AddPhoneApproval(dlg, panel, descText, codeBox, feedbackText, twoFaToken, session =>
+        {
+            acc.ApplyLoginSession(session.Email, session);
+            loggedIn = true;
+        });
 
         dlg.PrimaryButtonClick += async (_, args) =>
         {
@@ -179,6 +184,7 @@ public sealed partial class AccountPage : Page
             Title = LocalizationService.GetString("Acc_ModeLoginKey"),
             Content = panel,
             PrimaryButtonText = LocalizationService.GetString("Acc_SubmitLogin"),
+            SecondaryButtonText = acc.CanUseDeviceKeys ? LocalizationService.GetString("Acc_DeviceKeyLogin") : "",
             CloseButtonText = LocalizationService.GetString("Dialog_Cancel"),
             DefaultButton = ContentDialogButton.Primary
         };
@@ -236,7 +242,11 @@ public sealed partial class AccountPage : Page
             }
         };
 
-        await dlg.ShowAsync();
+        if (await dlg.ShowAsync() == ContentDialogResult.Secondary)
+        {
+            await SignInWithPasskeyAsync();
+            return;
+        }
 
         if (loggedIn)
         {
@@ -608,8 +618,8 @@ public sealed partial class AccountPage : Page
                     });
                     infoStack.Children.Add(new TextBlock
                     {
-                        Text = item.KeyPrefix,
-                        FontFamily = new FontFamily("Consolas"),
+                        Text = item.KeyPrefix == "Passkey" ? LocalizationService.GetString("Acc_DeviceKeyLabel") : item.KeyPrefix,
+                        FontFamily = item.KeyPrefix == "Passkey" ? FontFamily : new FontFamily("Consolas"),
                         FontSize = 12,
                         Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
                     });
@@ -675,6 +685,8 @@ public sealed partial class AccountPage : Page
                 Title = LocalizationService.GetString("Acc_RowLoginKeys"),
                 Content = rootPanel,
                 PrimaryButtonText = LocalizationService.GetString("Acc_CreateLoginKeyBtn"),
+                SecondaryButtonText = acc.CanUseDeviceKeys ? LocalizationService.GetString("Acc_DeviceKeyAdd") : "",
+                IsSecondaryButtonEnabled = acc.HasPassword,
                 CloseButtonText = LocalizationService.GetString("Dialog_Close"),
                 DefaultButton = ContentDialogButton.Close,
                 IsPrimaryButtonEnabled = acc.HasEmail
@@ -688,7 +700,12 @@ public sealed partial class AccountPage : Page
             _ = ReloadListAsync();
 
             var result = await dlg.ShowAsync();
-            if (result == ContentDialogResult.Primary)
+            if (result == ContentDialogResult.Secondary)
+            {
+                await ShowCreateDeviceKeyAsync();
+                reopenAfterCreate = acc.IsLoggedIn && !acc.IsLocked;
+            }
+            else if (result == ContentDialogResult.Primary)
             {
                 bool created = await ShowCreateLoginKeyDialogAsync();
                 reopenAfterCreate = created;

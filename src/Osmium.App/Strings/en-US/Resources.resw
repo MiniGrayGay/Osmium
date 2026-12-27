@@ -1221,8 +1221,8 @@
   <data name="QL_ErrLimitExceeded" xml:space="preserve"><value>Maximum Quick Launch app limit reached (100 apps).</value></data>
   <data name="QL_ErrGeneric" xml:space="preserve"><value>Operation failed. Please check the network and target computer status.</value></data>
   <data name="Acc_ModeLoginKey" xml:space="preserve"><value>Sign in with Login Key</value></data>
-  <data name="Acc_ModeLoginKeyDesc" xml:space="preserve"><value>Use a generated login key to sign in quickly without password or 2FA</value></data>
-  <data name="Acc_LoginKeyDialogDesc" xml:space="preserve"><value>Enter a login key created on your desktop or mobile Osmium app.</value></data>
+  <data name="Acc_ModeLoginKeyDesc" xml:space="preserve"><value>Use a passkey or enter an existing login key</value></data>
+  <data name="Acc_LoginKeyDialogDesc" xml:space="preserve"><value>Use a passkey with system verification or enter your existing login key.</value></data>
   <data name="Acc_LoginKeyInputLabel" xml:space="preserve"><value>Login Key</value></data>
   <data name="Acc_LoginKeyInputPlaceholder" xml:space="preserve"><value>Enter login key starting with osmk_</value></data>
   <data name="Acc_RowTwoFa" xml:space="preserve"><value>Two-Factor Authentication (2FA)</value></data>
@@ -1249,7 +1249,7 @@
   <data name="Acc_RemoveBtn" xml:space="preserve"><value>Remove</value></data>
   <data name="Acc_Loading" xml:space="preserve"><value>Loading...</value></data>
   <data name="Acc_RowLoginKeys" xml:space="preserve"><value>Login Keys</value></data>
-  <data name="Acc_RowLoginKeysDesc" xml:space="preserve"><value>Create high-entropy keys for quick passwordless sign-in across devices</value></data>
+  <data name="Acc_RowLoginKeysDesc" xml:space="preserve"><value>Add a passkey or manage login keys across your devices</value></data>
   <data name="Acc_ManageLoginKeysBtn" xml:space="preserve"><value>Manage Keys</value></data>
   <data name="Acc_CreateLoginKeyBtn" xml:space="preserve"><value>Create Key</value></data>
   <data name="Acc_LoginKeysEmpty" xml:space="preserve"><value>No login keys yet. Click below to create one.</value></data>
@@ -1802,4 +1802,15 @@
   <data name="About_CloudProviderLambda" xml:space="preserve"><value>Λ Lambda</value></data>
   <data name="About_CloudProviderAnd" xml:space="preserve"><value>and</value></data>
   <data name="About_CloudProviderAliyun" xml:space="preserve"><value>Aliyun</value></data>
+  <data name="Acc_DeviceKeyLogin" xml:space="preserve"><value>Use a passkey</value></data>
+  <data name="Acc_DeviceKeyAdd" xml:space="preserve"><value>Add passkey</value></data>
+  <data name="Acc_DeviceKeyAbout" xml:space="preserve"><value>Use Windows Hello or a security key. Osmium stores the public key. Accounts with two-step verification still require the second step.</value></data>
+  <data name="Acc_DeviceKeyLabel" xml:space="preserve"><value>Passkey</value></data>
+  <data name="Acc_DeviceKeyCancelled" xml:space="preserve"><value>System verification was cancelled or no matching key was found.</value></data>
+  <data name="Acc_DeviceKeyFailed" xml:space="preserve"><value>Unable to use this key. Check Windows Hello or your security key.</value></data>
+  <data name="Acc_PhoneRequest" xml:space="preserve"><value>Confirm on phone</value></data>
+  <data name="Acc_PhoneInstructions" xml:space="preserve"><value>Enter this number in Osmium on your paired phone and approve the sign-in within two minutes.</value></data>
+  <data name="Acc_PhoneFallback" xml:space="preserve"><value>Use authenticator instead</value></data>
+  <data name="Acc_PhoneDenied" xml:space="preserve"><value>Your phone declined the sign-in.</value></data>
+  <data name="Acc_PhoneExpired" xml:space="preserve"><value>Confirmation expired. Use your authenticator instead.</value></data>
 </root>

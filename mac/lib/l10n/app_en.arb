@@ -1,5 +1,9 @@
 {
   "@@locale": "en",
+  "cloudProviderLabel": "Cloud services by",
+  "cloudProviderLambda": "Λ Lambda",
+  "cloudProviderAnd": "and",
+  "cloudProviderAliyun": "Aliyun",
   "feedbackTitle": "Feedback",
   "feedbackSuggest": "Suggestions",
   "feedbackNew": "New report",

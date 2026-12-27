@@ -1684,6 +1684,16 @@
                             </StackPanel>
                         </Border>
 
+                        <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="6" Margin="0,12,0,0">
+                            <TextBlock x:Name="AboutCloudLabel" FontSize="13" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock x:Name="AboutCloudLambda" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock x:Name="AboutCloudJoin" FontSize="13" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Image Source="ms-appx:///Assets/icons/aliyun.png" Width="16" Height="13"
+                                   VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock x:Name="AboutCloudAliyun" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
                         <TextBlock x:Name="AboutFooterCopyrightText"
                                    FontSize="12"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"

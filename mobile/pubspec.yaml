@@ -50,6 +50,7 @@ flutter:
   assets:
     - assets/licenses/
     - assets/images/osmium_logo.png
+    - assets/images/aliyun.png
     - assets/images/osmium_launch_atlas.webp
     - assets/images/osmium_launch_frames.json
     - assets/images/windows_default_wallpaper.jpg

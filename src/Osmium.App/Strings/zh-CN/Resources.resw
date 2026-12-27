@@ -1798,4 +1798,8 @@
   <data name="Feedback_Web" xml:space="preserve"><value>手动登录</value></data>
   <data name="Feedback_ReadFailed" xml:space="preserve"><value>无法读取本地日志。你仍可以直接填写反馈。</value></data>
   <data name="Feedback_RecordFmt" xml:space="preserve"><value>{0} - {1} - {2}</value></data>
+  <data name="About_CloudProviderLabel" xml:space="preserve"><value>云计算服务由：</value></data>
+  <data name="About_CloudProviderLambda" xml:space="preserve"><value>Λ Lambda</value></data>
+  <data name="About_CloudProviderAnd" xml:space="preserve"><value>和</value></data>
+  <data name="About_CloudProviderAliyun" xml:space="preserve"><value>Aliyun提供</value></data>
 </root>

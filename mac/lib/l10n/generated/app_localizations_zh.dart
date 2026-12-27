@@ -10,6 +10,18 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get cloudProviderLabel => '云计算服务由：';
+
+  @override
+  String get cloudProviderLambda => 'Λ Lambda';
+
+  @override
+  String get cloudProviderAnd => '和';
+
+  @override
+  String get cloudProviderAliyun => 'Aliyun提供';
+
+  @override
   String get feedbackTitle => '问题反馈';
 
   @override

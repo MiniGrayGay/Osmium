@@ -84,6 +84,8 @@
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
         </Content>
+        <Content Include="..\..\assets\icons\aliyun.png" Link="Assets\icons\aliyun.png"
+                 CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
         <Content Include="..\..\assets\icons\google.svg">
             <Link>Assets\icons\google.svg</Link>
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

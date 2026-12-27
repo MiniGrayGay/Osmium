@@ -1,5 +1,9 @@
 {
   "@@locale": "zh",
+  "cloudProviderLabel": "云计算服务由：",
+  "cloudProviderLambda": "Λ Lambda",
+  "cloudProviderAnd": "和",
+  "cloudProviderAliyun": "Aliyun提供",
   "feedbackTitle": "问题反馈",
   "feedbackSuggest": "功能建议",
   "feedbackNew": "填写反馈",

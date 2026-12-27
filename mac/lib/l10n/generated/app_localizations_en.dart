@@ -10,6 +10,18 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get cloudProviderLabel => 'Cloud services by';
+
+  @override
+  String get cloudProviderLambda => 'Λ Lambda';
+
+  @override
+  String get cloudProviderAnd => 'and';
+
+  @override
+  String get cloudProviderAliyun => 'Aliyun';
+
+  @override
   String get feedbackTitle => 'Feedback';
 
   @override

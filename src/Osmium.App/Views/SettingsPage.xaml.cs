@@ -935,6 +935,10 @@ public sealed partial class SettingsPage : Page
         var iosLabel = LocalizationService.GetString("About_PlatformIos");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(AboutPlatformIosLogo, iosLabel);
         ToolTipService.SetToolTip(AboutPlatformIosLogo, iosLabel);
+        AboutCloudLabel.Text = LocalizationService.GetString("About_CloudProviderLabel");
+        AboutCloudLambda.Text = LocalizationService.GetString("About_CloudProviderLambda");
+        AboutCloudJoin.Text = LocalizationService.GetString("About_CloudProviderAnd");
+        AboutCloudAliyun.Text = LocalizationService.GetString("About_CloudProviderAliyun");
         AboutFooterCopyrightText.Text = LocalizationService.GetString("About_Copyright");
         AboutVersionText.Text = LocalizationService.Format("About_VersionFmt", AppVersionInfo.Current);
         RowAboutVersion.Title = LocalizationService.GetString("About_RowVersion");

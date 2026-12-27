@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:macos_glass/macos_glass.dart';
 import 'package:macos_ui/macos_ui.dart';
+import 'package:osmium_network/cloud_providers.dart';
 
 import '../../core/strings.dart';
 import '../theme/osmium_typography.dart';
@@ -2560,6 +2561,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             ),
           ),
         ],
+      ),
+      Center(
+        child: CloudProviders(
+          label: context.l10n.cloudProviderLabel,
+          lambda: context.l10n.cloudProviderLambda,
+          conjunction: context.l10n.cloudProviderAnd,
+          aliyun: context.l10n.cloudProviderAliyun,
+          style: theme.typography.body.copyWith(
+            fontSize: 13,
+            color: OsmiumMacTheme.secondaryText(context),
+          ),
+        ),
       ),
     ];
   }

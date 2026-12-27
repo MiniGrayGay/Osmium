@@ -385,6 +385,8 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
     let args = call.arguments as? [String: Any] ?? [:]
     let enabled = args["enabled"] as? Bool ?? false
     switch call.method {
+    case "deviceKeyCreate", "deviceKeySign", "deviceKeyRemove":
+      OsmiumDeviceKey.handle(call.method, args: args, result: result)
     case "appleLoginAvailable":
       result(OsmiumAppleLogin.isAvailable)
     case "appleLogin":

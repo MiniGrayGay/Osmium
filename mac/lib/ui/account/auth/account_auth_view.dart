@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'package:osmium_network/hardware_keys.dart';
+import 'package:osmium_network/login_email.dart';
 
 import 'package:osmium_network/apple_authorization.dart';
 import 'package:flutter/cupertino.dart';
@@ -18,6 +22,8 @@ import '../../theme/osmium_mac_theme.dart';
 import '../../widgets/osmium_card.dart';
 import '../../widgets/osmium_dialogs.dart';
 import '../account_widgets.dart';
+import '../security_key_dialogs.dart';
+import 'desktop_phone_approval.dart';
 
 enum _Mode { password, qr, key, register, reset }
 
@@ -51,6 +57,11 @@ class _AccountAuthState extends ConsumerState<AccountAuthView> {
   int _step = 0;
   bool _registrationVerifyEmail = true;
   String? _twoFa;
+  bool _canAskPhone = false;
+  bool _waitingForPhone = false;
+  late final _emailFactor = LoginEmail(() {
+    if (mounted && _twoFa != null) setState(() {});
+  });
   bool _busy = false;
   String? _message;
   String _recoveryToken = '';
@@ -69,7 +80,12 @@ class _AccountAuthState extends ConsumerState<AccountAuthView> {
   }
 
   void _agreementsChanged() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    if (!_service.agreements.accepted && _twoFa != null) {
+      _select(null);
+      return;
+    }
+    setState(() {});
   }
 
   void _stopQr() {
@@ -100,6 +116,7 @@ class _AccountAuthState extends ConsumerState<AccountAuthView> {
 
   @override
   void dispose() {
+    _emailFactor.reset();
     _service.agreements.removeListener(_agreementsChanged);
     _service.agreements.clear();
     _stopQr();
@@ -112,6 +129,8 @@ class _AccountAuthState extends ConsumerState<AccountAuthView> {
 
   void _select(_Mode? mode) {
     _stopQr();
+    _emailFactor.reset();
+    _waitingForPhone = _canAskPhone = false;
     setState(() {
       _mode = mode;
       _step = 0;
@@ -183,9 +202,59 @@ class _AccountAuthState extends ConsumerState<AccountAuthView> {
       token = verified['two_fa_token']?.toString() ?? '';
     }
     if (token.isEmpty) throw FormatException(_failure(result));
+    _enterTwoFa(token);
+  }
+
+  void _enterTwoFa(String token) {
+    _emailFactor.reset();
     _twoFa = token;
+    _waitingForPhone = _canAskPhone = false;
     _code.clear();
     _password.clear();
+    if (_service.supportsDeviceKeys) unawaited(_phoneOptions(token));
+  }
+
+  Future<void> _phoneOptions(String token) async {
+    try {
+      final allowed = await _service.hasApprovalPhone(token, ref.read(appControllerProvider).identity);
+      if (mounted && _twoFa == token && !_service.isLoggedIn) setState(() => _canAskPhone = allowed);
+    } catch (_) {
+      if (mounted && _twoFa == token) setState(() => _canAskPhone = false);
+    }
+  }
+
+  Future<void> _sendFactorEmail() async {
+    final token = _twoFa;
+    if (token == null || _waitingForPhone || _emailFactor.seconds != 0) return;
+    final data = await _service.sendFactorEmail(token, _captcha, () => mounted && token == _twoFa && !_waitingForPhone);
+    if (!mounted || token != _twoFa || data == null) return;
+    _emailFactor.sent(data, appStrings.factorFailed);
+    _code.clear();
+  }
+
+  Future<void> _useHardwareKey() async {
+    final identity = ref.read(appControllerProvider).identity;
+    bool active() => mounted && _mode == _Mode.key && _twoFa == null && _busy;
+    final pin = await securityKeyPin(context);
+    if (!mounted || !active() || pin == null) return;
+    try {
+      final result = await _service.loginWithHardwareKey(
+        identity: identity,
+        pin: pin,
+        active: active,
+        choose: (labels) => active() ? chooseSecurityKey(context, labels) : Future<int?>.value(),
+      );
+      if (active()) await _finish(result);
+    } on HardwareKeyMissing {
+      throw FormatException(appStrings.hardwareKeyNoLocal);
+    } on HardwareKeyCancelled {
+      return;
+    } on FormatException catch (error) {
+      if (error.message.isNotEmpty) rethrow;
+      throw FormatException(appStrings.hardwareKeyFailed);
+    } catch (_) {
+      throw FormatException(Platform.isLinux ? appStrings.hardwareKeyLinuxFailed : appStrings.hardwareKeyFailed);
+    }
   }
 
   Future<bool> _verified(AccountApiResult<dynamic> result) async {
@@ -245,10 +314,20 @@ class _AccountAuthState extends ConsumerState<AccountAuthView> {
     final mode = _mode;
     final code = _code.text.trim();
     if (_twoFa != null) {
-      if (code.isEmpty) throw FormatException(appStrings.pleaseEnterThe6DigitAuthenticatorCode);
-      await _finish(
-        await _service.verifyTwoFaLogin(twoFaToken: _twoFa!, code: code),
-      );
+      if (_waitingForPhone) return;
+      final email = _emailFactor.selected;
+      if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+        throw FormatException(email ? appStrings.enterThe6DigitEmailCode : appStrings.pleaseEnterThe6DigitAuthenticatorCode);
+      }
+      final token = _twoFa!;
+      final result = await _service.verifyTwoFaLogin(twoFaToken: token, code: code, email: email);
+      if (!mounted || token != _twoFa) return;
+      if (result.code == OsmiumErrorCode.twoFaExpired) {
+        _select(null);
+        throw FormatException(_failure(result));
+      }
+      if (email && result.code == OsmiumErrorCode.twoFaInvalid) throw FormatException(appStrings.factorEmailWrong);
+      await _finish(result);
       return;
     }
     if (mode == _Mode.key) {
@@ -455,7 +534,7 @@ class _AccountAuthState extends ConsumerState<AccountAuthView> {
         final token = result.data?.twoFaToken ?? '';
         if (token.isNotEmpty) {
           _mode = _Mode.password;
-          _twoFa = token;
+          _enterTwoFa(token);
           return;
         }
         if (result.data?.state == 'pending' ||
@@ -747,16 +826,74 @@ class _AccountAuthState extends ConsumerState<AccountAuthView> {
     final String primary;
     var last = true;
     if (_twoFa != null) {
+      if (_waitingForPhone) {
+        return DesktopPhoneApproval(
+          key: ValueKey(_twoFa),
+          service: _service,
+          token: _twoFa!,
+          identity: ref.read(appControllerProvider).identity,
+          onReturn: (message) {
+            if (!mounted) return;
+            setState(() {
+              _waitingForPhone = false;
+              _message = message;
+            });
+          },
+        );
+      }
+      final l = context.l10n;
+      final cooldown = _emailFactor.seconds;
+      final destination = _emailFactor.destination;
       rows = [
         AccountRow(
           icon: CupertinoIcons.lock_shield,
-          title: context.l10n.option6DigitCode,
+          title: _emailFactor.selected ? l.factorEmailCode : l.factorOtp,
+          caption: _emailFactor.selected ? '${l.factorEmailSent} $destination\n${l.emailCodeSpamHint}' : null,
           trailing: _field(_code, placeholder: context.l10n.enter6DigitCode),
         ),
+        if (destination != null)
+          AccountRow(
+            indent: true,
+            title: _emailFactor.selected ? l.factorOtp : l.factorEmailCode,
+            trailing: _button(_emailFactor.selected ? l.factorPhoneUseCode : l.factorEmailExisting, () {
+              _code.clear();
+              setState(() {
+                _emailFactor.selected = !_emailFactor.selected;
+                _message = null;
+              });
+            }),
+          ),
+        AccountRow(
+          icon: CupertinoIcons.envelope,
+          title: l.factorEmailCode,
+          trailing: _button(
+            cooldown > 0 ? '${l.factorEmailRetry} (${cooldown}s)' : destination == null ? l.factorEmailSend : l.factorEmailRetry,
+            cooldown > 0 ? null : () => _run(_sendFactorEmail),
+          ),
+        ),
+        if (_canAskPhone)
+          AccountRow(
+            icon: CupertinoIcons.device_phone_portrait,
+            title: l.factorPhoneTitle,
+            trailing: _button(l.factorPhoneSend, () {
+              _code.clear();
+              setState(() {
+                _message = null;
+                _waitingForPhone = true;
+              });
+            }),
+          ),
       ];
       primary = context.l10n.verifySignIn;
     } else if (mode == _Mode.key) {
       rows = [
+        if (_service.supportsDeviceKeys)
+          AccountRow(
+            icon: CupertinoIcons.lock_shield,
+            title: context.l10n.hardwareKeyTitle,
+            caption: Platform.isLinux ? appStrings.hardwareKeyLinuxHint : null,
+            trailing: _button(context.l10n.hardwareKeySignIn, () => _run(_useHardwareKey)),
+          ),
         AccountRow(
           leading: const AccountGlyphIcon(AccountGlyph.key, size: 19),
           title: context.l10n.loginKey,

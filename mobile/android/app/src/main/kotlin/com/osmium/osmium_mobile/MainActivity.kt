@@ -46,6 +46,7 @@ class SessionDebugLogProvider : FileProvider()
 class MainActivity : FlutterActivity() {
     private val sessionClipboard = SessionClipboard(this)
     private val messageNotifications = MessageNotifications(this)
+    private val deviceKey = DeviceKey(this)
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -258,6 +259,7 @@ class MainActivity : FlutterActivity() {
             "com.osmium.mobile/native"
         ).setMethodCallHandler { call, result ->
             when (call.method) {
+                "deviceKeyCreate", "deviceKeySign", "deviceKeyRemove" -> deviceKey.handle(call, result)
                 "clipboardRevision" -> result.success(sessionClipboard.revision())
                 "readLocalClipboardContent" -> sessionClipboard.read(call, result)
                 "writeRemoteClipboardContent" -> sessionClipboard.write(call, result)
@@ -733,6 +735,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        deviceKey.close()
         getSystemService(InputManager::class.java)?.unregisterInputDeviceListener(inputBridge)
         inputBridge.setPhysicalKeyboardFocused(false)
         ConnectionService.update(this, false, false)

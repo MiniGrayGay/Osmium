@@ -10,6 +10,114 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get factorPhoneSetupOnMobile => '请在手机端的账号与安全中绑定一台手机。';
+
+  @override
+  String get factorPhoneManage => '管理手机确认';
+
+  @override
+  String get factorEmailSend => '发送邮箱验证码';
+
+  @override
+  String get factorEmailCode => '邮箱验证码';
+
+  @override
+  String get factorEmailSent => '请输入发送至以下邮箱的6位验证码';
+
+  @override
+  String get factorEmailRetry => '重新发送邮箱验证码';
+
+  @override
+  String get factorEmailWrong => '邮箱验证码无效或已过期。';
+
+  @override
+  String get factorEmailExisting => '使用已收到的邮箱验证码';
+
+  @override
+  String get hardwareKeyLinuxHint => '请连接一把支持FIDO2的安全密钥。按需输入密钥PIN并触摸密钥，内置指纹验证可留空。';
+
+  @override
+  String get hardwareKeyLinuxPin => '安全密钥PIN（可选）';
+
+  @override
+  String get hardwareKeyLinuxFailed => '无法使用安全密钥。请确认系统已安装libfido2，只连接一把支持用户验证的FIDO2密钥，再重试。';
+
+  @override
+  String get factorPhoneSend => '发送到手机确认';
+
+  @override
+  String get factorPhoneInstructions => '在已绑定手机上打开Osmium，核对登录设备后输入以下数字并确认。';
+
+  @override
+  String get factorPhoneWaiting => '正在等待手机确认';
+
+  @override
+  String get hardwareKeyTitle => '硬件密钥';
+
+  @override
+  String get hardwareKeyCreate => '添加硬件密钥';
+
+  @override
+  String get hardwareKeySignIn => '使用硬件密钥登录';
+
+  @override
+  String get hardwareKeyPick => '选择硬件密钥';
+
+  @override
+  String get hardwareKeyLabel => '密钥名称';
+
+  @override
+  String get hardwareKeyCreateHelp => '验证登录密码后，按照系统提示在此设备上创建密钥。私钥保留在安全硬件中。';
+
+  @override
+  String get hardwareKeyNoLocal => '此设备还没有可用密钥。请先用其他方式登录，在账号与安全中添加硬件密钥。';
+
+  @override
+  String get hardwareKeyFailed => '硬件密钥验证未完成。请检查设备是否支持并已设置系统锁屏，或使用其他登录方式。';
+
+  @override
+  String get hardwareKeyAdded => '硬件密钥已添加，可用于快捷登录。';
+
+  @override
+  String get hardwareKeyNameLimit => '请输入不超过40个字符的密钥名称。';
+
+  @override
+  String get factorPassword => '登录密码';
+
+  @override
+  String get factorOtp => '身份验证器的6位验证码';
+
+  @override
+  String get factorFailed => '验证未完成，请稍后重试。';
+
+  @override
+  String get factorPhoneTitle => '手机确认登录';
+
+  @override
+  String get factorPhoneDenied => '此次登录已被拒绝。';
+
+  @override
+  String get factorPhoneExpired => '确认请求已过期，请重新发起登录。';
+
+  @override
+  String get factorPhoneDisable => '关闭手机确认';
+
+  @override
+  String get factorPhoneDisabled => '手机确认已关闭。';
+
+  @override
+  String get factorPhoneConfirm => '确认';
+
+  @override
+  String get factorPhoneSeconds => '剩余时间';
+
+  @override
+  String get factorPhoneUseCode => '使用身份验证器';
+
+  @override
+  String get hardwareKeyCancel => '取消';
+
+  @override
   String get cloudProviderLabel => '云计算服务由：';
 
   @override

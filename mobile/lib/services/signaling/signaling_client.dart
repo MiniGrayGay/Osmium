@@ -342,6 +342,7 @@ class SignalingClient {
   final _authVerifiedCtrl = StreamController<String>.broadcast();
   final _bridgeReadyCtrl = StreamController<BridgeReadyEvent>.broadcast();
   final _avatarReviewChanges = StreamController<void>.broadcast();
+  final _phoneSignInRequests = StreamController<void>.broadcast();
   final _messageCenterChanges = StreamController<Map<String, dynamic>>.broadcast();
   final _relayBitrateCtrl = StreamController<String>.broadcast();
   Stream<String> get relayBitrateStream => _relayBitrateCtrl.stream;
@@ -383,6 +384,7 @@ class SignalingClient {
   Stream<String> get authVerifiedStream => _authVerifiedCtrl.stream;
   Stream<BridgeReadyEvent> get bridgeReadyStream => _bridgeReadyCtrl.stream;
   Stream<void> get avatarReviewChanges => _avatarReviewChanges.stream;
+  Stream<void> get phoneSignInRequests => _phoneSignInRequests.stream;
   Stream<Map<String, dynamic>> get messageCenterChanges => _messageCenterChanges.stream;
   Stream<RelayFallbackEvent> get relayFallbackStream =>
       _relayFallbackCtrl.stream;
@@ -1058,6 +1060,9 @@ class SignalingClient {
 
       case 'avatar_review_changed':
         _avatarReviewChanges.add(null);
+        break;
+      case 'phone_approval_requested':
+        _phoneSignInRequests.add(null);
         break;
       case 'message_center_changed':
         _messageCenterChanges.add(root);
@@ -1876,6 +1881,7 @@ class SignalingClient {
     _authVerifiedCtrl.close();
     _bridgeReadyCtrl.close();
     _avatarReviewChanges.close();
+    _phoneSignInRequests.close();
     _messageCenterChanges.close();
     _relayFallbackCtrl.close();
     _relayQueueCtrl.close();

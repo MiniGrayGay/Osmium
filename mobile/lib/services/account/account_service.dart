@@ -6,6 +6,7 @@ import 'package:osmium_legal/osmium_legal.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
 import 'package:osmium_network/apple_authorization.dart';
 import 'package:osmium_network/feedback.dart';
+import 'package:osmium_network/hardware_keys.dart';
 
 import 'package:osmium_mobile/core/constants/osmium_constants.dart';
 import 'package:osmium_mobile/core/mobile_platform.dart';
@@ -15,6 +16,8 @@ import 'package:osmium_mobile/core/models/layout_exchange.dart';
 import 'package:osmium_mobile/core/models/touch_key_layout.dart';
 import 'package:osmium_mobile/services/storage/secure_storage_service.dart';
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
+
+part 'account_factors.dart';
 
 typedef AccountRequestScope = ({String userId, String baseUrl});
 
@@ -939,6 +942,7 @@ class AccountService implements FeedbackAccount {
     }
     await ensureAuthenticated();
     final requestOwner = requestScope;
+    final factor = path.startsWith('/api/account/passkeys/') || path.startsWith('/api/account/2fa/');
     Future<Response<dynamic>> sendOnce() {
       if (scope != null && scope != requestScope) {
         throw StateError('Account changed');
@@ -948,7 +952,7 @@ class AccountService implements FeedbackAccount {
         data: body,
         options: Options(
           method: method,
-          followRedirects: path == '/api/account/feedback-ticket' ? false : null,
+          followRedirects: factor || path == '/api/account/feedback-ticket' ? false : null,
           headers: {
             ...?extraHeaders,
             'X-LToken': currentLtoken,
@@ -958,7 +962,7 @@ class AccountService implements FeedbackAccount {
     }
 
     var resp = await sendOnce();
-    if ((resp.statusCode == 401 || resp.statusCode == 403) &&
+    if (!factor && (resp.statusCode == 401 || resp.statusCode == 403) &&
         isLoggedIn &&
         (scope == null || scope == requestScope)) {
       final rotated = await rotateLtoken();
@@ -2499,6 +2503,7 @@ class AccountService implements FeedbackAccount {
   Future<AccountApiResult<AccountSessionData>> verifyTwoFaLogin({
     required String twoFaToken,
     required String code,
+    bool email = false,
   }) async {
     try {
       final resp = await _dio.post<dynamic>(
@@ -2506,7 +2511,9 @@ class AccountService implements FeedbackAccount {
         data: {
           'two_fa_token': twoFaToken.trim(),
           'code': code.trim(),
+          if (email) 'factor': 'email',
         },
+        options: Options(followRedirects: false),
       );
       final parsed = _parseEnvelope<AccountSessionData>(
         resp,
@@ -2551,12 +2558,13 @@ class AccountService implements FeedbackAccount {
           'os_version': mobilePlatformName,
           'device_secret': identity.deviceSecret,
         },
+        options: Options(followRedirects: false),
       );
       final parsed = _parseEnvelope<AccountSessionData>(
         resp,
         AccountSessionData.fromLoginPayload,
       );
-      if (parsed.needsCaptcha) return parsed;
+      if (parsed.needsCaptcha || parsed.requiresTwoFa) return parsed;
       if (!parsed.ok) {
         return AccountApiResult(
           ok: false,
@@ -2719,6 +2727,11 @@ class AccountService implements FeedbackAccount {
         body: {'id': id.trim()},
       );
       final parsed = _parseEnvelope<Map<String, dynamic>>(resp, (m) => m);
+      if (supportsDeviceKeys && parsed.ok && !parsed.needsCaptcha) {
+        try {
+          await HardwareKeys.forget(id.trim());
+        } catch (_) {}
+      }
       if (!parsed.ok) {
         return AccountApiResult(
           ok: false,
@@ -2766,7 +2779,7 @@ class AccountService implements FeedbackAccount {
     AccountApiResult<T> parsed,
     AccountSessionData? session,
   ) async {
-    if (!parsed.ok || parsed.challenge != null || parsed.isPending) {
+    if (!parsed.ok || parsed.challenge != null || parsed.requiresTwoFa || parsed.isPending) {
       return parsed;
     }
     if (session == null || session.stoken.isEmpty || session.ltoken.isEmpty) {

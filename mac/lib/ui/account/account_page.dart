@@ -14,6 +14,7 @@ import '../../core/strings.dart';
 import '../theme/osmium_typography.dart';
 import '../../core/models/account_models.dart';
 import '../../core/models/device_identity.dart';
+import '../../services/account/account_service.dart';
 import '../../state/app_controller.dart';
 import '../session/captcha_webview_page.dart';
 import '../shell/shell_scope.dart';
@@ -24,6 +25,7 @@ import '../widgets/osmium_page.dart';
 import 'account_widgets.dart';
 import 'auth/account_auth_view.dart';
 import 'avatar_crop_sheet.dart';
+import 'security_key_dialogs.dart';
 import 'touch_layout_manager_sheet.dart';
 
 String get _pageTitle => appStrings.accountSecurity;
@@ -942,6 +944,26 @@ class _AccountPageState extends ConsumerState<AccountPage> {
               ),
             ]),
           ),
+          if (app.accountService.supportsDeviceKeys) ...[
+            AccountRow(
+              indent: true,
+              title: context.l10n.hardwareKeyTitle,
+              trailing: _button(
+                context.l10n.hardwareKeyCreate,
+                when(!host && !locked && account.hasPassword,
+                    () => _run(() => createDesktopKey(context, app.accountService, app.identity))),
+              ),
+            ),
+            if (account.twoFaEnabled)
+              AccountRow(
+                indent: true,
+                title: context.l10n.factorPhoneTitle,
+                trailing: _button(
+                  context.l10n.factorPhoneManage,
+                  when(!host && !locked, () => _run(() => manageDesktopPhone(context, app.accountService))),
+                ),
+              ),
+          ],
           AccountRow(
             indent: true,
             title: context.l10n.loginKey,

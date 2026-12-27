@@ -6,6 +6,7 @@ import 'package:osmium_legal/osmium_legal.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
 import 'package:osmium_network/apple_authorization.dart';
 import 'package:osmium_network/feedback.dart';
+import 'package:osmium_network/hardware_keys.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:dio/io.dart';
 
@@ -17,6 +18,8 @@ import '../signaling/local_proxy_policy.dart';
 import '../storage/secure_storage_service.dart';
 import '../storage/shell_credential_store.dart';
 import '../../core/models/touch_layout_models.dart';
+
+part 'account_factors.dart';
 
 class AccountService implements FeedbackAccount {
   AccountService(
@@ -971,6 +974,7 @@ class AccountService implements FeedbackAccount {
     await ensureAuthenticated();
     final userId = _session?.userId;
     final baseUrl = _apiBaseUrl;
+    final factor = path.startsWith('/api/account/passkeys/') || path.startsWith('/api/account/2fa/');
     Future<Response<dynamic>> sendOnce() {
       if (expectedUserId != null &&
           (_session?.userId != expectedUserId || _apiBaseUrl != expectedBaseUrl)) {
@@ -981,14 +985,14 @@ class AccountService implements FeedbackAccount {
         data: body,
         options: Options(
           method: method,
-          followRedirects: path == '/api/account/feedback-ticket' ? false : null,
+          followRedirects: factor || path == '/api/account/feedback-ticket' ? false : null,
           headers: {...?extraHeaders, 'X-LToken': currentLtoken},
         ),
       );
     }
 
     var resp = await sendOnce();
-    if ((resp.statusCode == 401 || resp.statusCode == 403) && isLoggedIn) {
+    if (!factor && (resp.statusCode == 401 || resp.statusCode == 403) && isLoggedIn) {
       final rotated = await rotateLtoken();
       if (rotated.ok) {
         resp = await sendOnce();
@@ -2268,11 +2272,17 @@ class AccountService implements FeedbackAccount {
   Future<AccountApiResult<AccountSessionData>> verifyTwoFaLogin({
     required String twoFaToken,
     required String code,
+    bool email = false,
   }) async {
     try {
       final resp = await _dio.post<dynamic>(
         '/api/auth/login/2fa/verify',
-        data: {'two_fa_token': twoFaToken.trim(), 'code': code.trim()},
+        data: {
+          'two_fa_token': twoFaToken.trim(),
+          'code': code.trim(),
+          if (email) 'factor': 'email',
+        },
+        options: Options(followRedirects: false),
       );
       final parsed = _parseEnvelope<AccountSessionData>(
         resp,
@@ -2317,12 +2327,13 @@ class AccountService implements FeedbackAccount {
           'os_version': OsmiumConstants.osVersion,
           'device_secret': identity.deviceSecret,
         },
+        options: Options(followRedirects: false),
       );
       final parsed = _parseEnvelope<AccountSessionData>(
         resp,
         AccountSessionData.fromLoginPayload,
       );
-      if (parsed.needsCaptcha) return parsed;
+      if (parsed.needsCaptcha || parsed.requiresTwoFa) return parsed;
       if (!parsed.ok) {
         return AccountApiResult(
           ok: false,
@@ -2482,6 +2493,11 @@ class AccountService implements FeedbackAccount {
         body: {'id': id.trim()},
       );
       final parsed = _parseEnvelope<Map<String, dynamic>>(resp, (m) => m);
+      if (supportsDeviceKeys && parsed.ok && !parsed.needsCaptcha) {
+        try {
+          await HardwareKeys.forget(id.trim());
+        } catch (_) {}
+      }
       if (!parsed.ok) {
         return AccountApiResult(
           ok: false,

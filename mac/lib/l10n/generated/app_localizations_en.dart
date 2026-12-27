@@ -10,6 +10,114 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get factorPhoneSetupOnMobile => 'Pair a phone in Account and security in the mobile app.';
+
+  @override
+  String get factorPhoneManage => 'Manage phone approval';
+
+  @override
+  String get factorEmailSend => 'Send an email code';
+
+  @override
+  String get factorEmailCode => 'Email code';
+
+  @override
+  String get factorEmailSent => 'Enter the 6-digit code sent to';
+
+  @override
+  String get factorEmailRetry => 'Resend email code';
+
+  @override
+  String get factorEmailWrong => 'The email code is incorrect or has expired.';
+
+  @override
+  String get factorEmailExisting => 'Use the code sent by email';
+
+  @override
+  String get hardwareKeyLinuxHint => 'Connect one FIDO2 key. Enter its PIN if required, then touch it. Leave blank for on-key biometric verification.';
+
+  @override
+  String get hardwareKeyLinuxPin => 'Security key PIN (optional)';
+
+  @override
+  String get hardwareKeyLinuxFailed => 'Check that libfido2 is installed and one FIDO2 key supporting user verification is connected.';
+
+  @override
+  String get factorPhoneSend => 'Request phone approval';
+
+  @override
+  String get factorPhoneInstructions => 'Open Osmium on your paired phone, check the device, enter these digits and approve.';
+
+  @override
+  String get factorPhoneWaiting => 'Waiting for approval on your phone';
+
+  @override
+  String get hardwareKeyTitle => 'Hardware key';
+
+  @override
+  String get hardwareKeyCreate => 'Add a hardware key';
+
+  @override
+  String get hardwareKeySignIn => 'Sign in with a hardware key';
+
+  @override
+  String get hardwareKeyPick => 'Choose a hardware key';
+
+  @override
+  String get hardwareKeyLabel => 'Key name';
+
+  @override
+  String get hardwareKeyCreateHelp => 'Verify your password, then follow the system prompt. The private key stays in the secure hardware.';
+
+  @override
+  String get hardwareKeyNoLocal => 'No hardware key is saved here. Sign in another way and add one in Account and security.';
+
+  @override
+  String get hardwareKeyFailed => 'Hardware verification did not finish. Check hardware support and the system screen lock, or sign in another way.';
+
+  @override
+  String get hardwareKeyAdded => 'Hardware key added for quick sign-in.';
+
+  @override
+  String get hardwareKeyNameLimit => 'Enter a key name of up to 40 characters.';
+
+  @override
+  String get factorPassword => 'Sign-in password';
+
+  @override
+  String get factorOtp => '6-digit authenticator code';
+
+  @override
+  String get factorFailed => 'Verification could not be completed. Try again later.';
+
+  @override
+  String get factorPhoneTitle => 'Phone approval';
+
+  @override
+  String get factorPhoneDenied => 'This sign-in was denied.';
+
+  @override
+  String get factorPhoneExpired => 'The request expired. Start sign-in again.';
+
+  @override
+  String get factorPhoneDisable => 'Disable phone approval';
+
+  @override
+  String get factorPhoneDisabled => 'Phone approval disabled.';
+
+  @override
+  String get factorPhoneConfirm => 'Confirm';
+
+  @override
+  String get factorPhoneSeconds => 'Time left';
+
+  @override
+  String get factorPhoneUseCode => 'Use authenticator';
+
+  @override
+  String get hardwareKeyCancel => 'Cancel';
+
+  @override
   String get cloudProviderLabel => 'Cloud services by';
 
   @override

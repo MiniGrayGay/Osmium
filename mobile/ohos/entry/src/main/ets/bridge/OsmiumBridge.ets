@@ -12,6 +12,7 @@ import { VideoSurface } from './VideoSurface'
 import { MobileFiles } from './Files'
 import { Verification } from './Verification'
 import { FeedbackWebView } from './FeedbackWebView'
+import { deviceKey } from './DeviceKey'
 import { SessionClipboard } from './SessionClipboard'
 
 export class OsmiumBridge {
@@ -134,6 +135,9 @@ export class OsmiumBridge {
       case 'clearSessionClipboard':
         await this.clipboard.clear(call.argument('sourceUuid') as Uint8Array)
         return null
+      case 'deviceKeyCreate':
+      case 'deviceKeySign':
+      case 'deviceKeyRemove': return deviceKey(call)
       case 'pickFiles': return this.files.pick(call)
       case 'saveFile': return this.files.save(call.argument('name') as string, call.argument('bytes') as Uint8Array)
       case 'exportFile': return this.files.exportFile(call.argument('path') as string)

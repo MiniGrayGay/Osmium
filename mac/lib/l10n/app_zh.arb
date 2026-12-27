@@ -1,6 +1,7 @@
 {
   "@@locale": "zh",
   "feedbackTitle": "问题反馈",
+  "feedbackSuggest": "功能建议",
   "feedbackNew": "填写反馈",
   "feedbackMine": "我的反馈",
   "feedbackUpdate": "补充原帖",

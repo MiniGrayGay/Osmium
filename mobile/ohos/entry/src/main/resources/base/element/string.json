@@ -31,6 +31,10 @@
     {
       "name": "feedback_title",
       "value": "Feedback"
+    },
+    {
+      "name": "feedback_suggest",
+      "value": "Suggestions"
     }
   ]
 }

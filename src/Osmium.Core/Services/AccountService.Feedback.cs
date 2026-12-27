@@ -22,13 +22,13 @@ public sealed partial class AccountService
         return generation == LoginGeneration && CanUseFeedbackAccount ? items : [];
     }
 
-    public async Task<FeedbackUpload?> CreateFeedbackUploadAsync(bool mine, IReadOnlyList<FeedbackRecord> records, long generation)
+    public async Task<FeedbackUpload?> CreateFeedbackUploadAsync(FeedbackTarget target, IReadOnlyList<FeedbackRecord> records, long generation)
     {
-        if (generation != LoginGeneration || records.Count > 6) return null;
-        if (!CanUseFeedbackAccount) return records.Count == 0 ? new FeedbackUpload(mine) : null;
+        if (generation != LoginGeneration || records.Count > 6 || (target == FeedbackTarget.Suggest && records.Count != 0)) return null;
+        if (!CanUseFeedbackAccount) return records.Count == 0 ? new FeedbackUpload(target) : null;
         string owner = FeedbackSessionLog.Owner(CurrentUserId);
         if (records.Any(item => item.Owner != owner)) return null;
-        var upload = await Task.Run(() => FeedbackUpload.Prepare(mine, records));
+        var upload = records.Count == 0 ? new FeedbackUpload(target) : await Task.Run(() => FeedbackUpload.Prepare(target, records));
         if (generation != LoginGeneration || !CanUseFeedbackAccount) return null;
         var result = await SendAuthenticatedJsonAsync<JsonElement>(HttpMethod.Post, "/api/account/feedback-ticket",
             new { platform = "windows", logs = records.Select(item => item.Payload()).ToArray(), transfer = upload.Manifest });

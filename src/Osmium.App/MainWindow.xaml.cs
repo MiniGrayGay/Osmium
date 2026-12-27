@@ -192,6 +192,9 @@ public sealed partial class MainWindow : Window
         NavFeedbackText.Text = LocalizationService.GetString("Feedback_Title");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(NavFeedbackItem, NavFeedbackText.Text);
         ToolTipService.SetToolTip(NavFeedbackItem, NavFeedbackText.Text);
+        NavSuggestionText.Text = LocalizationService.GetString("Feedback_Suggest");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(NavSuggestionItem, NavSuggestionText.Text);
+        ToolTipService.SetToolTip(NavSuggestionItem, NavSuggestionText.Text);
         NavMessageCenterText.Text = LocalizationService.GetString("MessageCenter_Title");
         UpdateMessageCenterBadge();
 

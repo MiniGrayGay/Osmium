@@ -2,12 +2,13 @@ import 'dart:async';
 import 'dart:io' show FileSystemException, Platform;
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/cupertino.dart' show CupertinoIcons, CupertinoPageRoute;
+import 'package:flutter/cupertino.dart' show CupertinoActivityIndicator, CupertinoIcons, CupertinoPageRoute;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:macos_ui/macos_ui.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
+import 'package:osmium_network/feedback_webview.dart';
 import 'package:osmium_network/lan_network.dart' show LanPeer;
 
 import '../../core/strings.dart';
@@ -24,6 +25,7 @@ import '../../services/signaling/signaling_client.dart';
 import '../../state/app_controller.dart';
 import '../account/account_page.dart';
 import '../account/feedback_sheet.dart';
+import '../account/feedback_webview_page.dart';
 import '../connect/connect_page.dart';
 import '../devices/peer_device_page.dart';
 import '../devices/local_device_page.dart';
@@ -1032,6 +1034,22 @@ class _SidebarFooter extends ConsumerWidget {
           label: context.l10n.feedbackTitle,
           selected: false,
           onTap: () => showFeedbackSheet(context),
+        ),
+        FeedbackSuggestionAction(
+          account: ref.watch(accountServiceProvider),
+          present: openFeedbackWebView,
+          onFailure: () => showOsmiumAlert(
+            context,
+            title: context.l10n.feedbackSuggest,
+            message: context.l10n.feedbackOpenFailed,
+          ),
+          builder: (busy, open) => SidebarTile(
+            icon: CupertinoIcons.lightbulb,
+            label: context.l10n.feedbackSuggest,
+            selected: false,
+            trailing: busy ? const CupertinoActivityIndicator() : null,
+            onTap: open,
+          ),
         ),
         ListenableBuilder(
           listenable: messageCenter,

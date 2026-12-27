@@ -4,5 +4,5 @@
 #include <gtk/gtk.h>
 
 bool OpenFeedbackWindow(GtkWindow* parent, FlMethodCall* call, const char* title, const char* ticket,
-                        bool mine, FlValue* payload);
+                        const char* target, FlValue* payload);
 void CloseFeedbackWindow(GtkWindow* parent);

@@ -18,7 +18,7 @@ import '../storage/secure_storage_service.dart';
 import '../storage/shell_credential_store.dart';
 import '../../core/models/touch_layout_models.dart';
 
-class AccountService {
+class AccountService implements FeedbackAccount {
   AccountService(
     this._secureStorage, {
     Dio? dio,
@@ -81,6 +81,7 @@ class AccountService {
   String get currentLtoken =>
       (_session != null && _session!.isLtokenValid) ? _session!.ltoken : '';
 
+  @override
   String? get feedbackUserId {
     final user = _session;
     if (!isLoggedIn || user == null || user.locked || user.userId.isEmpty ||
@@ -90,6 +91,7 @@ class AccountService {
     return user.userId;
   }
 
+  @override
   Future<String?> issueFeedbackTicket(
     String owner, List<FeedbackRecord> logs, Map<String, Object> manifest,
   ) async {
@@ -129,6 +131,7 @@ class AccountService {
   }
 
   final _sessionController = StreamController<AccountSessionData?>.broadcast();
+  @override
   Stream<AccountSessionData?> get sessionStream => _sessionController.stream;
 
   /// Restores the saved sign-in without touching the network; the caller

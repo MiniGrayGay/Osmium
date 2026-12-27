@@ -63,6 +63,7 @@ import 'app_localizations_zh.dart';
 /// property.
 abstract class AppLocalizations {
   String get feedbackTitle;
+  String get feedbackSuggest;
   String get feedbackNew;
   String get feedbackMine;
   String get feedbackUpdate;

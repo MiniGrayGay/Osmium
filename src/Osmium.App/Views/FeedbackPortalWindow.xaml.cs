@@ -26,7 +26,8 @@ public sealed partial class FeedbackPortalWindow : Window
         _generation = generation;
         _upload = upload;
         InitializeComponent();
-        Title = WindowHeaderText.Text = LocalizationService.GetString("Feedback_Title");
+        Title = WindowHeaderText.Text = LocalizationService.GetString(
+            upload.Target == FeedbackTarget.Suggest ? "Feedback_Suggest" : "Feedback_Title");
         ClosePopupButton.Content = LocalizationService.GetString("Dialog_Close");
         OpenError.Text = LocalizationService.GetString("Feedback_OpenFailed");
         RootGrid.RequestedTheme = App.Engine.SettingsService.Settings.UiTheme switch
@@ -152,10 +153,15 @@ public sealed partial class FeedbackPortalWindow : Window
         LoadingRing.IsActive = false;
         try
         {
-            string mine = upload.Mine ? "true" : "false";
+            string target = upload.Target switch
+            {
+                FeedbackTarget.Mine => "mine",
+                FeedbackTarget.Suggest => "suggest",
+                _ => "report"
+            };
             if (upload.Ticket is null)
             {
-                await sender.ExecuteScriptAsync(ScriptGuard + $" window.osmiumFeedbackManual({mine});");
+                await sender.ExecuteScriptAsync(ScriptGuard + $" window.osmiumFeedbackManual('{target}');");
                 return;
             }
             const int chunkSize = 96 * 1024;
@@ -167,7 +173,7 @@ public sealed partial class FeedbackPortalWindow : Window
                 await sender.ExecuteScriptAsync(ScriptGuard + $" window.osmiumFeedbackChunk('{text}');");
             }
             if (IsCurrent && sender.Source == EntryUrl)
-                await sender.ExecuteScriptAsync(ScriptGuard + $" void window.osmiumFeedbackLogin('{upload.Ticket}',{mine});");
+                await sender.ExecuteScriptAsync(ScriptGuard + $" void window.osmiumFeedbackLogin('{upload.Ticket}','{target}');");
         }
         catch { Failed(); }
     }

@@ -67,21 +67,13 @@ class _FeedbackOptionsState extends ConsumerState<_FeedbackOptions> {
       _tooLarge = false;
     });
     final portal = FeedbackPortal(
-      userId: widget.owner,
-      issue: account.issueFeedbackTicket,
-      open: (entry) async {
-        if (!mounted || account.feedbackUserId != widget.owner) return false;
-        final owner = widget.owner;
-        final changed = account.sessionStream
-            .where((_) => account.feedbackUserId != owner)
-            .map<void>((_) {});
-        return openFeedbackWebView(context, entry, changed);
-      },
+      account,
+      (entry, changed) => openFeedbackWebView(context, entry, changed),
     );
     final bool success;
     try {
       success = await portal.launch(
-        mine: mine,
+        target: mine ? FeedbackTarget.mine : FeedbackTarget.report,
         manual: manual,
         logs: manual
             ? []

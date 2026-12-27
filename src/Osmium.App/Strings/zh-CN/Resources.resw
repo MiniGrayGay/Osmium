@@ -1780,6 +1780,7 @@
   <data name="Acc_AgreementsChanged" xml:space="preserve"><value>协议已更新，请重新阅读并确认。</value></data>
   <data name="Acc_AgreementsRetry" xml:space="preserve"><value>协议加载失败，重试</value></data>
   <data name="Feedback_Title" xml:space="preserve"><value>问题反馈</value></data>
+  <data name="Feedback_Suggest" xml:space="preserve"><value>功能建议</value></data>
   <data name="Feedback_New" xml:space="preserve"><value>填写反馈</value></data>
   <data name="Feedback_Mine" xml:space="preserve"><value>我的反馈</value></data>
   <data name="Feedback_Update" xml:space="preserve"><value>补充原帖</value></data>

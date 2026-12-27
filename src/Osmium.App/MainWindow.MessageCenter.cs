@@ -57,9 +57,9 @@ public sealed partial class MainWindow
 
     private void NavView_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
     {
-        if (args.InvokedItemContainer == NavFeedbackItem)
+        if (args.InvokedItemContainer == NavFeedbackItem || args.InvokedItemContainer == NavSuggestionItem)
         {
-            _ = ShowFeedbackAsync();
+            _ = ShowFeedbackAsync(args.InvokedItemContainer == NavSuggestionItem);
             return;
         }
         if (args.InvokedItemContainer == NavMessageCenterItem && ContentFrame.Content is MessageCenterPage)

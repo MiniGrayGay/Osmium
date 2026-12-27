@@ -212,7 +212,7 @@ class PlatformBridge {
       await _invoke<bool>('openFeedbackWebView', {
         'title': title,
         'ticket': entry.ticket ?? '',
-        'mine': entry.mine,
+        'target': entry.target.name,
         'payload': entry.payload ?? Uint8List(0),
       }) ?? false;
 

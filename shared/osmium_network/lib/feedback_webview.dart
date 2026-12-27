@@ -46,6 +46,59 @@ bool _allowed(Uri uri, {required bool popup, required bool frame}) {
       }.contains(host);
 }
 
+class FeedbackSuggestionAction extends StatefulWidget {
+  const FeedbackSuggestionAction({
+    super.key,
+    required this.account,
+    required this.present,
+    required this.builder,
+    required this.onFailure,
+  });
+
+  final FeedbackAccount account;
+  final Future<bool> Function(BuildContext, FeedbackEntry, Stream<void>)
+  present;
+  final Widget Function(bool busy, VoidCallback onTap) builder;
+  final VoidCallback onFailure;
+
+  @override
+  State<FeedbackSuggestionAction> createState() =>
+      _FeedbackSuggestionActionState();
+}
+
+class _FeedbackSuggestionActionState extends State<FeedbackSuggestionAction> {
+  bool _busy = false;
+
+  Future<void> _open() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final account = widget.account;
+    var presented = false;
+    final portal = FeedbackPortal(account, (entry, changed) async {
+      if (!mounted || widget.account != account) return false;
+      presented = true;
+      return widget.present(context, entry, changed);
+    });
+    try {
+      var ok = await portal.launch(target: FeedbackTarget.suggest);
+      if (!ok &&
+          mounted &&
+          !presented &&
+          account.feedbackUserId == portal.userId) {
+        ok = await portal.launch(target: FeedbackTarget.suggest, manual: true);
+      }
+      if (!ok && mounted && account.feedbackUserId == portal.userId) {
+        widget.onFailure();
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_busy, _open);
+}
+
 class FeedbackWebView extends StatefulWidget {
   const FeedbackWebView({
     super.key,
@@ -163,7 +216,7 @@ class _FeedbackWebViewState extends State<FeedbackWebView> {
       final entry = widget.entry;
       if (entry.ticket == null) {
         await _portal.runJavaScript(
-          '$_guard window.osmiumFeedbackManual(${entry.mine});',
+          '$_guard window.osmiumFeedbackManual(${jsonEncode(entry.target.name)});',
         );
         return;
       }
@@ -179,7 +232,7 @@ class _FeedbackWebViewState extends State<FeedbackWebView> {
       }
       if (!_closed) {
         await _portal.runJavaScript(
-          "$_guard void window.osmiumFeedbackLogin(${jsonEncode(entry.ticket)},${entry.mine});",
+          "$_guard void window.osmiumFeedbackLogin(${jsonEncode(entry.ticket)},${jsonEncode(entry.target.name)});",
         );
       }
     } catch (_) {

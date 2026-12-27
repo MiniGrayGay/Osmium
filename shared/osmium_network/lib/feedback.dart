@@ -502,53 +502,71 @@ class FeedbackTransfer {
       });
 }
 
-class FeedbackEntry {
-  FeedbackEntry(this.mine, {this.ticket, this.payload});
+enum FeedbackTarget { report, mine, suggest }
 
-  final bool mine;
+class FeedbackEntry {
+  FeedbackEntry(this.target, {this.ticket, this.payload});
+
+  final FeedbackTarget target;
   final String? ticket;
   final Uint8List? payload;
 }
 
-class FeedbackPortal {
-  FeedbackPortal({
-    required this.userId,
-    required this.issue,
-    required this.open,
-  });
+abstract interface class FeedbackAccount {
+  String? get feedbackUserId;
+  Stream<Object?> get sessionStream;
 
-  final String? userId;
-  final Future<String?> Function(
+  Future<String?> issueFeedbackTicket(
     String userId,
     List<FeedbackRecord> logs,
     Map<String, Object> manifest,
-  )
-  issue;
-  final Future<bool> Function(FeedbackEntry entry) open;
+  );
+}
+
+class FeedbackPortal {
+  FeedbackPortal(this.account, this.open) : userId = account.feedbackUserId;
+
+  final FeedbackAccount account;
+  final String? userId;
+  final Future<bool> Function(FeedbackEntry entry, Stream<void> changed) open;
+
+  Future<bool> _show(FeedbackEntry entry) async {
+    if (account.feedbackUserId != userId) return false;
+    final changed = account.sessionStream
+        .where((_) => account.feedbackUserId != userId)
+        .map<void>((_) {});
+    return open(entry, changed);
+  }
 
   Future<bool> launch({
-    required bool mine,
+    required FeedbackTarget target,
     List<FeedbackRecord> logs = const [],
     bool manual = false,
   }) async {
     final id = userId;
+    if (target == FeedbackTarget.suggest && logs.isNotEmpty) return false;
     try {
       if (manual || id == null) {
-        return logs.isEmpty && await open(FeedbackEntry(mine));
+        return logs.isEmpty && await _show(FeedbackEntry(target));
       }
       if (logs.length > 6 || logs.any((item) => !item.belongsTo(id))) {
         return false;
       }
       final transfer = await FeedbackTransfer.prepare(logs);
-      final ticket = await issue(id, logs, transfer.manifest);
+      if (account.feedbackUserId != id) return false;
+      final ticket = await account.issueFeedbackTicket(
+        id,
+        logs,
+        transfer.manifest,
+      );
       if (ticket == null ||
           ticket.length != 90 ||
           !RegExp(r'^fb_[a-zA-Z0-9_-]{43}\.[a-zA-Z0-9_-]{43}$')
               .hasMatch(ticket)) {
         return false;
       }
-      return await open(
-        FeedbackEntry(mine, ticket: ticket, payload: transfer.bytes),
+      return await _show(
+        FeedbackEntry(target, ticket: ticket, payload: transfer.bytes),
       );
     } on FeedbackSizeExceeded {
       rethrow;

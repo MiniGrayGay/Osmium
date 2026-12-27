@@ -63,7 +63,9 @@ Future<bool> openFeedbackWebView(
             entry: entry,
             configurePortal: _enableImagePicker,
             title: Text(
-              l.feedbackTitle,
+              entry.target == FeedbackTarget.suggest
+                  ? l.feedbackSuggest
+                  : l.feedbackTitle,
               style: TextStyle(
                 fontFamily: OsmiumTheme.fontFamily,
                 fontSize: 18,

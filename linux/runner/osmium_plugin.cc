@@ -431,7 +431,7 @@ void Methods(FlMethodChannel*, FlMethodCall* call, gpointer data) {
     Respond(call);
   } else if (method == "openFeedbackWebView") {
     if (!OpenFeedbackWindow(bridge.window, call, StringArg(call, "title"), StringArg(call, "ticket"),
-                            BoolArg(call, "mine"), Argument(call, "payload"))) RespondBool(call, false);
+                            StringArg(call, "target"), Argument(call, "payload"))) RespondBool(call, false);
   } else if (method == "closeFeedbackWebView") {
     CloseFeedbackWindow(bridge.window);
     Respond(call);

@@ -23,21 +23,24 @@ export class FeedbackWebView {
   private static pending?: (ok: boolean) => void
   private static address = ''
   private static ticket = ''
-  private static mine = false
+  private static target = 'report'
   private static payload?: Uint8Array
   private static generation = 0
 
-  static open(ticket: string, mine: boolean, payload: Uint8Array): Promise<boolean> {
+  static open(ticket: string, target: string, payload: Uint8Array): Promise<boolean> {
     if (this.pending || payload.length > 10000000 ||
+      (target !== 'report' && target !== 'mine' && target !== 'suggest') ||
+      (target === 'suggest' && payload.length > 0) ||
       (ticket.length === 0 ? payload.length > 0 : !/^fb_[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/.test(ticket))) {
       return Promise.resolve(false)
     }
     this.generation++
     this.ticket = ticket
-    this.mine = mine
+    this.target = target
     this.payload = payload
     return new Promise<boolean>((resolve) => {
       FeedbackWebView.pending = resolve
+      AppStorage.setOrCreate('osmiumFeedbackSuggest', target === 'suggest')
       AppStorage.setOrCreate(key, entryUrl)
     })
   }
@@ -69,11 +72,12 @@ export class FeedbackWebView {
     const generation = this.generation
     const payload = this.payload
     const ticket = this.ticket
+    const target = this.target
     this.payload = undefined
     this.ticket = ''
     try {
       if (!ticket) {
-        await controller.runJavaScript(guard + 'window.osmiumFeedbackManual(' + this.mine + ');')
+        await controller.runJavaScript(guard + "window.osmiumFeedbackManual('" + target + "');")
         return
       }
       const step = 96 * 1024
@@ -84,7 +88,7 @@ export class FeedbackWebView {
         await controller.runJavaScript(guard + "window.osmiumFeedbackChunk('" + data + "');")
       }
       if (this.generation === generation && this.address === entryUrl) {
-        await controller.runJavaScript(guard + "void window.osmiumFeedbackLogin('" + ticket + "'," + this.mine + ');')
+        await controller.runJavaScript(guard + "void window.osmiumFeedbackLogin('" + ticket + "','" + target + "');")
       }
     } catch (_) {
       if (this.generation === generation) this.close(false)
@@ -116,6 +120,7 @@ export class FeedbackWebView {
     this.payload = undefined
     AppStorage.setOrCreate(popupKey, '')
     AppStorage.setOrCreate(key, '')
+    AppStorage.setOrCreate('osmiumFeedbackSuggest', false)
     const complete = this.pending
     this.pending = undefined
     complete?.(ok)

@@ -10,15 +10,20 @@ public sealed partial class MainWindow
 {
     private bool _feedbackBusy;
 
-    private async Task ShowFeedbackAsync()
+    private async Task ShowFeedbackAsync(bool suggest)
     {
         if (_feedbackBusy || RootShellGrid.XamlRoot == null) return;
         _feedbackBusy = true;
-        NavFeedbackItem.IsEnabled = false;
+        NavFeedbackItem.IsEnabled = NavSuggestionItem.IsEnabled = false;
         try
         {
             var account = App.Engine.AccountService;
             long generation = account.LoginGeneration;
+            if (suggest)
+            {
+                await LaunchFeedbackAsync(account, generation, FeedbackTarget.Suggest, []);
+                return;
+            }
             var body = new StackPanel { Spacing = 12 };
             var choices = new List<(CheckBox Box, FeedbackRecord Item)>();
             var dialog = new ContentDialog
@@ -96,24 +101,10 @@ public sealed partial class MainWindow
 
             var result = await dialog.ShowAsync();
             if ((!useLatest && result == ContentDialogResult.None) || generation != account.LoginGeneration) return;
-            bool mine = result == ContentDialogResult.Secondary;
+            var target = result == ContentDialogResult.Secondary ? FeedbackTarget.Mine : FeedbackTarget.Report;
             FeedbackRecord[] selected = useLatest && latest != null ? [latest] :
                 choices.Where(item => item.Box.IsChecked == true).Select(item => item.Item).ToArray();
-            string? failureKey = await OpenFeedbackAsync(account, generation, mine, selected);
-            if (failureKey != null && generation == account.LoginGeneration)
-            {
-                var failure = new ContentDialog
-                {
-                    Title = LocalizationService.GetString("Feedback_Title"),
-                    XamlRoot = RootShellGrid.XamlRoot,
-                    RequestedTheme = RootShellGrid.ActualTheme,
-                    Content = FeedbackText(failureKey),
-                    PrimaryButtonText = LocalizationService.GetString("Feedback_Web"),
-                    CloseButtonText = LocalizationService.GetString("Dialog_Close")
-                };
-                if (await failure.ShowAsync() == ContentDialogResult.Primary && generation == account.LoginGeneration)
-                    FeedbackPortalWindow.Show(account, generation, new FeedbackUpload(mine));
-            }
+            await LaunchFeedbackAsync(account, generation, target, selected);
         }
         catch (Exception error)
         {
@@ -122,30 +113,45 @@ public sealed partial class MainWindow
         finally
         {
             _feedbackBusy = false;
-            NavFeedbackItem.IsEnabled = true;
+            NavFeedbackItem.IsEnabled = NavSuggestionItem.IsEnabled = true;
         }
     }
 
     private static TextBlock FeedbackText(string key) =>
         new() { Text = LocalizationService.GetString(key), TextWrapping = TextWrapping.Wrap };
 
-    private static async Task<string?> OpenFeedbackAsync(AccountService account, long generation, bool mine,
+    private async Task LaunchFeedbackAsync(AccountService account, long generation, FeedbackTarget target,
         FeedbackRecord[] records)
     {
+        string failureKey = "Feedback_OpenFailed";
         try
         {
-            var upload = await account.CreateFeedbackUploadAsync(mine, records, generation);
-            if (upload == null) return "Feedback_OpenFailed";
-            if (account.LoginGeneration == generation) FeedbackPortalWindow.Show(account, generation, upload);
-            return null;
+            var upload = await account.CreateFeedbackUploadAsync(target, records, generation);
+            if (upload != null)
+            {
+                FeedbackPortalWindow.Show(account, generation, upload);
+                return;
+            }
         }
         catch (FeedbackSizeException)
         {
-            return "Feedback_SizeExceeded";
+            failureKey = "Feedback_SizeExceeded";
         }
-        catch
+        catch (Exception error)
         {
-            return "Feedback_OpenFailed";
+            App.Engine.Logging.Warn($"Feedback portal failed: {error.GetType().Name}");
         }
+        if (generation != account.LoginGeneration || RootShellGrid.XamlRoot == null) return;
+        var failure = new ContentDialog
+        {
+            Title = LocalizationService.GetString(target == FeedbackTarget.Suggest ? "Feedback_Suggest" : "Feedback_Title"),
+            XamlRoot = RootShellGrid.XamlRoot,
+            RequestedTheme = RootShellGrid.ActualTheme,
+            Content = FeedbackText(failureKey),
+            PrimaryButtonText = LocalizationService.GetString("Feedback_Web"),
+            CloseButtonText = LocalizationService.GetString("Dialog_Close")
+        };
+        if (await failure.ShowAsync() == ContentDialogResult.Primary && generation == account.LoginGeneration)
+            FeedbackPortalWindow.Show(account, generation, new FeedbackUpload(target));
     }
 }

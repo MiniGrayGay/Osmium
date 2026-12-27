@@ -31,6 +31,10 @@
     {
       "name": "feedback_title",
       "value": "反馈社区"
+    },
+    {
+      "name": "feedback_suggest",
+      "value": "功能建议"
     }
   ]
 }

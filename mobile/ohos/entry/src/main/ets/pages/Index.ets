@@ -17,6 +17,7 @@ struct Index {
 
   @StorageLink('osmiumVerificationUrl') challenge: string = ''
   @StorageLink('osmiumFeedbackUrl') feedbackUrl: string = ''
+  @StorageLink('osmiumFeedbackSuggest') feedbackSuggest: boolean = false
   @StorageLink('osmiumFeedbackPopupUrl') feedbackPopupUrl: string = ''
   private web = new webview.WebviewController()
   private feedbackWeb = new webview.WebviewController()
@@ -63,7 +64,7 @@ struct Index {
           Column() {
             Row() {
               Blank()
-              Text($r('app.string.feedback_title')).fontSize(18)
+              Text(this.feedbackSuggest ? $r('app.string.feedback_suggest') : $r('app.string.feedback_title')).fontSize(18)
               Blank()
               Button('×', { type: ButtonType.Circle })
                 .onClick(() => FeedbackWebView.close())
@@ -88,7 +89,7 @@ struct Index {
             Column() {
               Row() {
                 Blank()
-                Text($r('app.string.feedback_title')).fontSize(18)
+                Text(this.feedbackSuggest ? $r('app.string.feedback_suggest') : $r('app.string.feedback_title')).fontSize(18)
                 Blank()
                 Button('×', { type: ButtonType.Circle })
                   .onClick(() => FeedbackWebView.closePopup())

@@ -142,7 +142,7 @@ export class OsmiumBridge {
       case 'verify': return Verification.show(call.argument('url') as string)
       case 'dismissVerification': Verification.close(false); return null
       case 'openFeedbackWebView': return FeedbackWebView.open(call.argument('ticket') as string,
-        call.argument('mine') as boolean, call.argument('payload') as Uint8Array)
+        call.argument('target') as string, call.argument('payload') as Uint8Array)
       case 'closeFeedbackWebView': FeedbackWebView.close(); return null
       case 'scanQr': {
         const options: scanBarcode.ScanOptions = {

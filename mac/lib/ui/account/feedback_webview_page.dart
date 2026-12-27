@@ -15,14 +15,14 @@ Future<bool> openFeedbackWebView(
   Stream<void> accountChanged,
 ) async {
   if (!context.mounted) return false;
+  final title = entry.target == FeedbackTarget.suggest
+      ? context.l10n.feedbackSuggest
+      : context.l10n.feedbackTitle;
   if (Platform.isLinux) {
     final bridge = PlatformBridge();
     final guard = accountChanged.listen((_) => bridge.closeFeedbackWebView());
     try {
-      return await bridge.openFeedbackWebView(
-        entry,
-        context.l10n.feedbackTitle,
-      );
+      return await bridge.openFeedbackWebView(entry, title);
     } finally {
       await guard.cancel();
     }
@@ -35,7 +35,7 @@ Future<bool> openFeedbackWebView(
         return FeedbackWebView(
           entry: entry,
           title: OsmiumText(
-            l.feedbackTitle,
+            title,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
           ),
           failure: l.feedbackOpenFailed,

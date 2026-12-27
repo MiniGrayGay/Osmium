@@ -75,9 +75,11 @@ void CloseFeedbackWindow(GtkWindow* parent) {
 }
 
 bool OpenFeedbackWindow(GtkWindow* parent, FlMethodCall* call, const char* title, const char* ticket,
-                        bool mine, FlValue* payload) {
+                        const char* target, FlValue* payload) {
+  const bool suggest = g_strcmp0(target, "suggest") == 0;
+  if (!suggest && g_strcmp0(target, "mine") != 0 && g_strcmp0(target, "report") != 0) return false;
   if (!title || !ticket || !payload || fl_value_get_type(payload) != FL_VALUE_TYPE_UINT8_LIST ||
-      fl_value_get_length(payload) > 10000000 || (!*ticket && fl_value_get_length(payload))) return false;
+      fl_value_get_length(payload) > 10000000 || ((!*ticket || suggest) && fl_value_get_length(payload))) return false;
   if (*ticket && (std::strlen(ticket) != 90 || !g_regex_match_simple("^fb_[a-zA-Z0-9_-]{43}\\.[a-zA-Z0-9_-]{43}$", ticket,
       G_REGEX_DEFAULT, G_REGEX_MATCH_DEFAULT))) return false;
   CloseFeedbackWindow(parent);
@@ -112,7 +114,9 @@ bool OpenFeedbackWindow(GtkWindow* parent, FlMethodCall* call, const char* title
   } else {
     script += "window.osmiumFeedbackManual(";
   }
-  script += mine ? "true);}" : "false);}";
+  script += "'";
+  script += target;
+  script += "');}";
   g_object_set_data_full(G_OBJECT(view), "osmium-entry-script", g_strdup(script.c_str()), g_free);
   gtk_widget_show_all(window);
   webkit_web_view_load_uri(view, kEntry);

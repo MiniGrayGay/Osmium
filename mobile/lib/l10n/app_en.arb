@@ -1,6 +1,7 @@
 {
   "@@locale": "en",
   "feedbackTitle": "Feedback",
+  "feedbackSuggest": "Suggestions",
   "feedbackNew": "New report",
   "feedbackMine": "My reports",
   "feedbackUpdate": "Add to report",

@@ -58,7 +58,7 @@ class HarmonyPlatform {
   static Future<bool> openFeedbackWebView(FeedbackEntry entry) async =>
       await channel.invokeMethod<bool>('openFeedbackWebView', {
         'ticket': entry.ticket ?? '',
-        'mine': entry.mine,
+        'target': entry.target.name,
         'payload': entry.payload ?? Uint8List(0),
       }) ?? false;
 

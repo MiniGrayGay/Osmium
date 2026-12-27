@@ -7,26 +7,34 @@ public sealed class FeedbackSizeException : Exception
 {
 }
 
+public enum FeedbackTarget
+{
+    Report,
+    Mine,
+    Suggest
+}
+
 public sealed class FeedbackUpload
 {
     internal const int MaxBytes = 10_000_000;
-    public bool Mine { get; }
+    public FeedbackTarget Target { get; }
     public string? Ticket { get; internal set; }
     public ReadOnlyMemory<byte> Content { get; }
     internal object Manifest { get; }
 
-    public FeedbackUpload(bool mine) : this(mine, [], [], false) { }
+    public FeedbackUpload(FeedbackTarget target) : this(target, [], [], false) { }
 
-    private FeedbackUpload(bool mine, byte[] bytes, int[] lengths, bool gzip)
+    private FeedbackUpload(FeedbackTarget target, byte[] bytes, int[] lengths, bool gzip)
     {
-        Mine = mine;
+        Target = target;
         Content = bytes;
         Manifest = new { lengths, sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes)), gzip };
     }
 
-    internal static FeedbackUpload Prepare(bool mine, IReadOnlyList<FeedbackRecord> records)
+    internal static FeedbackUpload Prepare(FeedbackTarget target, IReadOnlyList<FeedbackRecord> records)
     {
-        if (records.Count == 0) return new FeedbackUpload(mine);
+        if (records.Count == 0) return new FeedbackUpload(target);
+        if (target == FeedbackTarget.Suggest) throw new InvalidOperationException();
         using var plain = new MemoryStream();
         int[] lengths = new int[records.Count];
         for (int i = 0; i < records.Count; i++)
@@ -40,6 +48,6 @@ public sealed class FeedbackUpload
         using (var gzip = new GZipStream(compressed, CompressionLevel.Fastest, true))
             plain.WriteTo(gzip);
         bool useGzip = compressed.Length < plain.Length;
-        return new FeedbackUpload(mine, (useGzip ? compressed : plain).ToArray(), lengths, useGzip);
+        return new FeedbackUpload(target, (useGzip ? compressed : plain).ToArray(), lengths, useGzip);
     }
 }

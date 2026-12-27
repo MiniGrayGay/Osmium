@@ -13,6 +13,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get feedbackTitle => '问题反馈';
 
   @override
+  String get feedbackSuggest => '功能建议';
+
+  @override
   String get feedbackNew => '填写反馈';
 
   @override

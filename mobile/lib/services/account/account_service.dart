@@ -18,7 +18,7 @@ import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
 
 typedef AccountRequestScope = ({String userId, String baseUrl});
 
-class AccountService {
+class AccountService implements FeedbackAccount {
   AccountService(
     this._secureStorage, {
     Dio? dio,
@@ -74,6 +74,7 @@ class AccountService {
   String get currentLtoken =>
       (_session != null && _session!.isLtokenValid) ? _session!.ltoken : '';
 
+  @override
   String? get feedbackUserId {
     final user = _session;
     if (!isLoggedIn || user == null || user.locked || user.userId.isEmpty ||
@@ -83,6 +84,7 @@ class AccountService {
     return user.userId;
   }
 
+  @override
   Future<String?> issueFeedbackTicket(
     String owner, List<FeedbackRecord> logs, Map<String, Object> manifest,
   ) async {
@@ -107,6 +109,7 @@ class AccountService {
   }
 
   final _sessionController = StreamController<AccountSessionData?>.broadcast();
+  @override
   Stream<AccountSessionData?> get sessionStream => _sessionController.stream;
 
   /// Restores the saved sign-in without touching the network; the caller

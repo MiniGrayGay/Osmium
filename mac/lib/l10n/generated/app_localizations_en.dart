@@ -13,6 +13,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedbackTitle => 'Feedback';
 
   @override
+  String get feedbackSuggest => 'Suggestions';
+
+  @override
   String get feedbackNew => 'New report';
 
   @override

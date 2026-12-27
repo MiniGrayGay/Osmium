@@ -142,7 +142,7 @@ async function synchronize(job) {
     const state = pull && item.merged_at ? 'merged' : item.state === 'closed' ? 'closed' : item.draft ? 'draft' : 'open';
     const { tasks } = await post('resolve', { number, kind: job.kind, remoteId: item.id, state, title: item.title });
     const full = job.full || job.updated !== stamp || tasks.length > 0;
-    const delivered = new Set();
+    const delivered = new Map();
     if (full) {
         let batch = [];
         let size = 0;
@@ -153,7 +153,9 @@ async function synchronize(job) {
         }
         async function add(remote, kind) {
             if (authored(remote) && /https:\/\/feedback\.osmium\.org\.cn\/d\/\d+#sync-[0-9a-f]{32}/.test(remote.body || '')) {
-                for (const task of tasks) if (remote.body.includes(task.marker)) delivered.add(task.id);
+                if (kind === 'comment') {
+                    for (const task of tasks) if (remote.body.includes(task.marker)) delivered.set(task.id, remote.id);
+                }
                 return;
             }
             const entry = message(remote, kind);
@@ -176,8 +178,11 @@ async function synchronize(job) {
         if (!delivered.has(task.id)) {
             const comment = await github('/issues/' + number + '/comments', { body: task.body });
             requireValue(authored(comment) && comment.issue_url === api + '/issues/' + number && comment.body?.includes(task.marker));
+            delivered.set(task.id, comment.id);
         }
-        await post('sent', { task: task.id });
+        const comment = delivered.get(task.id);
+        requireValue(Number.isSafeInteger(comment) && comment > 0);
+        await post('sent', { task: task.id, comment });
     }
     await post('done', { full, updated: stamp });
 }

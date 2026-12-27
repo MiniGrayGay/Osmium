@@ -9,7 +9,7 @@ const areas = new Map([
     ['windows','area-Win'], ['macos','area-Mac'], ['linux','area-Linux'], ['android','area-Android'],
     ['ios','area-iOS'], ['harmony','area-Harmony'], ['web','area-Web']
 ]);
-const events = ['issues', 'pull_request_target', 'issue_comment'];
+const events = ['issues', 'issue_comment'];
 const deadline = Date.now() + 230000;
 
 class Unavailable extends Error {
@@ -434,7 +434,7 @@ async function run() {
     let focus = 0;
     if (events.includes(process.env.GITHUB_EVENT_NAME)) {
         const event = JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH, 'utf8'));
-        focus = event.issue?.number || event.pull_request?.number;
+        focus = event.issue?.number;
         requireValue(Number.isSafeInteger(focus) && focus > 0);
     }
     for (let pass=0; pass<4 && Date.now()<deadline-30000; pass++) {

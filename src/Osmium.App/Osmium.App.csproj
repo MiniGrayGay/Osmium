@@ -21,6 +21,7 @@
         <CetCompat Condition="'$(RuntimeIdentifier)' == 'win-x64'">false</CetCompat>
         <SelfContained>true</SelfContained>
         <UseWinUI>true</UseWinUI>
+        <OsmiumWinUISdk>2.7.0</OsmiumWinUISdk>
         <WindowsPackageType>None</WindowsPackageType>
         <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
         <EnableMsixTooling>true</EnableMsixTooling>
@@ -46,7 +47,7 @@
           <PrivateAssets>all</PrivateAssets>
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
+        <PackageReference Include="Microsoft.WindowsAppSDK" Version="$(OsmiumWinUISdk)" />
         <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.29648.1000-preview" />
         <PackageReference Include="SSH.NET" Version="2026.0.0" />
     </ItemGroup>
@@ -244,4 +245,5 @@
 
         <Message Text="清理完成" Importance="high" />
     </Target>
+    <Import Project="..\..\scripts\winui\GraphicsRuntime.targets" />
 </Project>

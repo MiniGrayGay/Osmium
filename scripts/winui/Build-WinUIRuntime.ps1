@@ -1,0 +1,119 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][ValidateSet('x64', 'arm64')][string]$Architecture,
+    [Parameter(Mandatory)][string]$Destination,
+    [Parameter(Mandatory)][ValidateSet('2.7.0')][string]$Version
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+$revision = '1b5b1a0ccc05ce5c8b5931dc303666975b57f498'
+$architecture = $Architecture.ToLowerInvariant()
+$patch = Join-Path $PSScriptRoot "$Version-graphics.patch"
+$inputId = "$revision/$architecture/$((Get-FileHash -LiteralPath $patch).Hash)/$((Get-FileHash -LiteralPath $PSCommandPath).Hash)"
+$target = [IO.Path]::GetFullPath($Destination)
+$runtime = Join-Path $target 'Microsoft.ui.xaml.dll'
+$manifest = Join-Path $target 'winui-build.json'
+$license = Join-Path $target 'LICENSE.txt'
+$notices = Join-Path $target 'NOTICE.txt'
+$files = [ordered]@{
+    'src/dxaml/xcp/plat/win/desktop/D3D11DeviceInstance.cpp' = @('197b2a97a6c0ca21d0e5bac1beae7084f498bce8', '420e8bde9c507e941fab274c3700c29355f079b4')
+    'src/dxaml/xcp/components/animation/ConnectedAnimation.cpp' = @('4aaf1c4355a28f34b251877f394da00f3fb2bf1e', 'cde52419bdef001dafa5d4813a7e61432d2dc4ba')
+}
+
+function Assert-WinUIArchitecture([string]$Path) {
+    $reader = [IO.BinaryReader]::new([IO.File]::OpenRead($Path))
+    try {
+        if ($reader.ReadUInt16() -ne 0x5a4d) { throw 'Missing DOS header' }
+        $reader.BaseStream.Position = 60
+        $offset = $reader.ReadUInt32()
+        if ($offset -lt 64 -or $offset -gt $reader.BaseStream.Length - 26) { throw 'Invalid PE offset' }
+        $reader.BaseStream.Position = $offset
+        $expected = if ($architecture -eq 'arm64') { 0xaa64 } else { 0x8664 }
+        if ($reader.ReadUInt32() -ne 0x4550 -or $reader.ReadUInt16() -ne $expected) {
+            throw "Invalid native WinUI binary for $architecture"
+        }
+        $reader.BaseStream.Position = $offset + 22
+        if (($reader.ReadUInt16() -band 0x2000) -eq 0 -or $reader.ReadUInt16() -ne 0x20b) {
+            throw 'Expected a 64-bit WinUI DLL'
+        }
+    } finally { $reader.Dispose() }
+}
+
+function Invoke-WinUIGit {
+    & git -c core.autocrlf=false -c core.longpaths=true -c http.version=HTTP/1.1 @args
+    if ($LASTEXITCODE -ne 0) { throw 'Unable to prepare the pinned WinUI source' }
+}
+
+if ((Test-Path -LiteralPath $manifest) -and (Test-Path -LiteralPath $runtime) -and
+    (Test-Path -LiteralPath $license) -and (Test-Path -LiteralPath $notices)) {
+    $existing = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
+    if ($existing.source -ceq $inputId -and $existing.sha256 -ceq (Get-FileHash -LiteralPath $runtime).Hash) {
+        Assert-WinUIArchitecture $runtime
+        Write-Output "WinUI $Version $architecture graphics fixes already built"
+        return
+    }
+}
+
+$tempRoot = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).ProviderPath.TrimEnd('\')
+$leaf = 'mux-' + [Guid]::NewGuid().ToString('N').Substring(0, 12)
+$scratch = Join-Path $tempRoot $leaf
+$null = New-Item -Path $scratch -ItemType Directory
+$oldCL = $env:CL
+Push-Location -LiteralPath $scratch
+try {
+    Invoke-WinUIGit init --quiet
+    Invoke-WinUIGit fetch --quiet --no-tags --depth=1 https://github.com/microsoft/microsoft-ui-xaml.git $revision
+    if ((Invoke-WinUIGit rev-parse FETCH_HEAD) -cne $revision) { throw 'Unexpected WinUI source revision' }
+    Invoke-WinUIGit checkout --quiet --detach $revision
+    foreach ($name in $files.Keys) {
+        if ((Invoke-WinUIGit rev-parse ":$name") -cne $files[$name][0]) { throw "WinUI source mismatch in $name" }
+    }
+    Invoke-WinUIGit apply --index --whitespace=error $patch
+    if (@(Invoke-WinUIGit diff --cached --name-only).Count -ne $files.Count) { throw 'Unexpected WinUI changes' }
+    foreach ($name in $files.Keys) {
+        if ((Invoke-WinUIGit rev-parse ":$name") -cne $files[$name][1]) { throw "WinUI patch mismatch in $name" }
+    }
+
+    $source = Join-Path $scratch 'src'
+    $init = Join-Path $source 'init.cmd'
+    $lines = [IO.File]::ReadAllLines($init)
+    $filtered = @($lines | Where-Object { $_ -notmatch 'GenerateTestPfx\.ps1|^xcopy .*winui\.natvis' })
+    if ($filtered.Count -ne $lines.Count - 2) { throw 'Unexpected WinUI initialization steps' }
+    [IO.File]::WriteAllLines($init, [string[]]$filtered, [Text.UTF8Encoding]::new($false))
+    if ($source -match '[\s&!()]') {
+        $source = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($source).ShortPath
+    }
+    if ($source -match '[\s&!()]') { throw 'WinUI requires a Windows temporary path without spaces' }
+    Set-Location -LiteralPath $source
+    $env:CL = '/MP2'
+    $env:MSBUILDDISABLENODEREUSE = '1'
+    $env:MSBuildSDKsPath = $null
+    $env:MSBuildExtensionsPath = $null
+    $env:MSBUILD_EXE_PATH = $null
+    $env:VisualStudioVersion = $null
+    $env:DevEnvDir = $null
+    $env:EnvironmentInitialized = $null
+    & $env:ComSpec /d /c "call init.cmd ${architecture}fre /nopgo /notitle & call Build.cmd mux /muxfinal /restore /b"
+    if ($LASTEXITCODE -ne 0) { throw "Native WinUI $architecture build failed" }
+    $built = Join-Path $source "BuildOutput\packaging\Release\runtimes\win10-$architecture\native\Microsoft.ui.xaml.dll"
+    Assert-WinUIArchitecture $built
+    $null = New-Item -Path $target -ItemType Directory -Force
+    Copy-Item -LiteralPath $built -Destination $runtime -Force
+    Copy-Item -LiteralPath (Join-Path $scratch 'LICENSE') -Destination $license -Force
+    Copy-Item -LiteralPath (Join-Path $source 'NOTICE.md') -Destination $notices -Force
+    $hash = (Get-FileHash -LiteralPath $runtime).Hash
+    if ($hash -cne (Get-FileHash -LiteralPath $built).Hash) { throw 'WinUI copy did not match the build output' }
+    $data = [ordered]@{ source = $inputId; sha256 = $hash; fixes = @(13474, 11532) } | ConvertTo-Json
+    [IO.File]::WriteAllText($manifest, $data, [Text.UTF8Encoding]::new($false))
+    Write-Output "WinUI $Version $architecture graphics runtime SHA256 $hash"
+} finally {
+    $env:CL = $oldCL
+    Pop-Location
+    $resolved = (Resolve-Path -LiteralPath $scratch).ProviderPath
+    if ([IO.Path]::GetDirectoryName($resolved) -ieq $tempRoot -and
+        [IO.Path]::GetFileName($resolved) -ceq $leaf -and $leaf -match '^mux-[0-9a-f]{12}$' -and
+        !((Get-Item -LiteralPath $resolved -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        Remove-Item -LiteralPath $resolved -Force -Recurse -ErrorAction Continue
+    }
+}

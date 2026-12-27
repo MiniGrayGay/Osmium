@@ -335,10 +335,10 @@ async function deleteOriginal(job, item) {
     requireValue(original(item,job) && (!job.remoteId || job.remoteId === item.id));
     requireValue(typeof item.node_id==='string' && item.node_id.length<200);
     const token = process.env.FEEDBACK_DELETE_TOKEN || process.env.GITHUB_TOKEN;
-    const { node } = await graphql('query($id:ID!){node(id:$id){... on Issue{id number url body author{login} viewerCanDelete}}}',
+    const { node } = await graphql('query($id:ID!){node(id:$id){... on Issue{id number url body author{__typename ... on Bot{databaseId}} viewerCanDelete}}}',
         {id:item.node_id},token);
     requireValue(node?.id===item.node_id && node.number===item.number && node.url===item.html_url &&
-        node.author?.login===author && node.body===item.body);
+        node.author?.__typename==='Bot' && node.author.databaseId===41898282 && node.body===item.body);
     requireValue(node.viewerCanDelete===true,'restricted');
     const data = await graphql('mutation($id:ID!,$key:String!){deleteIssue(input:{issueId:$id,clientMutationId:$key}){clientMutationId}}',
         {id:item.node_id,key:job.id},token);
@@ -381,6 +381,54 @@ async function cleanup(job) {
     await bridge({op:'cleanup',id:job.id,lease:job.lease,status,...found});
 }
 
+function matchesReply(entry,job) {
+    if (!authored(entry) || entry.issue_url!==api+'/issues/'+job.number || entry.id<1 ||
+        (job.comment!==null && entry.id!==job.comment)) return false;
+    const first = entry.body?.split('\n',1)[0] || '';
+    const match = /^\[反馈社区 #(\d+)\]\(https:\/\/feedback\.osmium\.org\.cn\/d\/(\d+)#sync-([0-9a-f]{32})\) - \[查看留言\]\(https:\/\/feedback\.osmium\.org\.cn\/d\/(\d+)\?post=(\d+)\)/.exec(first);
+    return Boolean(match && [job.topic,job.number].includes(Number(match[1])) &&
+        Number(match[2])===job.topic && Number(match[4])===job.topic && Number(match[5])===job.post &&
+        (job.id===match[3] || (job.legacy && job.comment===entry.id)));
+}
+
+async function removeComment(job) {
+    requireValue(['issue','pull'].includes(job.kind) && /^[a-f0-9]{32}$/.test(job.id));
+    for (const n of [job.topic,job.post,job.number,job.remoteId,job.created]) requireValue(Number.isSafeInteger(n) && n>0);
+    requireValue(job.comment===null || (Number.isSafeInteger(job.comment) && job.comment>0));
+    const result = {op:'removeComment',id:job.id,lease:job.lease};
+    let entry;
+    try {
+        const path = (job.kind==='pull' ? '/pulls/' : '/issues/') + job.number;
+        const parent = target(await github(path),job.kind,job.number);
+        requireValue(parent.id===job.remoteId);
+        if (job.comment) {
+            entry = await github('/issues/comments/'+job.comment);
+            requireValue(matchesReply(entry,job));
+        } else {
+            const since = new Date((job.created-300)*1000).toISOString();
+            for await (const row of list('/issues/'+job.number+'/comments?since='+encodeURIComponent(since))) {
+                if (!matchesReply(row,job)) continue;
+                requireValue(!entry);
+                entry = row;
+            }
+        }
+        if (entry) {
+            requireValue(Number.isSafeInteger(entry.id) && entry.id>0);
+            await github('/issues/comments/'+entry.id,undefined,'DELETE');
+            result.comment = entry.id;
+            result.status = 'deleted';
+        } else result.status = 'absent';
+    } catch (error) {
+        result.status = error instanceof Unavailable ? error.code : 'unavailable';
+        if (result.status==='missing') {
+            const repo = await github('').catch(() => null);
+            result.status = repo?.full_name===repository ? 'absent' : 'unavailable';
+        }
+        if (result.status!=='absent') console.warn('Comment cleanup retained (%s)',result.status);
+    }
+    await bridge(result);
+}
+
 async function run() {
     requireValue(process.env.GITHUB_REPOSITORY === repository && process.env.GITHUB_REF === 'refs/heads/master');
     let focus = 0;
@@ -390,8 +438,9 @@ async function run() {
         requireValue(Number.isSafeInteger(focus) && focus > 0);
     }
     for (let pass=0; pass<4 && Date.now()<deadline-30000; pass++) {
-        const { jobs,cleanup:removals=[] } = await bridge({ op:'claim',focus:pass ? 0 : focus,version:2 });
+        const { jobs,cleanup:removals=[],comments=[] } = await bridge({ op:'claim',focus:pass ? 0 : focus,version:2,comments:true });
         requireValue(Array.isArray(jobs) && jobs.length<=12 && Array.isArray(removals) && removals.length<=5);
+        requireValue(Array.isArray(comments) && comments.length<=12);
         let completed = 0;
         let pending = false;
         for (const job of jobs) {
@@ -405,9 +454,10 @@ async function run() {
                 console.warn('Delivery pending (%s)',code);
             }
         }
+        for (const comment of comments) await removeComment(comment);
         for (const removal of removals) await cleanup(removal);
-        console.log('Feedback bridge online. Completed %d of %d jobs. Cleanup tasks: %d.',completed,jobs.length,removals.length);
-        if (!pending && jobs.length<12 && removals.length<5) break;
+        console.log('Feedback bridge online. Completed %d of %d jobs. Cleanup tasks: %d.',completed,jobs.length,removals.length+comments.length);
+        if (!pending && jobs.length<12 && removals.length<5 && comments.length<12) break;
     }
 }
 

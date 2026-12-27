@@ -5,6 +5,10 @@ const repository = 'OsmiumRemote/Osmium';
 const api = 'https://api.github.com/repos/' + repository;
 const website = 'https://feedback.osmium.org.cn/feedback/github/workflow';
 const author = 'github-actions[bot]';
+const areas = new Map([
+    ['windows','area-Win'], ['macos','area-Mac'], ['linux','area-Linux'], ['android','area-Android'],
+    ['ios','area-iOS'], ['harmony','area-Harmony'], ['web','area-Web']
+]);
 const events = ['issues', 'pull_request_target', 'issue_comment'];
 const deadline = Date.now() + 230000;
 
@@ -96,16 +100,36 @@ function authored(item) {
     return item.user?.login === author && item.user?.type === 'Bot';
 }
 
+function issueLabels(issue) {
+    requireValue(['issue','feature','improvement'].includes(issue?.category));
+    const area = areas.get(issue.platform);
+    requireValue(area || (issue.category !== 'issue' && issue.platform === 'general'));
+    return [issue.category === 'issue' ? 'bug' : 'enhancement', 'triage', area].filter(Boolean);
+}
+
+async function confirmLabels(item, expected) {
+    const missing = () => expected.filter(name => !item.labels.some(label => label.name === name));
+    const additional = missing();
+    if (additional.length) {
+        item.labels = await github('/issues/' + item.number + '/labels', { labels: additional });
+        requireValue(!missing().length, 'restricted');
+    }
+    return item;
+}
+
 async function findOrCreate(job) {
+    requireValue(job.kind === 'issue' && job.issue?.body?.includes(job.marker));
+    const labels = issueLabels(job.issue);
     const since = new Date((job.created - 300) * 1000).toISOString();
     const path = '/issues?state=all&sort=updated&since=' + encodeURIComponent(since);
     for await (const item of list(path)) {
-        if (authored(item) && !item.pull_request && item.body?.includes(job.marker)) return target(item, 'issue');
+        if (authored(item) && !item.pull_request && item.body?.includes(job.marker)) {
+            return confirmLabels(target(item, 'issue'),labels);
+        }
     }
-    requireValue(job.kind === 'issue' && job.issue?.body?.includes(job.marker));
-    const result = await github('/issues', { title: job.issue.title, body: job.issue.body });
+    const result = await github('/issues', { title: job.issue.title, body: job.issue.body, labels });
     requireValue(authored(result));
-    return target(result, 'issue');
+    return confirmLabels(target(result, 'issue'),labels);
 }
 
 function message(item, kind) {
@@ -140,7 +164,8 @@ async function synchronize(job) {
     const number = item.number;
     const stamp = seconds(item.updated_at);
     const state = pull && item.merged_at ? 'merged' : item.state === 'closed' ? 'closed' : item.draft ? 'draft' : 'open';
-    const { tasks } = await post('resolve', { number, kind: job.kind, remoteId: item.id, state, title: item.title });
+    const labels = item.labels.slice(0,100).map(({ name, color }) => ({ name, color }));
+    const { tasks } = await post('resolve', { number, kind: job.kind, remoteId: item.id, state, title: item.title, labels });
     const full = job.full || job.updated !== stamp || tasks.length > 0;
     const delivered = new Map();
     if (full) {

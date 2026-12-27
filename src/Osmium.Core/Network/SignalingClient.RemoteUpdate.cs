@@ -11,7 +11,8 @@ public enum RemoteUpdateStatus
     Failed
 }
 
-public sealed record RemoteUpdateRequest(string UserId, Func<bool> IsCurrent, Func<RemoteUpdateStatus, Task> RespondAsync);
+public sealed record RemoteUpdateRequest(string UserId, Func<bool> IsCurrent, Func<bool> IsSessionCurrent,
+    Func<RemoteUpdateStatus, Task> RespondAsync);
 
 public sealed partial class SignalingClient
 {
@@ -36,9 +37,9 @@ public sealed partial class SignalingClient
         string requestId = id.GetString()!;
         string token = _ltoken;
         string deviceId = _deviceId;
-        bool IsCurrent() => token.Length != 0 && ReferenceEquals(socket, _ws) && socket.Open &&
-            IsAccountAuthenticated && _ltoken == token && _deviceId == deviceId &&
-            DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < expiresAt;
+        bool IsSessionCurrent() => token.Length != 0 && ReferenceEquals(socket, _ws) && socket.Open &&
+            IsAccountAuthenticated && _ltoken == token && _deviceId == deviceId;
+        bool IsCurrent() => IsSessionCurrent() && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() < expiresAt;
 
         async Task RespondAsync(RemoteUpdateStatus status)
         {
@@ -51,6 +52,6 @@ public sealed partial class SignalingClient
             });
         }
 
-        if (IsCurrent()) handler(new RemoteUpdateRequest(userId, IsCurrent, RespondAsync));
+        if (IsCurrent()) handler(new RemoteUpdateRequest(userId, IsCurrent, IsSessionCurrent, RespondAsync));
     }
 }

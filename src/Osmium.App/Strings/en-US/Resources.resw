@@ -1813,4 +1813,9 @@
   <data name="Acc_PhoneFallback" xml:space="preserve"><value>Use authenticator instead</value></data>
   <data name="Acc_PhoneDenied" xml:space="preserve"><value>Your phone declined the sign-in.</value></data>
   <data name="Acc_PhoneExpired" xml:space="preserve"><value>Confirmation expired. Use your authenticator instead.</value></data>
+  <data name="FastUpdate_DownloadInstaller" xml:space="preserve"><value>Downloading the installer</value></data>
+  <data name="FastUpdate_CheckInstaller" xml:space="preserve"><value>Verifying the installer</value></data>
+  <data name="FastUpdate_LaunchInstaller" xml:space="preserve"><value>Starting the installer</value></data>
+  <data name="FastUpdate_InstallerInvalid" xml:space="preserve"><value>The installer does not match the published release. Download it again or contact the administrator.</value></data>
+  <data name="FastUpdate_InstallerPermission" xml:space="preserve"><value>The installer was not started. Try again and approve the system prompt.</value></data>
 </root>

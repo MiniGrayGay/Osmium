@@ -8,6 +8,7 @@ using Microsoft.Windows.AppLifecycle;
 using Osmium.App.Services;
 using Osmium.Core.Interop;
 using Osmium.Core.Services;
+using Osmium.Update;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
@@ -73,6 +74,11 @@ public static class Program
                     ? NativeMethods.Osmium_RunDisplayRecovery(pipe, ready, owner) : 1;
                 return;
             }
+            if (args.Any(value => value.Equals("--service-host", StringComparison.OrdinalIgnoreCase) ||
+                    value.Equals("--input-agent", StringComparison.OrdinalIgnoreCase) ||
+                    value.Equals("--startup", StringComparison.OrdinalIgnoreCase)) &&
+                WindowsUpdateLocation.IsInnoInstalling(AppContext.BaseDirectory))
+                return;
             if (args.Any(value => value is "--service" or "--service-host" or "--input-agent") &&
                 File.Exists(Path.Combine(AppContext.BaseDirectory, ".osmium-update", "journal.json")))
             {
@@ -263,7 +269,7 @@ public static class Program
             if (string.Equals(args[i], "--service", StringComparison.OrdinalIgnoreCase))
             {
                 using var bootSupervisor = new ServiceBootHostSupervisor();
-                bootSupervisor.Start();
+                bootSupervisor.Start(() => WindowsUpdateLocation.IsInnoInstalling(AppContext.BaseDirectory));
                 exitCode = NativeMethods.Osmium_RunSystemService();
                 return true;
             }

@@ -17,9 +17,11 @@ public partial class App
     private async Task RunRemoteUpdateAsync(MainWindow window, RemoteUpdateRequest request)
     {
         var account = Engine.AccountService;
+        bool accepted = false;
         RemoteUpdateStatus? GetBlockedStatus(bool handoff = false)
         {
-            if (!request.IsCurrent() || _updateLifetime.IsCancellationRequested || !account.IsLoggedIn ||
+            if (!(accepted ? request.IsSessionCurrent() : request.IsCurrent()) ||
+                _updateLifetime.IsCancellationRequested || !account.IsLoggedIn ||
                 account.IsLocked || account.CurrentUserId != request.UserId) return RemoteUpdateStatus.Unavailable;
             return GetUpdateBlocker(handoff);
         }
@@ -39,8 +41,22 @@ public partial class App
             {
                 using var deadline = CancellationTokenSource.CreateLinkedTokenSource(_updateLifetime.Token);
                 deadline.CancelAfter(TimeSpan.FromSeconds(8));
-                status = await StartupWindowsUpdate.TryStartRemoteUpdateAsync(account.GetServiceBaseUri(),
-                    GetBlockedStatus, Program.LaunchedAtStartup, deadline.Token);
+                var result = await StartupWindowsUpdate.GetOfferAsync(account.GetServiceBaseUri(),
+                    LocalizationService.ActiveLanguage, deadline.Token);
+                if (GetBlockedStatus() is { } changed) status = changed;
+                else if (result.Plan == null)
+                    status = result.Manual == null ? RemoteUpdateStatus.Current : RemoteUpdateStatus.Unavailable;
+                else
+                {
+                    if (result.Plan.Installer != null)
+                    {
+                        deadline.Token.ThrowIfCancellationRequested();
+                        await request.RespondAsync(RemoteUpdateStatus.Started);
+                        accepted = true;
+                    }
+                    status = await StartupWindowsUpdate.HandoffAsync(result.Plan, Program.LaunchedAtStartup,
+                        GetBlockedStatus, null, accepted ? _updateLifetime.Token : deadline.Token);
+                }
             }
         }
         catch (NotSupportedException)
@@ -54,7 +70,7 @@ public partial class App
 
         try
         {
-            await request.RespondAsync(status);
+            if (!accepted) await request.RespondAsync(status);
         }
         finally
         {

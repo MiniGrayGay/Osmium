@@ -142,7 +142,7 @@ public partial class App : Application
         LocalizationService.Initialize(Engine.SettingsService.Settings.Language);
         try
         {
-            if (StartupWindowsUpdate.HasSignedUpdater) Engine.Signaling.RemoteUpdateRequested = QueueRemoteUpdate;
+            Engine.Signaling.RemoteUpdateRequested = QueueRemoteUpdate;
             if (StartupWindowsUpdate.StartupFailure is { } failure)
                 Engine.Logging.Warn($"Startup update skipped: {failure}");
             Engine.Initialize(LocalizationService.GetString("Set_KeepAwake"));

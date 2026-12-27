@@ -251,7 +251,7 @@ namespace osmium
         uint16_t m_LocalPort4 = 0;
         uint16_t m_LocalPort6 = 0;
         const bool m_EnableIPv6Direct;
-        const bool m_BypassLocalProxy;
+        bool m_BypassLocalProxy;
         // Owned by the discovery/punch worker until it publishes the winning socket.
         uint32_t m_ProbeInterface = 0;
         bool m_ProbeInterfaceApplied = false;

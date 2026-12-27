@@ -5121,8 +5121,9 @@ namespace osmium
                     return;
                 }
 
-                auto probe = std::make_shared<OsmiumTransport>(m_EnableIPv6Direct, m_BypassLocalProxy);
+                auto probe = std::make_shared<OsmiumTransport>(m_EnableIPv6Direct);
                 probe->m_BackgroundProbe = true;
+                probe->m_BypassLocalProxy = m_BypassLocalProxy;
                 {
                     std::lock_guard<std::mutex> lock(m_UpgradeMutex);
                     if (m_UpgradeStop || m_Closed.load(std::memory_order_acquire) ||
@@ -5253,8 +5254,9 @@ namespace osmium
                                                 std::try_to_lock);
             if (!budget.owns_lock()) continue;
 
-            auto probe = std::make_shared<OsmiumTransport>(m_EnableIPv6Direct, m_BypassLocalProxy);
+            auto probe = std::make_shared<OsmiumTransport>(m_EnableIPv6Direct);
             probe->m_BackgroundProbe = true;
+            probe->m_BypassLocalProxy = m_BypassLocalProxy;
             {
                 std::lock_guard<std::mutex> lock(m_UpgradeMutex);
                 if (m_UpgradeStop || m_UpgradeDeclined || m_Closed.load(std::memory_order_acquire)) break;

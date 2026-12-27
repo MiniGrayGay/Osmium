@@ -53,9 +53,9 @@ async function bridge(message) {
     return response.json();
 }
 
-async function github(path, body) {
+async function github(path, body, method = body ? 'POST' : 'GET') {
     const response = await request(api + path, {
-        method: body ? 'POST' : 'GET',
+        method,
         headers: {
             accept: 'application/vnd.github+json', 'user-agent': 'Osmium-Feedback',
             authorization: 'Bearer ' + process.env.GITHUB_TOKEN, 'content-type': 'application/json'
@@ -67,7 +67,7 @@ async function github(path, body) {
         (!response.ok && response.headers.get('x-ratelimit-remaining') === '0')) throw new Unavailable('throttled');
     if ([403, 422, 423].includes(response.status)) throw new Unavailable('restricted');
     if (!response.ok) throw new Unavailable();
-    return response.json();
+    return response.status === 204 ? null : response.json();
 }
 
 async function* list(path) {
@@ -97,7 +97,29 @@ function target(item, kind, number) {
 }
 
 function authored(item) {
-    return item.user?.login === author && item.user?.type === 'Bot';
+    return item.user?.login === author && item.user?.type === 'Bot' && item.user?.id === 41898282;
+}
+
+function sourceMarker(job) {
+    const match = /^https:\/\/feedback\.osmium\.org\.cn\/d\/([1-9]\d{0,11})#sync-([0-9a-f]{32})$/.exec(job.marker);
+    requireValue(match && match[2] === job.id);
+    return match[1];
+}
+
+function original(item, job) {
+    return authored(item) && typeof item.body === 'string' &&
+        ['原帖',' #' + sourceMarker(job),' #' + item.number].some(text =>
+            item.body.startsWith('[反馈社区' + text + '](' + job.marker + ')\n\n'));
+}
+
+const reactions = ['+1','-1','laugh','hooray','confused','heart','rocket','eyes'];
+
+function counts(item) {
+    return Object.fromEntries(reactions.map(name => {
+        const count = item.reactions?.[name] || 0;
+        requireValue(Number.isSafeInteger(count) && count >= 0);
+        return [name, count];
+    }));
 }
 
 function issueLabels(issue) {
@@ -117,18 +139,20 @@ async function confirmLabels(item, expected) {
     return item;
 }
 
-async function findOrCreate(job) {
-    requireValue(job.kind === 'issue' && job.issue?.body?.includes(job.marker));
+async function findOrCreate(job, post) {
+    requireValue(job.kind === 'issue' && job.automatic && job.issue?.body?.includes(job.marker));
+    sourceMarker(job);
     const labels = issueLabels(job.issue);
     const since = new Date((job.created - 300) * 1000).toISOString();
     const path = '/issues?state=all&sort=updated&since=' + encodeURIComponent(since);
     for await (const item of list(path)) {
-        if (authored(item) && !item.pull_request && item.body?.includes(job.marker)) {
+        if (!item.pull_request && original(item,job)) {
             return confirmLabels(target(item, 'issue'),labels);
         }
     }
+    requireValue((await post('confirm')).send, 'unavailable');
     const result = await github('/issues', { title: job.issue.title, body: job.issue.body, labels });
-    requireValue(authored(result));
+    requireValue(original(result,job));
     return confirmLabels(target(result, 'issue'),labels);
 }
 
@@ -149,7 +173,81 @@ function message(item, kind) {
     if (Buffer.byteLength(JSON.stringify(body)) > 23400) {
         body = Array.from(body).slice(0, 3600).join('') + '\n请前往GitHub查看完整内容。';
     }
-    return { id: item.id, author, body, kind, created, updated };
+    return { id: item.id, author, body, kind, created, updated, reactions:counts(item) };
+}
+
+async function deliver(number, tasks, post) {
+    if (!tasks.length) return;
+    const since = new Date((Math.min(...tasks.map(task => task.created)) - 300) * 1000).toISOString();
+    const delivered = new Map();
+    for await (const entry of list('/issues/' + number + '/comments?since=' + encodeURIComponent(since))) {
+        if (authored(entry)) {
+            for (const task of tasks) {
+                if (entry.body?.split('\n',1)[0].includes('](' + task.marker + ')')) delivered.set(task.id,entry.id);
+            }
+        }
+    }
+    for (const task of tasks) {
+        sourceMarker(task);
+        requireValue(typeof task.body === 'string' && task.body.startsWith('[反馈社区 #' + number + '](' + task.marker + ')'));
+        if (!delivered.has(task.id)) {
+            if (!(await post('confirm',{task:task.id})).send) continue;
+            const entry = await github('/issues/' + number + '/comments', { body: task.body });
+            requireValue(authored(entry) && entry.issue_url === api + '/issues/' + number && entry.body?.includes(task.marker));
+            delivered.set(task.id, entry.id);
+        }
+        const comment = delivered.get(task.id);
+        requireValue(Number.isSafeInteger(comment) && comment > 0);
+        await post('sent', { task: task.id, comment });
+    }
+}
+
+async function mirrorVote(vote,item) {
+    requireValue(reactions.includes(vote.emoji) && typeof vote.active === 'boolean');
+    requireValue(Number.isSafeInteger(vote.remoteId) && vote.remoteId>0);
+    let path;
+    if (vote.kind === 'description') {
+        requireValue(item.id === vote.remoteId);
+        path = '/issues/' + item.number + '/reactions';
+    } else {
+        requireValue(vote.kind === 'comment');
+        const target = await github('/issues/comments/' + vote.remoteId);
+        requireValue(target.issue_url === api + '/issues/' + item.number && target.id === vote.remoteId);
+        path = '/issues/comments/' + vote.remoteId + '/reactions';
+    }
+    let owned;
+    for await (const entry of list(path + '?content=' + encodeURIComponent(vote.emoji))) {
+        if (authored(entry) && entry.content===vote.emoji) {
+            owned = entry;
+            break;
+        }
+    }
+    if (vote.active && !owned) owned = await github(path,{ content:vote.emoji });
+    if (!owned) return null;
+    requireValue(authored(owned) && owned.content===vote.emoji && Number.isSafeInteger(owned.id) && owned.id>0);
+    if (vote.active) return owned.id;
+    if (!vote.reaction) return null;
+    requireValue(owned.id===vote.reaction);
+    await github(path + '/' + owned.id, undefined, 'DELETE');
+    return null;
+}
+
+async function fixNumber(job, number, entry, kind) {
+    if (!job.automatic || !authored(entry) || !entry.body || !['description','comment'].includes(kind)) return;
+    const before = '[反馈社区 #' + sourceMarker(job) + ']';
+    const after = '[反馈社区 #' + number + ']';
+    if (before===after || !entry.body.startsWith(before + '(https://feedback.osmium.org.cn/d/' + sourceMarker(job) + '#sync-')) return;
+    if (kind==='description') requireValue(original(entry,job));
+    else requireValue(entry.issue_url === api + '/issues/' + number);
+    const path = kind==='description' ? '/issues/' + number : '/issues/comments/' + entry.id;
+    try {
+        const current = await github(path);
+        if (current.id===entry.id && authored(current) && current.body===entry.body) {
+            await github(path, { body:after+current.body.slice(before.length) },'PATCH');
+        }
+    } catch {
+        console.warn('Legacy issue reference retained for a later retry.');
+    }
 }
 
 async function synchronize(job) {
@@ -159,15 +257,22 @@ async function synchronize(job) {
     const pull = job.kind === 'pull';
     const item = job.number
         ? target(await github((pull ? '/pulls/' : '/issues/') + job.number), job.kind, job.number)
-        : await findOrCreate(job);
+        : await findOrCreate(job,post);
     requireValue(!job.remoteId || job.remoteId === item.id);
     const number = item.number;
     const stamp = seconds(item.updated_at);
     const state = pull && item.merged_at ? 'merged' : item.state === 'closed' ? 'closed' : item.draft ? 'draft' : 'open';
     const labels = item.labels.slice(0,100).map(({ name, color }) => ({ name, color }));
-    const { tasks } = await post('resolve', { number, kind: job.kind, remoteId: item.id, state, title: item.title, labels });
-    const full = job.full || job.updated !== stamp || tasks.length > 0;
-    const delivered = new Map();
+    const parent = pull ? await github('/issues/' + number) : item;
+    const { tasks, votes } = await post('resolve', { number, kind: job.kind, remoteId: item.id, state,
+        title: item.title, labels, reactions:counts(parent) });
+    await deliver(number,tasks,post);
+    if (job.automatic && process.env.GITHUB_EVENT_NAME==='push') {
+        const permission = await graphql('query($id:ID!){node(id:$id){... on Issue{viewerCanDelete}}}',
+            {id:item.node_id},process.env.GITHUB_TOKEN).catch(() => null);
+        console.log('Automatic issue deletion permission: %s',permission?.node?.viewerCanDelete ?? 'unknown');
+    }
+    const full = job.full || job.updated !== stamp || tasks.length > 0 || votes.length>0;
     if (full) {
         let batch = [];
         let size = 0;
@@ -178,10 +283,9 @@ async function synchronize(job) {
         }
         async function add(remote, kind) {
             if (authored(remote) && /https:\/\/feedback\.osmium\.org\.cn\/d\/\d+#sync-[0-9a-f]{32}/.test(remote.body || '')) {
-                if (kind === 'comment') {
-                    for (const task of tasks) if (remote.body.includes(task.marker)) delivered.set(task.id, remote.id);
-                }
-                return;
+                await fixNumber(job,number,remote,kind);
+                if (kind !== 'comment') return;
+                remote = { ...remote, body:remote.body.split('\n',1)[0] };
             }
             const entry = message(remote, kind);
             if (!entry) return;
@@ -190,7 +294,8 @@ async function synchronize(job) {
             batch.push(entry);
             size += length;
         }
-        if (!job.issue) await add(item, 'description');
+        if (!job.automatic || !authored(item)) await add(item, 'description');
+        else await fixNumber(job,number,item,'description');
         for await (const entry of list('/issues/' + number + '/comments')) await add(entry, 'comment');
         if (pull) {
             for await (const entry of list('/pulls/' + number + '/reviews')) await add(entry, 'review');
@@ -198,18 +303,82 @@ async function synchronize(job) {
         }
         await flush();
     }
-    for (const task of tasks) {
-        requireValue(typeof task.body === 'string' && task.body.includes(task.marker));
-        if (!delivered.has(task.id)) {
-            const comment = await github('/issues/' + number + '/comments', { body: task.body });
-            requireValue(authored(comment) && comment.issue_url === api + '/issues/' + number && comment.body?.includes(task.marker));
-            delivered.set(task.id, comment.id);
+    for (const vote of votes) {
+        let reaction;
+        try {
+            reaction = await mirrorVote(vote,item);
+        } catch {
+            await post('voted', { ...vote, failed:true });
+            console.warn('Reaction retained for a later retry.');
+            continue;
         }
-        const comment = delivered.get(task.id);
-        requireValue(Number.isSafeInteger(comment) && comment > 0);
-        await post('sent', { task: task.id, comment });
+        await post('voted', { ...vote, reaction });
     }
-    await post('done', { full, updated: stamp });
+    return post('done', { full, updated: stamp, version:2 });
+}
+
+async function graphql(query, variables, token) {
+    const response = await request('https://api.github.com/graphql', {
+        method:'POST',
+        headers:{ 'user-agent':'Osmium-Feedback', 'content-type':'application/json', authorization:'Bearer ' + token },
+        body:JSON.stringify({query,variables})
+    });
+    if ([401,403].includes(response.status)) throw new Unavailable('restricted');
+    requireValue(response.ok,'unavailable');
+    const data = await response.json();
+    requireValue(data.data && !data.errors,'unavailable');
+    return data.data;
+}
+
+async function deleteOriginal(job, item) {
+    target(item,'issue',job.number);
+    requireValue(original(item,job) && (!job.remoteId || job.remoteId === item.id));
+    requireValue(typeof item.node_id==='string' && item.node_id.length<200);
+    const token = process.env.FEEDBACK_DELETE_TOKEN || process.env.GITHUB_TOKEN;
+    const { node } = await graphql('query($id:ID!){node(id:$id){... on Issue{id number url body author{login} viewerCanDelete}}}',
+        {id:item.node_id},token);
+    requireValue(node?.id===item.node_id && node.number===item.number && node.url===item.html_url &&
+        node.author?.login===author && node.body===item.body);
+    requireValue(node.viewerCanDelete===true,'restricted');
+    const data = await graphql('mutation($id:ID!,$key:String!){deleteIssue(input:{issueId:$id,clientMutationId:$key}){clientMutationId}}',
+        {id:item.node_id,key:job.id},token);
+    requireValue(data.deleteIssue?.clientMutationId===job.id,'unavailable');
+}
+
+async function cleanup(job) {
+    sourceMarker(job);
+    requireValue(Number.isInteger(job.started) && Number.isInteger(job.removed) && job.started<=job.removed);
+    requireValue(job.number===null || (Number.isInteger(job.number) && job.number>0 && Number.isSafeInteger(job.remoteId)));
+    let item;
+    let status;
+    try {
+        if (job.number) {
+            try {
+                item = await github('/issues/' + job.number);
+            } catch (error) {
+                if (error.code!=='missing') throw error;
+                requireValue((await github('')).full_name===repository,'unavailable');
+            }
+        } else {
+            const since = new Date((job.started-300)*1000).toISOString();
+            for await (const entry of list('/issues?state=all&creator=github-actions%5Bbot%5D&since='+encodeURIComponent(since))) {
+                if (entry.pull_request || !original(entry,job)) continue;
+                const created = seconds(entry.created_at);
+                requireValue(!item && created>=job.started-300 && created<=job.removed+600);
+                item = target(entry,'issue');
+            }
+        }
+        if (item) {
+            await deleteOriginal(job,item);
+            status = 'deleted';
+        } else status = 'absent';
+    } catch (error) {
+        status = error instanceof Unavailable ? error.code : 'unavailable';
+        if (status==='missing') status='unavailable';
+        console.warn('Issue cleanup retained (%s)',status);
+    }
+    const found = item && status!=='mismatch' && original(item,job) ? {number:item.number,remoteId:item.id} : {};
+    await bridge({op:'cleanup',id:job.id,lease:job.lease,status,...found});
 }
 
 async function run() {
@@ -220,20 +389,26 @@ async function run() {
         focus = event.issue?.number || event.pull_request?.number;
         requireValue(Number.isSafeInteger(focus) && focus > 0);
     }
-    const { jobs } = await bridge({ op: 'claim', focus });
-    requireValue(Array.isArray(jobs) && jobs.length <= 12);
-    let completed = 0;
-    for (const job of jobs) {
-        try {
-            await synchronize(job);
-            completed++;
-        } catch (error) {
-            const code = error instanceof Unavailable ? error.code : 'unavailable';
-            await bridge({ op: 'fail', id: job.id, lease: job.lease, error: code });
-            console.warn('Delivery pending (%s)', code);
+    for (let pass=0; pass<4 && Date.now()<deadline-30000; pass++) {
+        const { jobs,cleanup:removals=[] } = await bridge({ op:'claim',focus:pass ? 0 : focus,version:2 });
+        requireValue(Array.isArray(jobs) && jobs.length<=12 && Array.isArray(removals) && removals.length<=5);
+        let completed = 0;
+        let pending = false;
+        for (const job of jobs) {
+            try {
+                const result = await synchronize(job);
+                pending ||= result.pending;
+                completed++;
+            } catch (error) {
+                const code = error instanceof Unavailable ? error.code : 'unavailable';
+                await bridge({ op:'fail',id:job.id,lease:job.lease,error:code }).catch(() => {});
+                console.warn('Delivery pending (%s)',code);
+            }
         }
+        for (const removal of removals) await cleanup(removal);
+        console.log('Feedback bridge online. Completed %d of %d jobs. Cleanup tasks: %d.',completed,jobs.length,removals.length);
+        if (!pending && jobs.length<12 && removals.length<5) break;
     }
-    console.log('Feedback bridge online. Completed %d of %d jobs.', completed, jobs.length);
 }
 
 run().catch(() => {

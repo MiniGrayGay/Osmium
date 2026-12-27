@@ -42,4 +42,5 @@ jobs:
       - name: Synchronize linked discussions
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          FEEDBACK_DELETE_TOKEN: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && secrets.FEEDBACK_DELETE_TOKEN || '' }}
         run: node .github/scripts/feedback-sync.mjs

@@ -28,10 +28,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get feedbackLatest => '一键上传最近一次日志';
 
   @override
-  String get feedbackLocal => '本地远控日志（可选，最多6条）';
+  String get feedbackLocal => '本地远控日志（最多6条，合计10MB）';
 
   @override
-  String get feedbackHint => '只上传选中记录的时间、时长、角色、连接事件和性能指标。日志仅你和管理员可见，可在网页预览后附到新帖或原帖。';
+  String get feedbackHint => '选中会话的完整日志会一并上传，仅移除公网IP，保留内网IP。仅你和管理员可见，可在反馈页预览后附到新帖或原帖。';
+
+  @override
+  String get feedbackSizeExceeded => '所选日志合计超过10MB，请减少选择后重试。';
 
   @override
   String get feedbackLegacy => '早期日志，账户未核实';
@@ -46,10 +49,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get feedbackEmpty => '本机还没有可用的远控日志，可直接填写反馈。';
 
   @override
-  String get feedbackManual => '可在浏览器登录Osmium账户。若要附上本地日志，请先在客户端登录官方服务。';
+  String get feedbackManual => '请在应用内反馈页使用Osmium账户登录。若要附上本地日志，需先在客户端登录官方服务。';
 
   @override
-  String get feedbackOpenFailed => '无法打开反馈页面，请重试。也可以手动登录，不附带日志。';
+  String get feedbackOpenFailed => '无法打开反馈页面，请重试。也可以在应用内手动登录，不附带日志。';
 
   @override
   String get feedbackWeb => '手动登录';

@@ -1,4 +1,5 @@
 #include "osmium_plugin.h"
+#include "feedback_window.h"
 #include "session_clipboard.h"
 
 #include "LinuxDesktop.h"
@@ -427,6 +428,12 @@ void Methods(FlMethodChannel*, FlMethodCall* call, gpointer data) {
         g_application_send_notification(G_APPLICATION(application), tag.c_str(), notification);
       }
     }
+    Respond(call);
+  } else if (method == "openFeedbackWebView") {
+    if (!OpenFeedbackWindow(bridge.window, call, StringArg(call, "title"), StringArg(call, "ticket"),
+                            BoolArg(call, "mine"), Argument(call, "payload"))) RespondBool(call, false);
+  } else if (method == "closeFeedbackWebView") {
+    CloseFeedbackWindow(bridge.window);
     Respond(call);
   } else if (method == "openExternalUrl") {
     const auto* url = StringArg(call, "url");

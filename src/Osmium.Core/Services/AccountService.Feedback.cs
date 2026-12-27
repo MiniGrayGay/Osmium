@@ -22,22 +22,21 @@ public sealed partial class AccountService
         return generation == LoginGeneration && CanUseFeedbackAccount ? items : [];
     }
 
-    public static Uri FeedbackAddress(bool mine) => new(mine
-        ? "https://feedback.osmium.org.cn/mine" : "https://feedback.osmium.org.cn/new");
-
-    public async Task<Uri?> GetFeedbackAddressAsync(bool mine, IReadOnlyList<FeedbackRecord> records, long generation)
+    public async Task<FeedbackUpload?> CreateFeedbackUploadAsync(bool mine, IReadOnlyList<FeedbackRecord> records, long generation)
     {
         if (generation != LoginGeneration || records.Count > 6) return null;
-        Uri page = FeedbackAddress(mine);
-        if (!CanUseFeedbackAccount) return records.Count == 0 ? page : null;
+        if (!CanUseFeedbackAccount) return records.Count == 0 ? new FeedbackUpload(mine) : null;
         string owner = FeedbackSessionLog.Owner(CurrentUserId);
         if (records.Any(item => item.Owner != owner)) return null;
+        var upload = await Task.Run(() => FeedbackUpload.Prepare(mine, records));
+        if (generation != LoginGeneration || !CanUseFeedbackAccount) return null;
         var result = await SendAuthenticatedJsonAsync<JsonElement>(HttpMethod.Post, "/api/account/feedback-ticket",
-            new { platform = "windows", logs = records.Select(item => item.Payload()).ToArray() });
+            new { platform = "windows", logs = records.Select(item => item.Payload()).ToArray(), transfer = upload.Manifest });
         if (!result.Ok || generation != LoginGeneration || !CanUseFeedbackAccount ||
             result.Data is not { ValueKind: JsonValueKind.Object } data ||
             !data.TryGetProperty("ticket", out var value) || value.ValueKind != JsonValueKind.String ||
-            value.GetString() is not { } ticket || !Regex.IsMatch(ticket, @"\Afb_[a-zA-Z0-9_-]{43}\z")) return null;
-        return new UriBuilder(page) { Fragment = "ticket=" + ticket }.Uri;
+            value.GetString() is not { } ticket || !Regex.IsMatch(ticket, @"\Afb_[a-zA-Z0-9_-]{43}\.[a-zA-Z0-9_-]{43}\z")) return null;
+        upload.Ticket = ticket;
+        return upload;
     }
 }

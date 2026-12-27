@@ -10,6 +10,7 @@ import '../theme/osmium_mac_theme.dart';
 import '../theme/osmium_typography.dart';
 import '../widgets/osmium_card.dart';
 import '../widgets/osmium_dialogs.dart';
+import 'feedback_webview_page.dart';
 
 Future<void> showFeedbackSheet(BuildContext context) => showMacosSheet<void>(
   context: context,
@@ -41,6 +42,7 @@ class _FeedbackSheetState extends ConsumerState<_FeedbackSheet> {
       : ref.read(accountServiceProvider).feedbackRecords(widget.owner!);
   bool _busy = false;
   bool _failed = false;
+  bool _tooLarge = false;
   bool _lastMine = false;
 
   Future<void> _open({
@@ -54,21 +56,39 @@ class _FeedbackSheetState extends ConsumerState<_FeedbackSheet> {
       _busy = true;
       _lastMine = mine;
       _failed = false;
+      _tooLarge = false;
     });
     final portal = FeedbackPortal(
       userId: widget.owner,
       issue: account.issueFeedbackTicket,
-      open: ref.read(platformBridgeProvider).openExternalUrl,
+      open: (entry) async {
+        if (!mounted || account.feedbackUserId != widget.owner) return false;
+        final owner = widget.owner;
+        final changed = account.sessionStream
+            .where((_) => account.feedbackUserId != owner)
+            .map<void>((_) {});
+        return openFeedbackWebView(context, entry, changed);
+      },
     );
-    final ok = await portal.launch(
-      mine: mine,
-      manual: manual,
-      logs: manual
-          ? []
-          : latest == null
-          ? _selected.toList()
-          : [latest],
-    );
+    final bool ok;
+    try {
+      ok = await portal.launch(
+        mine: mine,
+        manual: manual,
+        logs: manual
+            ? []
+            : latest == null
+            ? _selected.toList()
+            : [latest],
+      );
+    } on FeedbackSizeExceeded {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _tooLarge = true;
+      });
+      return;
+    }
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pop();
@@ -156,6 +176,7 @@ class _FeedbackSheetState extends ConsumerState<_FeedbackSheet> {
             ),
           ],
           if (_busy) const Center(child: CupertinoActivityIndicator()),
+          if (_tooLarge) OsmiumText(l.feedbackSizeExceeded),
           if (_failed) ...[
             OsmiumText(l.feedbackOpenFailed),
             OsmiumButton(
@@ -181,6 +202,7 @@ class _FeedbackSheetState extends ConsumerState<_FeedbackSheet> {
     void toggle() {
       if (!enabled) return;
       setState(() {
+        _tooLarge = false;
         if (!_selected.remove(item) && _selected.length < 6) {
           _selected.add(item);
         }

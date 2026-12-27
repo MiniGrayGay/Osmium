@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
@@ -37,8 +38,10 @@ class FeedbackRecord {
     this._owner, {
     this.host = false,
     this.legacy = false,
+    this._path,
   });
 
+  final String? _path;
   final DateTime started;
   final bool host;
   final bool legacy;
@@ -113,6 +116,51 @@ class FeedbackRecord {
     'events': _events.map((event) => List<int>.of(event)).toList(),
   };
 
+  Uint8List _readSource() {
+    final path = _path;
+    if (path == null ||
+        FileSystemEntity.typeSync(path, followLinks: false) !=
+            FileSystemEntityType.file) {
+      throw const FormatException();
+    }
+    final reader = File(path).openSync();
+    try {
+      final size = reader.lengthSync();
+      if (size > FeedbackTransfer.maxBytes) throw const FeedbackSizeExceeded();
+      final bytes = reader.readSync(size);
+      if (bytes.length != size || bytes.isEmpty) throw const FormatException();
+      final source = utf8.decode(bytes);
+      final newline = source.indexOf('\n');
+      final first = jsonDecode(
+        newline < 0 ? source : source.substring(0, newline),
+      );
+      if (first is! Map) throw const FormatException();
+      if (path
+          .split(Platform.pathSeparator)
+          .last
+          .startsWith('osmium-metrics-')) {
+        if (first['owner'] != _owner || first['events'] is! List) {
+          throw const FormatException();
+        }
+      } else if (first['event'] != 'session_started' ||
+          (legacy
+              ? first.containsKey('feedbackOwner')
+              : first['feedbackOwner'] != _owner)) {
+        throw const FormatException();
+      }
+      final cleaned = removePublicIpAddresses(source);
+      if (source == cleaned) return bytes;
+      final bom =
+          bytes.length >= 3 &&
+          bytes[0] == 0xef &&
+          bytes[1] == 0xbb &&
+          bytes[2] == 0xbf;
+      return utf8.encode(bom ? '\ufeff$cleaned' : cleaned);
+    } finally {
+      reader.closeSync();
+    }
+  }
+
   static Future<List<FeedbackRecord>> load(
     Directory directory,
     String userId, {
@@ -142,7 +190,9 @@ class FeedbackRecord {
       if (file is! File) continue;
       final leaf = file.uri.pathSegments.last;
       final match = name.firstMatch(leaf);
-      if (match == null || match.end != leaf.length || excluded.contains(leaf)) {
+      if (match == null ||
+          match.end != leaf.length ||
+          excluded.contains(leaf)) {
         continue;
       }
       final stamp = int.parse(match[2]!);
@@ -177,6 +227,7 @@ class FeedbackRecord {
       started,
       owner,
       host: data['role'] == 'host',
+      path: file.path,
     );
     for (final event in data['events'] as List) {
       if (event case [int at, int code, int value]) {
@@ -196,8 +247,12 @@ class FeedbackRecord {
       if (first is! Map || first['event'] != 'session_started') return null;
       final legacy = !first.containsKey('feedbackOwner');
       if (!legacy && first['feedbackOwner'] != owner) return null;
-      final record = FeedbackRecord._(started, owner, legacy: legacy)
-        .._add(0, 1);
+      final record = FeedbackRecord._(
+        started,
+        owner,
+        legacy: legacy,
+        path: file.path,
+      ).._add(0, 1);
       const maxBytes = 384 * 1024;
       reader.setPositionSync((size - maxBytes).clamp(0, size));
       final text = utf8.decode(reader.readSync(maxBytes), allowMalformed: true);
@@ -208,6 +263,7 @@ class FeedbackRecord {
           if (row is! Map || row['elapsedMs'] is! int) continue;
           final elapsed = (row['elapsedMs'] as int) ~/ 1000;
           if (elapsed < 0 || elapsed > 604800) continue;
+          if (elapsed > record._duration) record._duration = elapsed;
           num? metric(String key) => row[key] is num ? row[key] as num : null;
           switch (row['event']) {
             case 'phase' when row['phase'] == 'streaming':
@@ -243,7 +299,7 @@ class FeedbackRecord {
           continue;
         }
       }
-      return record._events.length < 2 ? null : record;
+      return record;
     } finally {
       reader.closeSync();
     }
@@ -348,16 +404,127 @@ class FeedbackJournal {
   }
 }
 
+final _addressPattern = RegExp(
+  r'(?<![0-9a-z_])(?=[0-9a-f]|::)(?:[0-9a-f]{0,4}:){2,8}(?:(?:[0-9]{1,3}\.){3}[0-9]{1,3}|[0-9a-f]{0,4})(?![0-9a-f:]|\.[0-9])|(?<![0-9])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9]|\.[0-9])',
+  caseSensitive: false,
+);
+final _versionPrefix = RegExp(
+  r'''(?:\b(?:[a-z0-9_]*version|ver|build|osmium|v)|版本号?)["' \t:=/-]{0,8}$''',
+  caseSensitive: false,
+);
+
+String removePublicIpAddresses(String source) =>
+    source.replaceAllMapped(_addressPattern, (match) {
+      final value = match[0]!;
+      final address = InternetAddress.tryParse(value);
+      if (address == null || !_isPublicAddress(address)) return value;
+      if (address.type == InternetAddressType.IPv4 &&
+          _versionPrefix.hasMatch(
+            source.substring(
+              match.start < 48 ? 0 : match.start - 48,
+              match.start,
+            ),
+          )) {
+        return value;
+      }
+      return '[public IP removed]';
+    });
+
+bool _isPublicAddress(InternetAddress address) {
+  var bytes = address.rawAddress;
+  if (bytes.length == 16) {
+    final mapped =
+        bytes.take(10).every((b) => b == 0) &&
+        ((bytes[10] == 255 && bytes[11] == 255) ||
+            (bytes[10] == 0 && bytes[11] == 0));
+    final translated =
+        bytes[0] == 0 &&
+        bytes[1] == 0x64 &&
+        bytes[2] == 0xff &&
+        bytes[3] == 0x9b &&
+        bytes.sublist(4, 12).every((b) => b == 0);
+    if (!mapped && !translated) {
+      final first = bytes[0] << 8 | bytes[1];
+      final second = bytes[2] << 8 | bytes[3];
+      return first & 0xe000 == 0x2000 &&
+          !(first == 0x2001 && (second == 0xdb8 || second & 0xfff0 == 0x10)) &&
+          !(first == 0x3fff && second < 0x1000);
+    }
+    bytes = bytes.sublist(12);
+  }
+  final a = bytes[0], b = bytes[1], c = bytes[2], d = bytes[3];
+  return a != 0 &&
+      a != 10 &&
+      a != 127 &&
+      a < 224 &&
+      !(a == 100 && b >= 64 && b <= 127) &&
+      !(a == 169 && b == 254) &&
+      !(a == 172 && b >= 16 && b <= 31) &&
+      !(a == 192 && b == 168) &&
+      !(a == 192 && b == 0 && (c == 2 || (c == 0 && d != 9 && d != 10))) &&
+      !(a == 192 && b == 88 && c == 99) &&
+      !(a == 198 && (b == 18 || b == 19 || (b == 51 && c == 100))) &&
+      !(a == 203 && b == 0 && c == 113);
+}
+
+class FeedbackSizeExceeded implements Exception {
+  const FeedbackSizeExceeded();
+}
+
+class FeedbackTransfer {
+  FeedbackTransfer._(this.bytes, this.manifest);
+
+  static const maxBytes = 10000000;
+  final Uint8List bytes;
+  final Map<String, Object> manifest;
+
+  static Future<FeedbackTransfer> prepare(List<FeedbackRecord> logs) =>
+      Isolate.run(() {
+        final plain = BytesBuilder(copy: false);
+        final lengths = <int>[];
+        for (final record in logs) {
+          final bytes = record._readSource();
+          if (plain.length + bytes.length > maxBytes) {
+            throw const FeedbackSizeExceeded();
+          }
+          lengths.add(bytes.length);
+          plain.add(bytes);
+        }
+        final raw = plain.takeBytes();
+        final compressed = raw.isEmpty ? raw : gzip.encode(raw);
+        final useGzip = compressed.length < raw.length;
+        final payload = useGzip ? Uint8List.fromList(compressed) : raw;
+        return FeedbackTransfer._(payload, {
+          'lengths': lengths,
+          'sha256': sha256.convert(payload).toString(),
+          'gzip': useGzip,
+        });
+      });
+}
+
+class FeedbackEntry {
+  FeedbackEntry(this.mine, {this.ticket, this.payload});
+
+  final bool mine;
+  final String? ticket;
+  final Uint8List? payload;
+}
+
 class FeedbackPortal {
   FeedbackPortal({
     required this.userId,
     required this.issue,
     required this.open,
   });
+
   final String? userId;
-  final Future<String?> Function(String userId, List<FeedbackRecord> logs)
+  final Future<String?> Function(
+    String userId,
+    List<FeedbackRecord> logs,
+    Map<String, Object> manifest,
+  )
   issue;
-  final Future<bool> Function(String url) open;
+  final Future<bool> Function(FeedbackEntry entry) open;
 
   Future<bool> launch({
     required bool mine,
@@ -365,23 +532,26 @@ class FeedbackPortal {
     bool manual = false,
   }) async {
     final id = userId;
-    if (logs.length > 6 ||
-        (logs.isNotEmpty &&
-            (id == null ||
-                manual ||
-                logs.any((item) => !item.belongsTo(id))))) {
-      return false;
-    }
     try {
-      final page = Uri.https('feedback.osmium.org.cn', mine ? '/mine' : '/new');
-      if (manual || id == null) return await open(page.toString());
-      final ticket = await issue(id, logs);
-      if (ticket == null ||
-          ticket.length != 46 ||
-          !RegExp(r'^fb_[a-zA-Z0-9_-]{43}$').hasMatch(ticket)) {
+      if (manual || id == null) {
+        return logs.isEmpty && await open(FeedbackEntry(mine));
+      }
+      if (logs.length > 6 || logs.any((item) => !item.belongsTo(id))) {
         return false;
       }
-      return await open(page.replace(fragment: 'ticket=$ticket').toString());
+      final transfer = await FeedbackTransfer.prepare(logs);
+      final ticket = await issue(id, logs, transfer.manifest);
+      if (ticket == null ||
+          ticket.length != 90 ||
+          !RegExp(r'^fb_[a-zA-Z0-9_-]{43}\.[a-zA-Z0-9_-]{43}$')
+              .hasMatch(ticket)) {
+        return false;
+      }
+      return await open(
+        FeedbackEntry(mine, ticket: ticket, payload: transfer.bytes),
+      );
+    } on FeedbackSizeExceeded {
+      rethrow;
     } catch (_) {
       return false;
     }

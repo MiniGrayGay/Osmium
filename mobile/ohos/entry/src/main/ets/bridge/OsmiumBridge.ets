@@ -11,6 +11,7 @@ import { PrivateStore } from './PrivateStore'
 import { VideoSurface } from './VideoSurface'
 import { MobileFiles } from './Files'
 import { Verification } from './Verification'
+import { FeedbackWebView } from './FeedbackWebView'
 import { SessionClipboard } from './SessionClipboard'
 
 export class OsmiumBridge {
@@ -140,6 +141,9 @@ export class OsmiumBridge {
       case 'compressAvatar': return this.files.avatar(call.argument('bytes') as Uint8Array)
       case 'verify': return Verification.show(call.argument('url') as string)
       case 'dismissVerification': Verification.close(false); return null
+      case 'openFeedbackWebView': return FeedbackWebView.open(call.argument('ticket') as string,
+        call.argument('mine') as boolean, call.argument('payload') as Uint8Array)
+      case 'closeFeedbackWebView': FeedbackWebView.close(); return null
       case 'scanQr': {
         const options: scanBarcode.ScanOptions = {
           scanTypes: [scanCore.ScanType.QR_CODE], enableMultiMode: false, enableAlbum: true
@@ -164,6 +168,7 @@ export class OsmiumBridge {
 
   close(): void {
     Verification.close(false)
+    FeedbackWebView.close()
     this.clipboard.cancel()
     this.surface.close()
     this.calls.forEach((channel: Calls) => channel.close())

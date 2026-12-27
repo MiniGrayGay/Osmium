@@ -1785,14 +1785,15 @@
   <data name="Feedback_Update" xml:space="preserve"><value>Add to report</value></data>
   <data name="Feedback_Upload" xml:space="preserve"><value>Upload and continue</value></data>
   <data name="Feedback_Latest" xml:space="preserve"><value>Upload latest session</value></data>
-  <data name="Feedback_Local" xml:space="preserve"><value>Local session logs (optional, up to 6)</value></data>
-  <data name="Feedback_Hint" xml:space="preserve"><value>Only selected times, durations, roles, connection events and performance metrics are uploaded. Preview them on the website before attaching them to a new or existing report. Only you and administrators can view them.</value></data>
+  <data name="Feedback_Local" xml:space="preserve"><value>Local session logs (up to 6, 10 MB total)</value></data>
+  <data name="Feedback_Hint" xml:space="preserve"><value>Selected logs are uploaded in full with public IP addresses removed. Local addresses are preserved. Only you and administrators can view the logs. Preview them before attaching them to a new or existing report.</value></data>
+  <data name="Feedback_SizeExceeded" xml:space="preserve"><value>Selected logs exceed 10 MB. Choose fewer or smaller logs and try again.</value></data>
   <data name="Feedback_Legacy" xml:space="preserve"><value>Older log, account unverified</value></data>
   <data name="Feedback_Host" xml:space="preserve"><value>Host</value></data>
   <data name="Feedback_Controller" xml:space="preserve"><value>Controller</value></data>
   <data name="Feedback_Empty" xml:space="preserve"><value>No local session logs yet. You can still submit a report.</value></data>
-  <data name="Feedback_Manual" xml:space="preserve"><value>Sign in to Osmium in your browser. To attach local logs, sign in to the official service in the app first.</value></data>
-  <data name="Feedback_OpenFailed" xml:space="preserve"><value>Could not open feedback. Try again or sign in manually without logs.</value></data>
+  <data name="Feedback_Manual" xml:space="preserve"><value>Sign in to Osmium inside the feedback page in this app. To attach local logs, sign in to the official service in the app first.</value></data>
+  <data name="Feedback_OpenFailed" xml:space="preserve"><value>Could not open feedback. Try again or sign in manually inside the app without logs.</value></data>
   <data name="Feedback_Web" xml:space="preserve"><value>Sign in manually</value></data>
   <data name="Feedback_ReadFailed" xml:space="preserve"><value>Couldn't read local logs. You can still submit feedback.</value></data>
   <data name="Feedback_RecordFmt" xml:space="preserve"><value>{0} - {1} - {2}</value></data>

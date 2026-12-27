@@ -90,7 +90,9 @@ class AccountService {
     return user.userId;
   }
 
-  Future<String?> issueFeedbackTicket(String owner, List<FeedbackRecord> logs) async {
+  Future<String?> issueFeedbackTicket(
+    String owner, List<FeedbackRecord> logs, Map<String, Object> manifest,
+  ) async {
     if (feedbackUserId != owner || logs.length > 6 ||
         logs.any((item) => !item.belongsTo(owner))) {
       return null;
@@ -102,6 +104,7 @@ class AccountService {
       body: {
         'platform': _oauthPlatform,
         'logs': logs.map((record) => record.toJson()).toList(),
+        'transfer': manifest,
       },
     );
     if (response.statusCode != 200 || feedbackUserId != owner) return null;

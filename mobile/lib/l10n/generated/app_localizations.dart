@@ -70,6 +70,7 @@ abstract class AppLocalizations {
   String get feedbackLatest;
   String get feedbackLocal;
   String get feedbackHint;
+  String get feedbackSizeExceeded;
   String get feedbackLegacy;
   String get feedbackHost;
   String get feedbackController;

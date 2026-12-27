@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Osmium.App.Services;
+using Osmium.App.Views;
 using Osmium.Core.Services;
 
 namespace Osmium.App;
@@ -98,19 +99,20 @@ public sealed partial class MainWindow
             bool mine = result == ContentDialogResult.Secondary;
             FeedbackRecord[] selected = useLatest && latest != null ? [latest] :
                 choices.Where(item => item.Box.IsChecked == true).Select(item => item.Item).ToArray();
-            if (!await OpenFeedbackAsync(account, generation, mine, selected) && generation == account.LoginGeneration)
+            string? failureKey = await OpenFeedbackAsync(account, generation, mine, selected);
+            if (failureKey != null && generation == account.LoginGeneration)
             {
                 var failure = new ContentDialog
                 {
                     Title = LocalizationService.GetString("Feedback_Title"),
                     XamlRoot = RootShellGrid.XamlRoot,
                     RequestedTheme = RootShellGrid.ActualTheme,
-                    Content = FeedbackText("Feedback_OpenFailed"),
+                    Content = FeedbackText(failureKey),
                     PrimaryButtonText = LocalizationService.GetString("Feedback_Web"),
                     CloseButtonText = LocalizationService.GetString("Dialog_Close")
                 };
-                if (await failure.ShowAsync() == ContentDialogResult.Primary)
-                    await global::Windows.System.Launcher.LaunchUriAsync(AccountService.FeedbackAddress(mine));
+                if (await failure.ShowAsync() == ContentDialogResult.Primary && generation == account.LoginGeneration)
+                    FeedbackPortalWindow.Show(account, generation, new FeedbackUpload(mine));
             }
         }
         catch (Exception error)
@@ -127,17 +129,23 @@ public sealed partial class MainWindow
     private static TextBlock FeedbackText(string key) =>
         new() { Text = LocalizationService.GetString(key), TextWrapping = TextWrapping.Wrap };
 
-    private static async Task<bool> OpenFeedbackAsync(AccountService account, long generation, bool mine,
+    private static async Task<string?> OpenFeedbackAsync(AccountService account, long generation, bool mine,
         FeedbackRecord[] records)
     {
         try
         {
-            Uri? page = await account.GetFeedbackAddressAsync(mine, records, generation);
-            return page != null && account.LoginGeneration == generation && await global::Windows.System.Launcher.LaunchUriAsync(page);
+            var upload = await account.CreateFeedbackUploadAsync(mine, records, generation);
+            if (upload == null) return "Feedback_OpenFailed";
+            if (account.LoginGeneration == generation) FeedbackPortalWindow.Show(account, generation, upload);
+            return null;
+        }
+        catch (FeedbackSizeException)
+        {
+            return "Feedback_SizeExceeded";
         }
         catch
         {
-            return false;
+            return "Feedback_OpenFailed";
         }
     }
 }

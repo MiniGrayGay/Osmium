@@ -9,6 +9,7 @@ import 'package:osmium_mobile/services/storage/session_debug_log.dart';
 import 'package:osmium_mobile/state/app_controller.dart';
 import 'package:osmium_mobile/ui/shared/app_background.dart';
 import 'package:osmium_mobile/ui/shared/osmium_ui_kit.dart';
+import 'package:osmium_mobile/ui/me/feedback_webview_page.dart';
 
 class FeedbackPage extends ConsumerWidget {
   const FeedbackPage({super.key});
@@ -49,6 +50,7 @@ class _FeedbackOptionsState extends ConsumerState<_FeedbackOptions> {
       : SessionDebugLog.feedbackRecords(widget.owner!);
   bool _busy = false;
   bool _failed = false;
+  bool _tooLarge = false;
   bool _lastMine = false;
 
   Future<void> _open({
@@ -62,21 +64,39 @@ class _FeedbackOptionsState extends ConsumerState<_FeedbackOptions> {
       _busy = true;
       _lastMine = mine;
       _failed = false;
+      _tooLarge = false;
     });
     final portal = FeedbackPortal(
       userId: widget.owner,
       issue: account.issueFeedbackTicket,
-      open: ref.read(platformBridgeProvider).openExternalUrl,
+      open: (entry) async {
+        if (!mounted || account.feedbackUserId != widget.owner) return false;
+        final owner = widget.owner;
+        final changed = account.sessionStream
+            .where((_) => account.feedbackUserId != owner)
+            .map<void>((_) {});
+        return openFeedbackWebView(context, entry, changed);
+      },
     );
-    final success = await portal.launch(
-      mine: mine,
-      manual: manual,
-      logs: manual
-          ? []
-          : latest == null
-          ? _selected.toList()
-          : [latest],
-    );
+    final bool success;
+    try {
+      success = await portal.launch(
+        mine: mine,
+        manual: manual,
+        logs: manual
+            ? []
+            : latest == null
+            ? _selected.toList()
+            : [latest],
+      );
+    } on FeedbackSizeExceeded {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _tooLarge = true;
+      });
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -227,6 +247,7 @@ class _FeedbackOptionsState extends ConsumerState<_FeedbackOptions> {
                                         : muted,
                                   ),
                                   onTap: () => setState(() {
+                                    _tooLarge = false;
                                     if (!_selected.remove(record) &&
                                         _selected.length < 6) {
                                       _selected.add(record);
@@ -248,6 +269,11 @@ class _FeedbackOptionsState extends ConsumerState<_FeedbackOptions> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_tooLarge)
+                  Text(
+                    l.feedbackSizeExceeded,
+                    style: TextStyle(color: OsmiumColors.dangerFg(dark)),
+                  ),
                 if (_failed) ...[
                   Text(
                     l.feedbackOpenFailed,

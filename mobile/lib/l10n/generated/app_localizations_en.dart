@@ -28,10 +28,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedbackLatest => 'Upload latest session';
 
   @override
-  String get feedbackLocal => 'Local session logs (optional, up to 6)';
+  String get feedbackLocal => 'Local session logs (up to 6, 10 MB total)';
 
   @override
-  String get feedbackHint => 'Only selected times, durations, roles, connection events and performance metrics are uploaded. Preview them on the website before attaching them to a new or existing report. Only you and administrators can view them.';
+  String get feedbackHint => 'Selected logs are uploaded in full with public IP addresses removed. Local addresses are preserved. Only you and administrators can view the logs. Preview them before attaching them to a new or existing report.';
+
+  @override
+  String get feedbackSizeExceeded => 'Selected logs exceed 10 MB. Choose fewer or smaller logs and try again.';
 
   @override
   String get feedbackLegacy => 'Older log, account unverified';
@@ -46,10 +49,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedbackEmpty => 'No local session logs yet. You can still submit a report.';
 
   @override
-  String get feedbackManual => 'Sign in to Osmium in your browser. To attach local logs, sign in to the official service in the app first.';
+  String get feedbackManual => 'Sign in to Osmium inside the feedback page in this app. To attach local logs, sign in to the official service in the app first.';
 
   @override
-  String get feedbackOpenFailed => 'Could not open feedback. Try again or sign in manually without logs.';
+  String get feedbackOpenFailed => 'Could not open feedback. Try again or sign in manually inside the app without logs.';
 
   @override
   String get feedbackWeb => 'Sign in manually';

@@ -355,12 +355,16 @@ public sealed partial class RemoteSessionWindow : Window
         }
 
         _sessionClock.Stop();
+        WaitingProgressRing.IsActive = false;
+        VideoSwapChainPanel.SizeChanged -= VideoSwapChainPanel_SizeChanged;
+        VideoSwapChainPanel.CompositionScaleChanged -= VideoSwapChainPanel_CompositionScaleChanged;
         App.Engine.Coordinator.ClientSessionEstablished -= OnCoordinatorClientSessionEstablished;
         App.Engine.Coordinator.ClientSessionEnded -= OnCoordinatorClientSessionEnded;
         App.Engine.Signaling.RelayBitrateChanged -= OnRelayBitrateChanged;
         LocalizationService.LanguageChanged -= OnLanguageChanged;
 
         _uiTimer.Stop();
+        _uiTimer.Tick -= UiTimer_Tick;
         _gamepadTimer.Stop();
         _toastHideTimer.Stop();
         _bandwidthNoticeTimer.Stop();

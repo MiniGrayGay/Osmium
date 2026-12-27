@@ -45,6 +45,8 @@ public sealed partial class MainWindow : Window
     private void MainWindow_AppWindowChanged(AppWindow sender, AppWindowChangedEventArgs args)
     {
         if (_forceExit) return;
+        SetPresentationPaused(!sender.IsVisible ||
+            sender.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized });
         if (_isRemoteWindowLocked)
         {
             if (sender.Presenter is OverlappedPresenter lockOp && lockOp.State == OverlappedPresenterState.Minimized)

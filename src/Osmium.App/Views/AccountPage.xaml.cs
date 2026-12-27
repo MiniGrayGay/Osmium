@@ -84,6 +84,7 @@ public sealed partial class AccountPage : Page
         RefreshViewState();
         ApplyTabSelection(_currentTabIndex, animate: false);
         _loading = false;
+        SetPresentationPaused(App.MainWindowInstance?.PresentationPaused == true);
 
         if (App.Engine.AccountService.IsLoggedIn)
         {
@@ -96,9 +97,17 @@ public sealed partial class AccountPage : Page
         }
     }
 
+    internal void SetPresentationPaused(bool paused)
+    {
+        AgreementsLoading.IsIndeterminate = !paused && AgreementsLoading.Visibility == Visibility.Visible;
+        WizardBusyRing.IsActive = !paused && WizardBusyRing.Visibility == Visibility.Visible;
+        QrLoadingRing.IsActive = !paused && QrLoadingRing.Visibility == Visibility.Visible && _qrCts != null;
+    }
+
     private void AccountPage_Unloaded(object sender, RoutedEventArgs e)
     {
         App.Engine.AccountService.AgreementsChanged -= OnAgreementsChanged;
+        SetPresentationPaused(true);
         ResetAgreementConsent();
         App.Engine.AccountService.SessionChanged -= OnAccountSessionChanged;
         App.Engine.AccountService.SameAccountDevicesChanged -= OnSameAccountDevicesChanged;

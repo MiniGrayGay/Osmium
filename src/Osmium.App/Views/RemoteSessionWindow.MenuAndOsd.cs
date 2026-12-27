@@ -916,6 +916,7 @@ public sealed partial class RemoteSessionWindow : Window
 
     private void UpdateOsdDisplay()
     {
+        if (_isClosed || IsWindowMinimizedOrHidden()) return;
         var s = _latestStats;
         ApplyOsdReadouts(ref s);
         bool showWeakNetwork = _weakNetwork && !_hostStatus.BandwidthDrop &&

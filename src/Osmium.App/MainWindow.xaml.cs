@@ -24,6 +24,7 @@ public sealed partial class MainWindow : Window
     private TaskbarFlashHelper? _taskbarFlasher;
     private bool _forceExit;
     private bool _isHiddenInTray;
+    internal bool PresentationPaused { get; private set; }
     private bool _isRemoteWindowLocked;
     private bool _remoteLockDisconnecting;
     private HostSessionActiveInfo? _remoteLockSessionInfo;
@@ -112,6 +113,8 @@ public sealed partial class MainWindow : Window
         });
         Closed += (_, _) =>
         {
+            if (_appWindow != null) _appWindow.Changed -= MainWindow_AppWindowChanged;
+            SetPresentationPaused(true);
             ReleaseBackground();
             (LaunchSplashHost.Child as LaunchSplashControl)?.Dismiss();
             StopSidebarTransition();
@@ -790,6 +793,30 @@ public sealed partial class MainWindow : Window
         _trayIcon?.SetVisible(show, BuildTrayTooltip());
     }
 
+    private void SetPresentationPaused(bool paused)
+    {
+        if (PresentationPaused == paused) return;
+        PresentationPaused = paused;
+        if (paused)
+        {
+            StopSidebarTransition();
+            _backgroundTransition?.Stop();
+            _backgroundTransition = null;
+            ShellBackgroundPrevious.Source = null;
+            ShellBackgroundImage.Source = null;
+        }
+        else if (LaunchSplashHost.Child == null && _background != null)
+        {
+            ShellBackgroundImage.Source = _background.Bitmap;
+            ShellBackgroundImage.Opacity = BackgroundOpacity();
+        }
+
+        if (ContentFrame.Content is AccountPage account) account.SetPresentationPaused(paused);
+        if (ContentFrame.Content is RemoteHomePage home) home.SetPresentationPaused(paused);
+        if (ContentFrame.Content is PeerDevicePage peer) peer.SetPresentationPaused(paused);
+        if (paused) WallpaperHelper.ReleaseCachedImages();
+    }
+
     public void HideToTray()
     {
         if (_forceExit || _isRemoteWindowLocked || _appWindow == null) return;
@@ -797,6 +824,7 @@ public sealed partial class MainWindow : Window
         _isHiddenInTray = true;
         EnsureTrayIcon();
         _trayIcon?.SetVisible(true, BuildTrayTooltip());
+        SetPresentationPaused(true);
         _appWindow.Hide();
     }
 
@@ -808,8 +836,9 @@ public sealed partial class MainWindow : Window
             op.Restore();
         }
 
-        _appWindow.Show();
         _isHiddenInTray = false;
+        SetPresentationPaused(false);
+        _appWindow.Show();
         BringWindowToForeground();
         SyncTrayIconVisibility();
         DispatcherQueue.TryEnqueue(() => PopupCornerHelper.AttachToTree(ContentFrame));

@@ -57,7 +57,7 @@
                                 <HyperlinkButton x:Name="CrossBorderLink" Tag="cross-border" FontSize="12" Padding="4" Click="AgreementLink_Click" />
                                 <HyperlinkButton x:Name="RecipientsLink" Tag="recipients" FontSize="12" Padding="4" Click="AgreementLink_Click" />
                             </StackPanel>
-                            <ProgressBar x:Name="AgreementsLoading" IsIndeterminate="True" Visibility="Collapsed" />
+                            <ProgressBar x:Name="AgreementsLoading" IsIndeterminate="False" Visibility="Collapsed" />
                             <TextBlock x:Name="AgreementsChangedText" Visibility="Collapsed" TextWrapping="Wrap" />
                             <Button x:Name="RetryAgreements" Visibility="Collapsed" Click="RetryAgreements_Click" />
                         </StackPanel>

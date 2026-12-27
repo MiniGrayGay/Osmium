@@ -18,7 +18,7 @@ public sealed partial class PeerDevicePage : Page
 {
     private async Task UpdateWallpaperAsync()
     {
-        if (HeroWallpaperImage == null || HeroWallpaperBackImage == null) return;
+        if (!_presenting || HeroWallpaperImage == null || HeroWallpaperBackImage == null) return;
 
         var dev = App.Engine.AccountService.FindPeerDevice(_targetDeviceId);
         bool isDark = ActualTheme == ElementTheme.Dark;
@@ -83,8 +83,8 @@ public sealed partial class PeerDevicePage : Page
             firstFade.Completed += (_, _) =>
             {
                 if (!ReferenceEquals(_wallpaperFadeStoryboard, firstFade)) return;
-                HeroWallpaperBackImage.Source = targetSource;
-                HeroWallpaperBackImage.Opacity = 1.0;
+                HeroWallpaperBackImage.Source = null;
+                HeroWallpaperBackImage.Opacity = 0;
                 HeroWallpaperImage.Opacity = 1.0;
                 _wallpaperFadeStoryboard = null;
             };
@@ -124,8 +124,8 @@ public sealed partial class PeerDevicePage : Page
         storyboard.Completed += (_, _) =>
         {
             if (!ReferenceEquals(_wallpaperFadeStoryboard, storyboard)) return;
-            HeroWallpaperBackImage.Source = targetSource;
-            HeroWallpaperBackImage.Opacity = 1.0;
+            HeroWallpaperBackImage.Source = null;
+            HeroWallpaperBackImage.Opacity = 0;
             HeroWallpaperImage.Opacity = 1.0;
             _wallpaperFadeStoryboard = null;
         };

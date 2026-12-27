@@ -447,6 +447,8 @@ public sealed partial class RemoteSessionWindow : Window
             bool minimized = IsWindowMinimizedOrHidden() ||
                              (_appWindow.Presenter is OverlappedPresenter op &&
                               op.State == OverlappedPresenterState.Minimized);
+            WaitingProgressRing.IsActive = !minimized && !_firstVideoFrameSeen && !_remoteSessionEnded &&
+                WaitingProgressRing.Visibility == Visibility.Visible;
             if (minimized)
             {
                 _isWindowFocused = false;

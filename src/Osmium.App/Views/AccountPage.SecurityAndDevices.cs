@@ -2036,7 +2036,7 @@ public sealed partial class AccountPage : Page
         BtnWizardBack.IsEnabled = !busy;
         BtnHaveOtpSkip.IsEnabled = !busy && CanAttemptAuth;
         BtnChangeWizardEmail.IsEnabled = !busy;
-        WizardBusyRing.IsActive = busy;
+        WizardBusyRing.IsActive = busy && IsLoaded && App.MainWindowInstance?.PresentationPaused != true;
         WizardBusyRing.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         ApplyAuthAvailabilityUi();
         ApplyHostSecurityLockdown();

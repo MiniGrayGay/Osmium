@@ -379,6 +379,11 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
         ClearHwViewCaches();
         if (m_CodecCtx) avcodec_free_context(&m_CodecCtx);
         if (m_HwDeviceCtx) av_buffer_unref(&m_HwDeviceCtx);
+        if (m_HwDecodeContext && m_HwDecodeContext.Get() != m_Context.Get())
+        {
+            m_HwDecodeContext->ClearState();
+            m_HwDecodeContext->Flush();
+        }
         m_HwDecodeContext.Reset();
         m_HwDecodeDevice.Reset();
         m_DecodeOnSeparateGpu = false;
@@ -459,6 +464,11 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
         m_HasPresented = false;
         m_NonblockingPresent = true;
         m_Factory.Reset();
+        if (m_Context)
+        {
+            m_Context->ClearState();
+            m_Context->Flush();
+        }
         m_Context.Reset();
         m_Device.Reset();
     }
@@ -601,6 +611,11 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
         m_HasPresented = false;
         m_NonblockingPresent = true;
         m_Factory.Reset();
+        if (m_Context)
+        {
+            m_Context->ClearState();
+            m_Context->Flush();
+        }
         m_Context.Reset();
         m_Device.Reset();
         m_SwapChainIsHdr = false;

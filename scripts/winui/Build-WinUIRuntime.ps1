@@ -18,7 +18,7 @@ $license = Join-Path $target 'LICENSE.txt'
 $notices = Join-Path $target 'NOTICE.txt'
 $files = [ordered]@{
     'src/dxaml/xcp/plat/win/desktop/D3D11DeviceInstance.cpp' = @('197b2a97a6c0ca21d0e5bac1beae7084f498bce8', '420e8bde9c507e941fab274c3700c29355f079b4')
-    'src/dxaml/xcp/components/animation/ConnectedAnimation.cpp' = @('4aaf1c4355a28f34b251877f394da00f3fb2bf1e', 'cde52419bdef001dafa5d4813a7e61432d2dc4ba')
+    'src/dxaml/xcp/components/animation/ConnectedAnimation.cpp' = @('4aaf1c4355a28f34b251877f394da00f3fb2bf1e', '9f457320e2919f22a7aecaa617aedade30b92470')
 }
 
 function Assert-WinUIArchitecture([string]$Path) {
@@ -104,7 +104,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $source 'NOTICE.md') -Destination $notices -Force
     $hash = (Get-FileHash -LiteralPath $runtime).Hash
     if ($hash -cne (Get-FileHash -LiteralPath $built).Hash) { throw 'WinUI copy did not match the build output' }
-    $data = [ordered]@{ source = $inputId; sha256 = $hash; fixes = @(13474, 11532) } | ConvertTo-Json
+    $data = [ordered]@{ source = $inputId; sha256 = $hash; fixes = @(13474, 11532, 13037) } | ConvertTo-Json
     [IO.File]::WriteAllText($manifest, $data, [Text.UTF8Encoding]::new($false))
     Write-Output "WinUI $Version $architecture graphics runtime SHA256 $hash"
 } finally {

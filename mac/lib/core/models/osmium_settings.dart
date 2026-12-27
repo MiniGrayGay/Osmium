@@ -100,7 +100,7 @@ class OsmiumSettings {
     this.standaloneFileTransferExplicit = false,
     this.standaloneFileTransferRoot = '',
     this.standaloneFileTransferExtraRoots = const [],
-    this.hostAllowClipboard = false,
+    this.hostAllowClipboard = true,
     this.hostAllowQuickLaunch = false,
     this.hostRememberAuthorization = false,
     this.hostAllowRemotePower = false,
@@ -736,7 +736,7 @@ class OsmiumSettings {
               )
               .toSet()
               .toList(growable: false),
-      hostAllowClipboard: json['hostAllowClipboard'] == true,
+      hostAllowClipboard: json['hostAllowClipboard'] != false,
       hostAllowQuickLaunch: json['hostAllowQuickLaunch'] == true,
       hostRememberAuthorization: json['hostRememberAuthorization'] == true,
       hostAllowRemotePower: json['hostAllowRemotePower'] == true,

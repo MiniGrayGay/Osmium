@@ -880,7 +880,7 @@ public sealed class OsmiumSettings
     {
         get;
         set;
-    } = false;
+    } = true;
 
     public bool SharedClipboardSyncImages
     {
@@ -898,7 +898,7 @@ public sealed class OsmiumSettings
     {
         get;
         set;
-    } = false;
+    } = true;
 
     public FileTransferDirection FileTransferDirection
     {

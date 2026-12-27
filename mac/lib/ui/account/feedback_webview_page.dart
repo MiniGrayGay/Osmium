@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:osmium_network/feedback.dart';
 import 'package:osmium_network/feedback_webview.dart';
@@ -34,6 +35,9 @@ Future<bool> openFeedbackWebView(
         final dark = OsmiumMacTheme.isDark(context);
         return FeedbackWebView(
           entry: entry,
+          saveAttachment: (name, bytes) async {
+            await FilePicker.platform.saveFile(fileName: name, bytes: bytes);
+          },
           title: OsmiumText(
             title,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),

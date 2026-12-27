@@ -22,7 +22,7 @@ struct Index {
   private web = new webview.WebviewController()
   private feedbackWeb = new webview.WebviewController()
   private feedbackPopupWeb = new webview.WebviewController()
-  private feedbackHost = new FeedbackWebViewHost()
+  private feedbackHost = new FeedbackWebViewHost(this.context)
 
   @Builder
   launchScreen() {
@@ -73,7 +73,14 @@ struct Index {
               .width('100%').layoutWeight(1)
               .javaScriptAccess(true).domStorageAccess(true).fileAccess(false)
               .javaScriptProxy({ object: this.feedbackHost, name: 'OsmiumFeedbackHost',
-                methodList: ['postMessage'], controller: this.feedbackWeb })
+                methodList: ['postMessage', 'saveAttachment'], controller: this.feedbackWeb })
+              .onShowFileSelector((event) => {
+                if (!event) return false
+                const result = event.result
+                FeedbackWebView.choose(this.context, event.fileSelector.getMode() === FileSelectorMode.FileOpenMultipleMode)
+                  .then((files: string[]) => result.handleFileList(files))
+                return true
+              })
               .onLoadIntercept((event) => event !== undefined && FeedbackWebView.intercept(
                 event.data.getRequestUrl(), event.data.isMainFrame(), false))
               .onPageBegin((event) => {

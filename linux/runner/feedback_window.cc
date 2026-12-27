@@ -28,11 +28,62 @@ bool Allowed(const char* url) {
          g_str_has_suffix(host, ".gsensebot.com");
 }
 
-gboolean Decide(WebKitWebView*, WebKitPolicyDecision* decision, WebKitPolicyDecisionType type, gpointer) {
+bool IsAttachment(WebKitWebView* view, const char* uri) {
+  const char* page = view ? webkit_web_view_get_uri(view) : nullptr;
+  return page && uri && g_str_has_prefix(uri, "blob:https://feedback.osmium.org.cn/") &&
+         g_regex_match_simple("^https://feedback\\.osmium\\.org\\.cn/d/[1-9][0-9]{0,11}([?#]|$)", page,
+                              G_REGEX_DEFAULT, G_REGEX_MATCH_DEFAULT);
+}
+
+gboolean SaveAttachment(WebKitDownload* download, const char* suggested, gpointer) {
+  auto* view = webkit_download_get_web_view(download);
+  const char* uri = webkit_uri_request_get_uri(webkit_download_get_request(download));
+  auto* response = webkit_download_get_response(download);
+  if (!IsAttachment(view, uri) || !response || webkit_uri_response_get_content_length(response) > 30000000 ||
+      !suggested || !*suggested || std::strpbrk(suggested, "/\\") || suggested[0] == '.') {
+    webkit_download_cancel(download);
+    return TRUE;
+  }
+  auto* parent = gtk_widget_get_toplevel(GTK_WIDGET(view));
+  auto* dialog = gtk_file_chooser_native_new(nullptr, GTK_WINDOW(parent), GTK_FILE_CHOOSER_ACTION_SAVE, nullptr, nullptr);
+  gtk_file_chooser_set_current_name(GTK_FILE_CHOOSER(dialog), suggested);
+  gtk_file_chooser_set_do_overwrite_confirmation(GTK_FILE_CHOOSER(dialog), TRUE);
+  g_object_ref(download);
+  if (gtk_native_dialog_run(GTK_NATIVE_DIALOG(dialog)) == GTK_RESPONSE_ACCEPT &&
+      IsAttachment(webkit_download_get_web_view(download), uri)) {
+    g_autofree gchar* location = gtk_file_chooser_get_uri(GTK_FILE_CHOOSER(dialog));
+    if (location && g_str_has_prefix(location, "file:///")) {
+      webkit_download_set_allow_overwrite(download, TRUE);
+      webkit_download_set_destination(download, location);
+    } else {
+      webkit_download_cancel(download);
+    }
+  } else {
+    webkit_download_cancel(download);
+  }
+  g_object_unref(dialog);
+  g_object_unref(download);
+  return TRUE;
+}
+
+void AttachmentStarted(WebKitWebContext*, WebKitDownload* download, gpointer) {
+  const char* uri = webkit_uri_request_get_uri(webkit_download_get_request(download));
+  if (!IsAttachment(webkit_download_get_web_view(download), uri)) {
+    webkit_download_cancel(download);
+    return;
+  }
+  g_signal_connect(download, "decide-destination", G_CALLBACK(SaveAttachment), nullptr);
+}
+
+gboolean Decide(WebKitWebView* view, WebKitPolicyDecision* decision, WebKitPolicyDecisionType type, gpointer) {
   if (type == WEBKIT_POLICY_DECISION_TYPE_RESPONSE) return FALSE;
   auto* action = webkit_navigation_policy_decision_get_navigation_action(WEBKIT_NAVIGATION_POLICY_DECISION(decision));
   const char* url = webkit_uri_request_get_uri(webkit_navigation_action_get_request(action));
   if (Allowed(url)) return FALSE;
+  if (type == WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION && IsAttachment(view, url)) {
+    webkit_policy_decision_download(decision);
+    return TRUE;
+  }
   webkit_policy_decision_ignore(decision);
   return TRUE;
 }
@@ -91,6 +142,7 @@ bool OpenFeedbackWindow(GtkWindow* parent, FlMethodCall* call, const char* title
   g_object_set_data(G_OBJECT(parent), kWindow, window);
   g_signal_connect(window, "destroy", G_CALLBACK(Closed), g_object_ref(call));
   g_autoptr(WebKitWebContext) context = webkit_web_context_new_ephemeral();
+  g_signal_connect(context, "download-started", G_CALLBACK(AttachmentStarted), nullptr);
   auto* view = WEBKIT_WEB_VIEW(webkit_web_view_new_with_context(context));
   webkit_settings_set_javascript_can_open_windows_automatically(webkit_web_view_get_settings(view), TRUE);
   g_signal_connect(view, "decide-policy", G_CALLBACK(Decide), nullptr);

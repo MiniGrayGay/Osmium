@@ -109,6 +109,7 @@ class FeedbackWebView extends StatefulWidget {
     required this.background,
     required this.foreground,
     required this.accountChanged,
+    required this.saveAttachment,
     this.configurePortal,
   });
 
@@ -119,6 +120,7 @@ class FeedbackWebView extends StatefulWidget {
   final Color background;
   final Color foreground;
   final Stream<void> accountChanged;
+  final Future<void> Function(String, Uint8List) saveAttachment;
   final Future<void> Function(WebViewController view)? configurePortal;
 
   @override
@@ -133,6 +135,7 @@ class _FeedbackWebViewState extends State<FeedbackWebView> {
   bool _loading = true;
   bool _failed = false;
   bool _closed = false;
+  bool _saving = false;
 
   @override
   void initState() {
@@ -162,6 +165,10 @@ class _FeedbackWebViewState extends State<FeedbackWebView> {
       await view.setJavaScriptMode(JavaScriptMode.unrestricted);
       if (!popup) {
         await widget.configurePortal?.call(view);
+        await view.addJavaScriptChannel(
+          'OsmiumFileHost',
+          onMessageReceived: (message) => unawaited(_save(message.message)),
+        );
         await view.addJavaScriptChannel(
           'OsmiumFeedbackHost',
           onMessageReceived: (message) => unawaited(_auth(message.message)),
@@ -237,6 +244,52 @@ class _FeedbackWebViewState extends State<FeedbackWebView> {
       }
     } catch (_) {
       _fail();
+    }
+  }
+
+  Future<void> _save(String nonce) async {
+    if (_closed || _saving || !RegExp(r'^[a-f0-9]{32}$').hasMatch(nonce)) return;
+    _saving = true;
+    var outcome = 'fail';
+    Future<String> read(Object offset) async {
+      if (_closed || _popup != null) throw StateError('closed');
+      final raw = await _portal.runJavaScriptReturningResult(
+        "window === top && location.origin === 'https://feedback.osmium.org.cn' && "
+        r"/^\/d\/[1-9][0-9]{0,11}$/.test(location.pathname) && "
+        "window.osmiumAttachment?.('$nonce', ${jsonEncode(offset)}) || ''",
+      );
+      if (raw is! String || raw.length > 131074) throw const FormatException();
+      return raw.startsWith('"') ? jsonDecode(raw) as String : raw;
+    }
+
+    try {
+      final encoded = await read('header');
+      if (encoded.isEmpty || encoded.length > 2048) return;
+      final header = jsonDecode(utf8.decode(base64Decode(encoded)));
+      final name = header['name'] as String;
+      final size = header['size'] as int;
+      if (size <= 0 || size > 30000000 || name.length > 240 ||
+          name.trim().isEmpty || name == '.' || name == '..' ||
+          RegExp(r'[/\\:\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]').hasMatch(name)) return;
+      final data = Uint8List(size);
+      for (var offset = 0; offset < size; offset += 98304) {
+        final bytes = base64Decode(await read(offset));
+        final end = (offset + 98304).clamp(0, size);
+        if (bytes.length != end - offset) return;
+        data.setRange(offset, end, bytes);
+      }
+      if (await read('header') != encoded || _closed || _popup != null) return;
+      await widget.saveAttachment(name, data);
+      outcome = 'finish';
+    } catch (_) {
+      outcome = 'fail';
+    } finally {
+      try {
+        if (!_closed) await read(outcome);
+      } catch (_) {
+      } finally {
+        _saving = false;
+      }
     }
   }
 

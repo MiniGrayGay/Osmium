@@ -9,7 +9,7 @@ import 'package:osmium_network/feedback_webview.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
-Future<void> _enableImagePicker(WebViewController view) async {
+Future<void> _enableFilePicker(WebViewController view) async {
   final platform = view.platform;
   if (platform is! AndroidWebViewController) return;
   await platform.setOnShowFileSelector((request) async {
@@ -22,15 +22,17 @@ Future<void> _enableImagePicker(WebViewController view) async {
         uri.userInfo.isNotEmpty) {
       return [];
     }
+    final images = request.acceptTypes.any((value) =>
+        value.startsWith('image/') || value.startsWith('.png'));
     final files = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: ['png', 'jpg', 'jpeg', 'webp'],
+      type: images ? FileType.custom : FileType.any,
+      allowedExtensions: images ? ['png', 'jpg', 'jpeg', 'webp'] : null,
       allowMultiple: request.mode == FileSelectorMode.openMultiple,
     );
     if (files == null || await view.currentUrl() != uri.toString()) return [];
     return files.paths
         .whereType<String>()
-        .take(4)
+        .take(images ? 4 : 3)
         .map((path) => Uri.file(path).toString())
         .toList();
   });
@@ -61,7 +63,10 @@ Future<bool> openFeedbackWebView(
         return Material(
           child: FeedbackWebView(
             entry: entry,
-            configurePortal: _enableImagePicker,
+            configurePortal: _enableFilePicker,
+            saveAttachment: (name, bytes) async {
+              await FilePicker.platform.saveFile(fileName: name, bytes: bytes);
+            },
             title: Text(
               entry.target == FeedbackTarget.suggest
                   ? l.feedbackSuggest

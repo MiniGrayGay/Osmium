@@ -1,5 +1,8 @@
 import { url, util } from '@kit.ArkTS'
 import { webview } from '@kit.ArkWeb'
+import { common } from '@kit.AbilityKit'
+import { picker } from '@kit.CoreFileKit'
+import { MobileFiles } from './Files'
 
 const entryUrl = 'https://feedback.osmium.org.cn/client'
 const manualUrl = 'https://web.osmium.org.cn/?feedback=login'
@@ -13,9 +16,24 @@ const authHosts = new Set<string>([
 ])
 
 export class FeedbackWebViewHost {
+  private files: MobileFiles
+
+  constructor(context: common.UIAbilityContext) {
+    this.files = new MobileFiles(context)
+  }
+
   postMessage(message: string): void {
     FeedbackWebView.auth(message)
   }
+
+  saveAttachment(token: string): void {
+    FeedbackWebView.save(token, this.files)
+  }
+}
+
+interface FileHeader {
+  name: string
+  size: number
 }
 
 export class FeedbackWebView {
@@ -26,6 +44,68 @@ export class FeedbackWebView {
   private static target = 'report'
   private static payload?: Uint8Array
   private static generation = 0
+  private static saving = false
+
+  static async choose(context: common.UIAbilityContext, multiple: boolean): Promise<string[]> {
+    const generation = this.generation
+    const previous = this.address
+    if (!this.pending || !previous.startsWith('https://feedback.osmium.org.cn/')) return []
+    const options = new picker.DocumentSelectOptions()
+    options.maxSelectNumber = multiple ? 4 : 1
+    try {
+      const selected = await new picker.DocumentViewPicker(context).select(options)
+      if (this.generation === generation && this.address === previous) return selected
+    } catch (_) {
+      return []
+    }
+    return []
+  }
+
+  private static async part(controller: webview.WebviewController, generation: number,
+    token: string, offset: string): Promise<string> {
+    if (this.generation !== generation || this.controller !== controller || !this.pending ||
+      !/^https:\/\/feedback\.osmium\.org\.cn\/d\/[1-9][0-9]{0,11}([?#]|$)/.test(this.address)) {
+      throw new Error('Closed')
+    }
+    const value = await controller.runJavaScript(
+      "window === top && location.origin === 'https://feedback.osmium.org.cn' && " +
+      "/^\\/d\\/[1-9][0-9]{0,11}$/.test(location.pathname) && " +
+      "window.osmiumAttachment?.('" + token + "'," + offset + ") || ''")
+    if (value.length > 131074) throw new Error('Invalid data')
+    return value.startsWith('"') ? JSON.parse(value) as string : value
+  }
+
+  static async save(token: string, files: MobileFiles): Promise<void> {
+    const controller = this.controller
+    if (!controller || this.saving || typeof token !== 'string' || !/^[a-f0-9]{32}$/.test(token)) return
+    const generation = this.generation
+    this.saving = true
+    let result = "'fail'"
+    try {
+      const encoded = await this.part(controller, generation, token, "'header'")
+      if (!encoded || encoded.length > 2048) return
+      const codec = new util.Base64Helper()
+      const decoded = util.TextDecoder.create('utf-8').decodeToString(codec.decodeSync(encoded))
+      const header = JSON.parse(decoded) as FileHeader
+      if (!Number.isSafeInteger(header.size) || header.size < 1 || header.size > 30000000 ||
+        typeof header.name !== 'string' || !header.name.trim() || header.name.length > 240 ||
+        /[/\\:\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(header.name)) return
+      const data = new Uint8Array(header.size)
+      for (let offset = 0; offset < header.size; offset += 98304) {
+        const bytes = codec.decodeSync(await this.part(controller, generation, token, offset.toString()))
+        if (bytes.byteLength !== Math.min(98304, header.size - offset)) return
+        data.set(bytes, offset)
+      }
+      if (await this.part(controller, generation, token, "'header'") !== encoded || generation !== this.generation) return
+      await files.save(header.name, data)
+      result = "'finish'"
+    } catch (_) {
+      result = "'fail'"
+    } finally {
+      await this.part(controller, generation, token, result).catch(() => '')
+      this.saving = false
+    }
+  }
 
   static open(ticket: string, target: string, payload: Uint8Array): Promise<boolean> {
     if (this.pending || payload.length > 10000000 ||
@@ -68,6 +148,12 @@ export class FeedbackWebView {
     if (!this.pending || this.intercept(address, true, false)) return
     this.address = address
     this.controller = controller
+    if (/^https:\/\/feedback\.osmium\.org\.cn\/d\/[1-9][0-9]{0,11}([?#]|$)/.test(address)) {
+      await controller.runJavaScript("if (window === top && location.origin === 'https://feedback.osmium.org.cn')" +
+        " window.OsmiumFileHost = { postMessage: token => window.OsmiumFeedbackHost.saveAttachment(token) };")
+        .catch(() => '')
+      return
+    }
     if (address !== entryUrl || !this.payload) return
     const generation = this.generation
     const payload = this.payload

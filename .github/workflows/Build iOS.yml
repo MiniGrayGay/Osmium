@@ -44,13 +44,25 @@ jobs:
           cmake --version
           pod --version
 
+      - name: Prepare the Rust target for iOS devices
+        run: |
+          set -euo pipefail
+          toolchain=1.94.1
+          rustup toolchain install "$toolchain" --profile minimal --target aarch64-apple-ios --no-self-update
+          rustup default "$toolchain"
+          libdir=$(rustc --target aarch64-apple-ios --print target-libdir)
+          test -d "$libdir"
+          ls "$libdir"/libcore-*.rlib >/dev/null
+          echo "RUSTUP_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
+
       - name: Build unsigned iOS app
         run: |
           flutter pub get --enforce-lockfile
           flutter analyze --no-pub
           log="$RUNNER_TEMP/osmium-ios-build.log"
           if ! flutter build ios --release --no-codesign --no-pub --verbose >"$log" 2>&1; then
-            grep -E 'PhaseScriptExecution |CompileC |CompileSwift |CompileAssetCatalog |error:|fatal error|In file included from |Failed to build|Unsupported architecture|Command .* failed' "$log" | tail -n 120 || true
+            grep -E 'PhaseScriptExecution |CompileC |CompileSwift |CompileAssetCatalog ' "$log" | tail -n 5 || true
+            grep -E -A 5 'error(\[[A-Z0-9]+\])?:|fatal error|Error \(Xcode\)|CMake Error|Unsupported architecture|Command .* failed|Caused by:|failed to run|not found|Traceback ' "$log" | tail -n 110 || true
             exit 1
           fi
 

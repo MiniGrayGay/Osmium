@@ -67,7 +67,10 @@ if ($architecture -eq 'arm64') {
     $components += @('Microsoft.VisualStudio.Component.VC.Tools.ARM64', 'Microsoft.VisualStudio.Component.VC.ATL.ARM64',
         'Microsoft.VisualStudio.Component.VC.Runtimes.ARM64.Spectre', 'Microsoft.VisualStudio.Component.VC.ATL.ARM64.Spectre')
 }
-$vs = & $vswhere -products '*' -version '[17.0,)' -prerelease -latest -requires @components -property installationPath
+$vs = & $vswhere -products '*' -version '[17.0,18.0)' -latest -requires @components -property installationPath
+if (!$vs) {
+    $vs = & $vswhere -products '*' -version '[17.0,)' -prerelease -latest -requires @components -property installationPath
+}
 if ($LASTEXITCODE -ne 0 -or !$vs) {
     throw "Missing Visual Studio C++ components for WinUI ($architecture). Check the WinUI src/.vsconfig prerequisites, especially $($components -join ', ')."
 }
@@ -89,7 +92,9 @@ $oldCL = $env:CL
 Push-Location -LiteralPath $scratch
 try {
     $compress = Join-Path $env:SystemRoot 'System32\compact.exe'
-    if ((Test-Path -LiteralPath $compress) -and ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($scratch))).DriveFormat -eq 'NTFS') {
+    $drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($scratch))
+    $reduceSpace = $drive.AvailableFreeSpace -lt 48GB
+    if ($reduceSpace -and (Test-Path -LiteralPath $compress) -and $drive.DriveFormat -eq 'NTFS') {
         & $compress /C /Q $scratch | Out-Null
         if ($LASTEXITCODE -ne 0) { Write-Warning 'Temporary WinUI build compression was not available' }
     }
@@ -128,8 +133,10 @@ try {
     if ($source -match '[\s&!()]') { throw 'WinUI requires a Windows temporary path without spaces' }
     Set-Location -LiteralPath $source
     Copy-Item -LiteralPath $restore -Destination (Join-Path $source 'Restore-WinUIInputs.ps1')
-    $env:ForceImportAfterCppTargets = Join-Path $source 'ReleaseScratch.targets'
-    Copy-Item -LiteralPath $releaseScratch -Destination $env:ForceImportAfterCppTargets
+    if ($reduceSpace) {
+        $env:ForceImportAfterCppTargets = Join-Path $source 'ReleaseScratch.targets'
+        Copy-Item -LiteralPath $releaseScratch -Destination $env:ForceImportAfterCppTargets
+    }
     $env:OSMIUM_VSDEVCMD = $devcmd
     $env:NUGET_PACKAGES = Join-Path $source 'packages'
     $env:NUGET_HTTP_CACHE_PATH = Join-Path $source '.nuget-cache'
@@ -154,6 +161,9 @@ try {
     & $env:ComSpec /d /c ($steps -join ' && ')
     if ($LASTEXITCODE -ne 0) { throw "Native WinUI $architecture build failed" }
     $built = Join-Path $source "BuildOutput\packaging\Release\runtimes\win10-$architecture\native\Microsoft.ui.xaml.dll"
+    if (!(Test-Path -LiteralPath $built -PathType Leaf)) {
+        throw "WinUI produced no native runtime at $built. Check the MSBuild output above."
+    }
     Assert-WinUIArchitecture $built
     $null = New-Item -Path $target -ItemType Directory -Force
     Copy-Item -LiteralPath $built -Destination $runtime -Force

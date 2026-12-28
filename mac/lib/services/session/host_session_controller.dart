@@ -314,14 +314,14 @@ class HostSessionController extends ChangeNotifier {
   bool get windowLocked => _attempt?.lockWindow == true;
   DateTime? get streamingSince => _attempt?.streamingSince;
   bool get canSendClipboard =>
-      streaming && _attempt?.aux?.canSendClipboard == true;
+      streaming && _settings().allowHostClipboard && _attempt?.aux?.canSendClipboard == true;
   SessionClipboard? get clipboard => streaming ? _attempt?.clipboard : null;
   bool Function()? shouldWatchClipboard;
   void Function(IncomingConnectEvent request)? onDesktopStarted;
   void Function(String sessionId, bool interrupted)? onDesktopEnded;
 
-  bool get clipboardSharingPaused => !_settings().hostAllowClipboard;
-  bool get canSendFile => streaming && _attempt?.aux?.canSendFile == true;
+  bool get clipboardSharingPaused => !_settings().allowHostClipboard;
+  bool get canSendFile => streaming && _settings().allowHostClipboardFiles && _attempt?.aux?.canSendFile == true;
   AuxTransferProgressEvent? get transfer => _attempt?.transfer;
 
   bool get isVirtualDisplaySupported => _engine.isVirtualDisplaySupported;
@@ -1722,10 +1722,25 @@ class HostSessionController extends ChangeNotifier {
     }
   }
 
+  void refreshClipboardPolicy() {
+    final attempt = _attempt;
+    if (attempt == null || !attempt.active) return;
+    final aux = attempt.aux;
+    if (aux != null) _sendClipboardPolicy(aux);
+  }
+
+  void _sendClipboardPolicy(AuxTransferChannel aux) {
+    final settings = _settings();
+    aux.sendFeatureConfig(
+      sharedClipboard: settings.allowHostClipboard,
+      fileTransfer: settings.allowHostClipboardFiles,
+      clipboardInlineLimitBytes: settings.clipboardInlineLimitBytes,
+    );
+  }
+
   void _attachHostAux(_HostAttempt attempt, Pointer<Void> handle, {required bool reliable}) {
     final request = attempt.request;
     final lan = attempt.lan != null;
-    final settings = _settings();
     final aux = attempt.aux = AuxTransferChannel(
       isHost: true,
       clipboardOnly: lan,
@@ -1758,15 +1773,11 @@ class HostSessionController extends ChangeNotifier {
             : null,
       );
     }
-    aux.sendFeatureConfig(
-      sharedClipboard: settings.hostAllowClipboard,
-      fileTransfer: settings.hostAllowFileTransfer,
-      clipboardInlineLimitBytes: settings.clipboardInlineLimitBytes,
-    );
+    _sendClipboardPolicy(aux);
     attempt.clipboard = SessionClipboard(
       platform: _platform,
       channel: aux,
-      canShare: () => attempt.active && attempt.streaming,
+      canShare: () => attempt.active && attempt.streaming && _settings().allowHostClipboard,
       canWatch: () => shouldWatchClipboard?.call() ?? true,
       onChanged: () {
         if (attempt.active) _changed();
@@ -1786,13 +1797,8 @@ class HostSessionController extends ChangeNotifier {
 
     aux.pollHostPackets = () {
       if (!attempt.active) return;
-      final current = _settings();
       final old = (aux.canSendClipboard, aux.canSendFile);
-      aux.sendFeatureConfig(
-        sharedClipboard: current.hostAllowClipboard,
-        fileTransfer: current.hostAllowFileTransfer,
-        clipboardInlineLimitBytes: current.clipboardInlineLimitBytes,
-      );
+      _sendClipboardPolicy(aux);
       if (!drainingAux) drainAux();
       final reports = _engine.pollHostGamepads(handle);
       if (reports.isNotEmpty) {

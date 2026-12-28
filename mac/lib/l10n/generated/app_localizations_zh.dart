@@ -10,6 +10,15 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get allowSessionClipboard => '允许远控共享剪贴板';
+
+  @override
+  String get sessionClipboardScope => '控制本机作为主控端和被控端时的剪贴板共享。关闭后停止同步文字、图片和文件粘贴，保留各设备偏好。独立文件传输不受影响。';
+
+  @override
+  String get sessionClipboardLocked => '被控期间只能关闭共享。结束远控后可以重新开启。';
+
+  @override
   String get factorPhoneSetupOnMobile => '请在手机端的账号与安全中绑定一台手机。';
 
   @override

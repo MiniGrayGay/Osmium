@@ -1141,7 +1141,21 @@ class AppController extends ChangeNotifier {
         OsmiumSettings.fromJson({..._settings.toJson(), ...changed}),
       );
 
-  Future<void> updateSettings(OsmiumSettings next) async {
+  Future<void> setSessionClipboardAllowed(bool allowed) async {
+    if (_settings.allowSessionClipboard == allowed || (allowed && host.controllerRequest != null)) return;
+    await _applyUserSettings(_settings.copyWith(allowSessionClipboard: allowed));
+  }
+
+  Future<void> updateSettings(OsmiumSettings next) {
+    final locked = host.controllerRequest != null;
+    return _applyUserSettings(next.copyWith(
+      allowSessionClipboard: _settings.allowSessionClipboard,
+      hostAllowClipboard: locked ? _settings.hostAllowClipboard : next.hostAllowClipboard,
+      hostAllowFileTransfer: locked ? _settings.hostAllowFileTransfer : next.hostAllowFileTransfer,
+    ));
+  }
+
+  Future<void> _applyUserSettings(OsmiumSettings next) async {
     if (next.allowCaptureSettingsWhileControlled != _settings.allowCaptureSettingsWhileControlled &&
         (host.streaming || host.controllerName != null)) {
       next = next.copyWith(
@@ -1183,7 +1197,11 @@ class AppController extends ChangeNotifier {
             effective.standaloneFileTransferEnabled ||
         _settings.standaloneFileTransferExplicit !=
             effective.standaloneFileTransferExplicit;
+    final clipboardPolicyChanged =
+        _settings.allowHostClipboard != effective.allowHostClipboard ||
+        _settings.allowHostClipboardFiles != effective.allowHostClipboardFiles;
     _settings = effective;
+    if (clipboardPolicyChanged) host.refreshClipboardPolicy();
     if (hostInputChanged && !effective.hostAllowInputControl) {
       host.revokeInput();
     }

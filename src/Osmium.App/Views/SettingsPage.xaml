@@ -214,8 +214,17 @@
 
                         <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                             <StackPanel>
-                                <controls:SettingsRowCard x:Name="RowSharedClipboardDefault" IsGrouped="True"
+                                <controls:SettingsRowCard x:Name="RowSessionClipboard" IsGrouped="True"
                                                           Glyph="&#xE49E;">
+                                    <ToggleSwitch x:Name="SessionClipboardSwitch"
+                                                  Style="{StaticResource OsmiumCompactToggleStyle}"
+                                                  Toggled="SessionClipboardSwitch_Toggled" />
+                                </controls:SettingsRowCard>
+
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+
+                                <controls:SettingsRowCard x:Name="RowSharedClipboardDefault" IsGrouped="True"
+                                                          ShowIcon="False">
                                     <ToggleSwitch x:Name="SharedClipboardDefaultSwitch"
                                                   Style="{StaticResource OsmiumCompactToggleStyle}"
                                                   Toggled="SettingSwitch_Toggled" />

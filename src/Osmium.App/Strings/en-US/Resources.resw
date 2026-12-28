@@ -1823,4 +1823,8 @@
   <data name="Acc_FactorEmailResend" xml:space="preserve"><value>Resend email code</value></data>
   <data name="Acc_FactorEmailExisting" xml:space="preserve"><value>Use the code sent by email</value></data>
   <data name="Acc_FactorEmailSent" xml:space="preserve"><value>Enter the 6-digit code sent to {0}.</value></data>
+  <data name="Set_SessionClipboard" xml:space="preserve"><value>Allow clipboard sharing in remote sessions</value></data>
+  <data name="Set_SessionClipboardDesc" xml:space="preserve"><value>Allow clipboard sharing when controlling another device or being controlled. Turning this off stops text, image and file sharing via the clipboard without changing device preferences or standalone file transfer.</value></data>
+  <data name="Session_ClipboardDisabledBySettings" xml:space="preserve"><value>Clipboard sharing is disabled in settings</value></data>
+  <data name="Set_SessionClipboardLocked" xml:space="preserve"><value>While this device is being controlled, sharing can only be turned off. You can turn it back on after the session.</value></data>
 </root>

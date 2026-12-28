@@ -279,12 +279,17 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     if (app != null) {
       ref.listenManual(
         appControllerProvider.select(
-          (app) => (app.settings.clipboardInlineLimitMiB, app.settings.connectionWarnings),
+          (app) => (
+            limit: app.settings.clipboardInlineLimitMiB,
+            warnings: app.settings.connectionWarnings,
+            clipboard: app.settings.allowSessionClipboard,
+          ),
         ),
         (_, options) => _session.applySettings(
           _session.settings.copyWith(
-            clipboardInlineLimitMiB: options.$1,
-            connectionWarnings: options.$2,
+            clipboardInlineLimitMiB: options.limit,
+            connectionWarnings: options.warnings,
+            allowSessionClipboard: options.clipboard,
           ),
         ),
       );
@@ -482,11 +487,13 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     widget.window?.syncMappings(_closing ? null : _session);
     final window = widget.window!;
     if (_session.settings.clipboardInlineLimitMiB != window.clipboardLimitMiB ||
-        _session.settings.connectionWarnings != window.connectionWarnings) {
+        _session.settings.connectionWarnings != window.connectionWarnings ||
+        _session.settings.allowSessionClipboard != window.allowSessionClipboard) {
       _session.applySettings(
         _session.settings.copyWith(
           clipboardInlineLimitMiB: window.clipboardLimitMiB,
           connectionWarnings: window.connectionWarnings,
+          allowSessionClipboard: window.allowSessionClipboard,
         ),
       );
     }
@@ -1192,6 +1199,10 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   }
 
   void _settings(OsmiumSettings settings) {
+    settings = settings.copyWith(
+      allowSessionClipboard: _session.settings.allowSessionClipboard,
+      connectionWarnings: _session.settings.connectionWarnings,
+    );
     final changed = RemoteSessionProfile.diff(_session.settings, settings);
     _session.applySettings(settings, updateVideo: true);
     if (changed.isEmpty) return;
@@ -1340,7 +1351,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
             key: ObjectKey(clipboard),
             clipboard: clipboard,
             paused: _session.clipboardSharingPaused,
-            syncEnabled: s.sharedClipboardEnabled,
+            syncEnabled: s.shareClipboard,
             chooseFileDestination:
                 _session.platformBridge.chooseClipboardFileDestination,
           );

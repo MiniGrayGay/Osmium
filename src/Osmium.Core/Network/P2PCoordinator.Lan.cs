@@ -309,7 +309,7 @@ public sealed partial class P2PCoordinator
         }, log: _log)
         {
             GetHostAllowsFileTransfer = () => config.AllowInputControl != 0 && _hostSessionEstablished &&
-                EffectiveAllowInputControl && _settings.Settings.HostAllowFileTransfer,
+                EffectiveAllowInputControl && _settings.SessionClipboardAllowed && _settings.Settings.HostAllowFileTransfer,
             ValidateIncomingTransfer = (_, _) => AuxTransferRejectReason.Disabled
         };
         if (config.AllowInputControl != 0 && ConfirmShellAsync is { } confirmShell)

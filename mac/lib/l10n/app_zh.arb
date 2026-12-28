@@ -1,5 +1,8 @@
 {
   "@@locale": "zh",
+  "allowSessionClipboard": "允许远控共享剪贴板",
+  "sessionClipboardScope": "控制本机作为主控端和被控端时的剪贴板共享。关闭后停止同步文字、图片和文件粘贴，保留各设备偏好。独立文件传输不受影响。",
+  "sessionClipboardLocked": "被控期间只能关闭共享。结束远控后可以重新开启。",
   "cloudProviderLabel": "云计算服务由：",
   "cloudProviderLambda": "Λ Lambda",
   "cloudProviderAnd": "和",

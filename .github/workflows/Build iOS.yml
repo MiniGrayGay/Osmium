@@ -50,10 +50,13 @@ jobs:
           toolchain=1.94.1
           rustup toolchain install "$toolchain" --profile minimal --target aarch64-apple-ios --no-self-update
           rustup default "$toolchain"
-          libdir=$(rustc --target aarch64-apple-ios --print target-libdir)
+          compiler=$(rustup which rustc)
+          libdir=$("$compiler" --target aarch64-apple-ios --print target-libdir)
           test -d "$libdir"
           ls "$libdir"/libcore-*.rlib >/dev/null
           echo "RUSTUP_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
+          echo "RUSTC=$compiler" >> "$GITHUB_ENV"
+          dirname "$compiler" >> "$GITHUB_PATH"
 
       - name: Build unsigned iOS app
         run: |
@@ -62,7 +65,7 @@ jobs:
           log="$RUNNER_TEMP/osmium-ios-build.log"
           if ! flutter build ios --release --no-codesign --no-pub --verbose >"$log" 2>&1; then
             grep -E 'PhaseScriptExecution |CompileC |CompileSwift |CompileAssetCatalog ' "$log" | tail -n 5 || true
-            grep -E -A 5 'error(\[[A-Z0-9]+\])?:|fatal error|Error \(Xcode\)|CMake Error|Unsupported architecture|Command .* failed|Caused by:|failed to run|not found|Traceback ' "$log" | tail -n 110 || true
+            grep -E -A 5 'error(\[[A-Z0-9]+\])?:|fatal error|Error \(Xcode\)|CMake Error|Unsupported architecture|Command .* failed|Caused by:|failed to run|not found|Missing Rust standard library|Traceback ' "$log" | tail -n 110 || true
             exit 1
           fi
 

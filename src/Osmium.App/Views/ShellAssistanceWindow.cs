@@ -33,6 +33,7 @@ internal sealed partial class ShellAssistanceWindow : Window
 
     private uint _resumeId;
     internal uint ActiveTerminal => _shell?.TerminalId ?? _resumeId;
+    internal event Action? SystemTerminalOpened;
 
     internal ShellAssistanceWindow(ITerminalControl mapping, string deviceId, uint resume = 0)
     {
@@ -128,7 +129,7 @@ internal sealed partial class ShellAssistanceWindow : Window
         {
             var catalog = await _mapping.ListTerminalsAsync(_stop.Token);
             if (_stop.IsCancellationRequested) return;
-            if (catalog == null && _catalog != null)
+            if (catalog == null && (_catalog != null || _resumeId != 0))
             {
                 _status.Text = Label("Unavailable");
                 return;
@@ -240,7 +241,13 @@ internal sealed partial class ShellAssistanceWindow : Window
             bool accepted = _mapping is PortMappingClient remote
                 ? await remote.RequestAdminAsync(current.TerminalId, _stop.Token)
                 : !App.Engine.Coordinator.IsHostSettingsLocked && OpenSystemTerminal();
-            if (!_stop.IsCancellationRequested) _status.Text = Label(accepted ? "AdminRequested" : "AdminDenied");
+            if (_stop.IsCancellationRequested || current != _shell) return;
+            if (accepted && !Local)
+            {
+                SystemTerminalOpened?.Invoke();
+                return;
+            }
+            _status.Text = Label(accepted ? "AdminRequested" : "AdminDenied");
         }
         catch { if (!_stop.IsCancellationRequested) _status.Text = Label("AdminDenied"); }
         finally { _busy = false; }
@@ -292,7 +299,7 @@ internal sealed partial class ShellAssistanceWindow : Window
     {
         if (_busy || _stop.IsCancellationRequested) return;
         _busy = true;
-        _resumeId = 0;
+        _resumeId = id;
         StopSession();
         _status.Text = Label(Local ? "Loading" : "Wait");
         try
@@ -333,7 +340,11 @@ internal sealed partial class ShellAssistanceWindow : Window
             ShowList();
             _status.Text = Label("Unavailable");
         }
-        finally { _busy = false; }
+        finally
+        {
+            _busy = false;
+            if (_mapping is not PortMappingClient { IsDisconnected: true }) _resumeId = 0;
+        }
     }
 
     private void StopSession()

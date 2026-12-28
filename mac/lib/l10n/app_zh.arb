@@ -22,7 +22,7 @@
   "termAdminPrompt": "主控端请求在这台电脑上打开独立的系统管理员终端。请只在信任对方时允许。系统可能要求你在本机确认或输入密码。关闭管理员终端可结束这次授权。",
   "termAdminInfo": "请在被控电脑的系统窗口完成授权。Osmium不会保存或代填系统密码。重新连接时，仅能继续使用仍然打开且授权有效的系统窗口。",
   "termAdminDenied": "未获得系统授权或对方设备不支持此操作。",
-  "termAdminRequested": "已请求系统授权，请切回远程桌面查看。",
+  "termAdminRequested": "已请求系统授权，请在系统终端中继续。",
   "termLeftKey": "←",
   "termRightKey": "→",
   "termUpKey": "↑",

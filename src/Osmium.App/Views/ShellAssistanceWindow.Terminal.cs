@@ -197,6 +197,8 @@ internal sealed partial class ShellAssistanceWindow
     private void EndTerminal()
     {
         if (_shell == null || _stop.IsCancellationRequested) return;
+        if (_mapping is PortMappingClient { IsDisconnected: true } && !_legacy)
+            _resumeId = _shell.TerminalId;
         StopSession();
         ShowList();
         _status.Text = LocalizationService.GetString("Shell_Disconnected");

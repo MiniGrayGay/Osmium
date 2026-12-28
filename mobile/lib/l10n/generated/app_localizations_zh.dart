@@ -145,7 +145,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get termAdminDenied => '未获得系统授权或对方设备不支持此操作。';
 
   @override
-  String get termAdminRequested => '已请求系统授权，请切回远程桌面查看。';
+  String get termAdminRequested => '已请求系统授权，请在系统终端中继续。';
 
   @override
   String get termLeftKey => '←';

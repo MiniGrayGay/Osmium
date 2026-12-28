@@ -106,7 +106,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termAdminDenied => 'Authorization was denied or unavailable on this computer.';
 
   @override
-  String get termAdminRequested => 'System authorization requested. Switch back to the remote desktop to continue.';
+  String get termAdminRequested => 'System authorization requested. Continue in the system terminal.';
 
   @override
   String get termLeftKey => '←';

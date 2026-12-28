@@ -8,6 +8,8 @@ public sealed partial class PortMappingClient : ITerminalControl
 {
     private readonly ConcurrentDictionary<uint, (Command Expected, TaskCompletionSource<byte[]> Source)> _terminalQueries = [];
 
+    public bool IsDisconnected => _stop.IsCancellationRequested;
+
     private async Task<byte[]?> TerminalQueryAsync(Command send, Command expected, byte[] data,
         int seconds, CancellationToken cancellation)
     {
@@ -41,7 +43,7 @@ public sealed partial class PortMappingClient : ITerminalControl
         BinaryPrimitives.WriteUInt32LittleEndian(request, terminalId);
         var response = await TerminalQueryAsync(Command.AdminRequest, Command.AdminResult,
             request, 70, cancellation).ConfigureAwait(false);
-        return response is [0];
+        return response is [0] && !_stop.IsCancellationRequested && ReferenceEquals(active, Volatile.Read(ref _terminal));
     }
 
     public async Task<bool> TerminateTerminalAsync(uint terminalId, CancellationToken cancellation)

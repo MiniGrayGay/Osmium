@@ -22,7 +22,7 @@
   "termAdminPrompt": "The controller requests an administrator terminal on this computer. Allow only if you trust the user. The system may ask you to confirm or enter a password locally. Close the administrator terminal to end this access.",
   "termAdminInfo": "Authorize in the system window on the remote computer. Osmium never stores or fills in your system password. After reconnecting, you can continue in the same system window while it remains open and authorized.",
   "termAdminDenied": "Authorization was denied or unavailable on this computer.",
-  "termAdminRequested": "System authorization requested. Switch back to the remote desktop to continue.",
+  "termAdminRequested": "System authorization requested. Continue in the system terminal.",
   "termLeftKey": "←",
   "termRightKey": "→",
   "termUpKey": "↑",

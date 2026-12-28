@@ -1989,7 +1989,7 @@
   <data name="Term_AdminPrompt" xml:space="preserve"><value>The controller requests an administrator terminal on this computer. Allow only if you trust the user. The system may ask you to confirm or enter a password locally. Close the administrator terminal to end this access.</value></data>
   <data name="Term_AdminInfo" xml:space="preserve"><value>Authorize in the system window on the remote computer. Osmium never stores or fills in your system password. After reconnecting, you can continue in the same system window while it remains open and authorized.</value></data>
   <data name="Term_AdminDenied" xml:space="preserve"><value>Authorization was denied or unavailable on this computer.</value></data>
-  <data name="Term_AdminRequested" xml:space="preserve"><value>System authorization requested. Switch back to the remote desktop to continue.</value></data>
+  <data name="Term_AdminRequested" xml:space="preserve"><value>System authorization requested. Continue in the system terminal.</value></data>
   <data name="Term_LeftKey" xml:space="preserve"><value>←</value></data>
   <data name="Term_RightKey" xml:space="preserve"><value>→</value></data>
   <data name="Term_UpKey" xml:space="preserve"><value>↑</value></data>

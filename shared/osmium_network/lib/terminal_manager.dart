@@ -201,6 +201,7 @@ class _TerminalManagerState extends State<TerminalManager> {
     final old = _binding;
     setState(() {
       _detach();
+      _resume = id;
       _opening = true;
       _error = null;
     });
@@ -244,8 +245,10 @@ class _TerminalManagerState extends State<TerminalManager> {
     } catch (e) {
       if (mounted && generation == _generation) _error = _failure(e);
     } finally {
-      if (mounted && generation == _generation)
+      if (mounted && generation == _generation) {
+        if (!peer.closed && peer == widget.connection()) _resume = 0;
         setState(() => _opening = false);
+      }
     }
   }
 
@@ -297,15 +300,23 @@ class _TerminalManagerState extends State<TerminalManager> {
         !await _confirm(widget.local ? 'AdminHost' : 'Admin', 'AdminInfo') ||
         !mounted ||
         peer != _peer ||
+        peer != widget.connection() ||
         session != _binding)
       return;
     setState(() => _opening = true);
     try {
       await peer.requestAdmin(session.id);
-      if (mounted && session == _binding) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(t('AdminRequested'))));
+      if (!mounted || session != _binding || peer != widget.connection()) return;
+      final navigator = Navigator.of(context);
+      if (!widget.local &&
+          ModalRoute.of(context)?.isCurrent == true &&
+          navigator.canPop()) {
+        _detach();
+        navigator.pop();
+        return;
       }
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(t('AdminRequested'))));
     } catch (_) {
       if (mounted && session == _binding) {
         ScaffoldMessenger.of(context)

@@ -12,7 +12,8 @@ $architecture = $Architecture.ToLowerInvariant()
 $sdkVersion = '8.0.428'
 $patch = Join-Path $PSScriptRoot "$Version-graphics.patch"
 $restore = Join-Path $PSScriptRoot 'Restore-WinUIInputs.ps1'
-$inputId = "$revision/$architecture/$((Get-FileHash -LiteralPath $patch).Hash)/$((Get-FileHash -LiteralPath $PSCommandPath).Hash)/$((Get-FileHash -LiteralPath $restore).Hash)"
+$releaseScratch = Join-Path $PSScriptRoot 'ReleaseScratch.targets'
+$inputId = "$revision/$architecture/$((Get-FileHash -LiteralPath $patch).Hash)/$((Get-FileHash -LiteralPath $PSCommandPath).Hash)/$((Get-FileHash -LiteralPath $restore).Hash)/$((Get-FileHash -LiteralPath $releaseScratch).Hash)"
 $target = [IO.Path]::GetFullPath($Destination)
 $runtime = Join-Path $target 'Microsoft.ui.xaml.dll'
 $manifest = Join-Path $target 'winui-build.json'
@@ -74,12 +75,24 @@ $devcmd = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
 if (!(Test-Path -LiteralPath $devcmd -PathType Leaf)) { throw 'Visual Studio developer command prompt not found.' }
 
 $tempRoot = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).ProviderPath.TrimEnd('\')
+if ($env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_TEMP -and (Test-Path -LiteralPath $env:RUNNER_TEMP -PathType Container)) {
+    $runnerTemp = (Resolve-Path -LiteralPath $env:RUNNER_TEMP).ProviderPath.TrimEnd('\')
+    $systemDrive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($tempRoot))
+    $runnerDrive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot($runnerTemp))
+    if ($runnerDrive.AvailableFreeSpace -gt $systemDrive.AvailableFreeSpace) { $tempRoot = $runnerTemp }
+    Write-Output "WinUI scratch $tempRoot. Free space in GiB: system=$([math]::Floor($systemDrive.AvailableFreeSpace / 1GB)), runner=$([math]::Floor($runnerDrive.AvailableFreeSpace / 1GB))"
+}
 $leaf = 'mux-' + [Guid]::NewGuid().ToString('N').Substring(0, 12)
 $scratch = Join-Path $tempRoot $leaf
 $null = New-Item -Path $scratch -ItemType Directory
 $oldCL = $env:CL
 Push-Location -LiteralPath $scratch
 try {
+    $compress = Join-Path $env:SystemRoot 'System32\compact.exe'
+    if ((Test-Path -LiteralPath $compress) -and ([IO.DriveInfo]::new([IO.Path]::GetPathRoot($scratch))).DriveFormat -eq 'NTFS') {
+        & $compress /C /Q $scratch | Out-Null
+        if ($LASTEXITCODE -ne 0) { Write-Warning 'Temporary WinUI build compression was not available' }
+    }
     Invoke-WinUIGit init --quiet
     Invoke-WinUIGit fetch --quiet --no-tags --depth=1 https://github.com/microsoft/microsoft-ui-xaml.git $revision
     if ((Invoke-WinUIGit rev-parse FETCH_HEAD) -cne $revision) { throw 'Unexpected WinUI source revision' }
@@ -115,6 +128,8 @@ try {
     if ($source -match '[\s&!()]') { throw 'WinUI requires a Windows temporary path without spaces' }
     Set-Location -LiteralPath $source
     Copy-Item -LiteralPath $restore -Destination (Join-Path $source 'Restore-WinUIInputs.ps1')
+    $env:ForceImportAfterCppTargets = Join-Path $source 'ReleaseScratch.targets'
+    Copy-Item -LiteralPath $releaseScratch -Destination $env:ForceImportAfterCppTargets
     $env:OSMIUM_VSDEVCMD = $devcmd
     $env:NUGET_PACKAGES = Join-Path $source 'packages'
     $env:NUGET_HTTP_CACHE_PATH = Join-Path $source '.nuget-cache'

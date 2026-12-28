@@ -346,6 +346,7 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
   @discardableResult
   static func register(with registrar: FlutterPluginRegistrar, window: NSWindow?) -> OsmiumNativePlugin {
     let plugin = OsmiumNativePlugin(registry: registrar.textures, window: window)
+    OsmiumCrashDiagnostics.install(registrar.messenger)
     registrar.addMethodCallDelegate(plugin, channel: FlutterMethodChannel(
       name: "com.osmium.mac/native", binaryMessenger: registrar.messenger))
     plugin.windowRegistrar = registrar

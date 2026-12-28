@@ -114,7 +114,7 @@ final class CrashEvent {
       'causes': causes,
       'os': _os.firstMatch(Platform.operatingSystemVersion)?.group(0) ?? '',
       'arch': _arch(),
-      if (stage != 'jvm') 'memory': _memory(),
+      if (stage != 'jvm' && stage != 'native') 'memory': _memory(),
     };
   }
 }

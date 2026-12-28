@@ -11,6 +11,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'client_version.dart';
 import 'device_secrets.dart';
 import 'src/crash_event.dart';
+import 'src/native_crash_session.dart';
 
 abstract interface class CrashAccount {
   String? get feedbackUserId;
@@ -107,7 +108,7 @@ final class CrashReports {
         if (entry.owner == _active) _store(entry.owner, entry.event);
       }
       if (_account != null && _active != null) {
-        _importAndroid(_active!);
+        _collectNative(_active!);
         _schedule(8);
       }
     } catch (_) {
@@ -135,6 +136,7 @@ final class CrashReports {
         in _directory!.listSync(followLinks: false).whereType<File>()) {
       final name = file.uri.pathSegments.last;
       if (name == 'session' ||
+          name == 'native-session' ||
           name == 'jvm.pending' ||
           name.endsWith('.report') ||
           name.endsWith('.tmp')) {
@@ -189,7 +191,7 @@ final class CrashReports {
       if (_key == null) {
         unawaited(_openKey());
       } else {
-        _importAndroid(owner);
+        _collectNative(owner);
         _schedule(8);
       }
     } catch (_) {}
@@ -266,6 +268,27 @@ final class CrashReports {
     for (final file in old) {
       file.deleteSync();
     }
+  }
+
+  static void _collectNative(String owner) {
+    _importAndroid(owner);
+    final generation = _generation;
+    unawaited(
+      NativeCrashSession.collect(
+        owner: owner,
+        file: _file('native-session'),
+        active: () =>
+            generation == _generation &&
+            enabled &&
+            !_file('disabled').existsSync() &&
+            _subject() == owner &&
+            _key != null,
+        save: (event) {
+          _store(owner, event);
+          _schedule(6);
+        },
+      ),
+    );
   }
 
   static void _importAndroid(String owner) {

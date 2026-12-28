@@ -10,7 +10,7 @@
         <PropertyGroup>
             <_WinUIArch>$(RuntimeIdentifier.Substring(4))</_WinUIArch>
         </PropertyGroup>
-        <Exec Command="powershell.exe -NoProfile -NonInteractive -File &quot;$(_WinUIGraphicsScript)&quot; -Architecture &quot;$(_WinUIArch)&quot; -Version &quot;$(OsmiumWinUISdk)&quot; -Destination &quot;$(_WinUIGraphicsRoot)&quot;" />
+        <Exec EnvironmentVariables="PSModulePath=$(SystemRoot)\System32\WindowsPowerShell\v1.0\Modules" Command="powershell.exe -NoProfile -NonInteractive -File &quot;$(_WinUIGraphicsScript)&quot; -Architecture &quot;$(_WinUIArch)&quot; -Version &quot;$(OsmiumWinUISdk)&quot; -Destination &quot;$(_WinUIGraphicsRoot)&quot;" />
         <ItemGroup>
             <_WinUIAttribution Include="$(_WinUIGraphicsRoot)\LICENSE.txt;$(_WinUIGraphicsRoot)\NOTICE.txt" />
         </ItemGroup>

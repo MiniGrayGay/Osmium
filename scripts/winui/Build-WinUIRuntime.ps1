@@ -9,6 +9,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $revision = '1b5b1a0ccc05ce5c8b5931dc303666975b57f498'
 $architecture = $Architecture.ToLowerInvariant()
+$sdkVersion = '8.0.428'
 $patch = Join-Path $PSScriptRoot "$Version-graphics.patch"
 $restore = Join-Path $PSScriptRoot 'Restore-WinUIInputs.ps1'
 $inputId = "$revision/$architecture/$((Get-FileHash -LiteralPath $patch).Hash)/$((Get-FileHash -LiteralPath $PSCommandPath).Hash)/$((Get-FileHash -LiteralPath $restore).Hash)"
@@ -60,8 +61,10 @@ $installer = [Environment]::GetFolderPath('ProgramFilesX86')
 $vswhere = Join-Path $installer 'Microsoft Visual Studio\Installer\vswhere.exe'
 if (!(Test-Path -LiteralPath $vswhere -PathType Leaf)) { throw 'WinUI requires Visual Studio 2022 or later with MSBuild and C++ tools.' }
 $components = @('Microsoft.Component.MSBuild', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', 'Microsoft.VisualStudio.Component.VC.ATL')
+$components += @('Microsoft.VisualStudio.Component.VC.Runtimes.x86.x64.Spectre', 'Microsoft.VisualStudio.Component.VC.ATL.Spectre')
 if ($architecture -eq 'arm64') {
-    $components += @('Microsoft.VisualStudio.Component.VC.Tools.ARM64', 'Microsoft.VisualStudio.Component.VC.ATL.ARM64')
+    $components += @('Microsoft.VisualStudio.Component.VC.Tools.ARM64', 'Microsoft.VisualStudio.Component.VC.ATL.ARM64',
+        'Microsoft.VisualStudio.Component.VC.Runtimes.ARM64.Spectre', 'Microsoft.VisualStudio.Component.VC.ATL.ARM64.Spectre')
 }
 $vs = & $vswhere -products '*' -version '[17.0,)' -prerelease -latest -requires @components -property installationPath
 if ($LASTEXITCODE -ne 0 -or !$vs) {
@@ -90,6 +93,16 @@ try {
         if ((Invoke-WinUIGit rev-parse ":$name") -cne $files[$name][1]) { throw "WinUI patch mismatch in $name" }
     }
 
+    $parser = 'src/dxaml/xcp/core/Parser/CollectionInitializationStringParser.cpp'
+    if ((Invoke-WinUIGit hash-object --no-filters $parser) -cne '17a9eb26cfd891b540870eae459eb3a744deeb6a') {
+        throw 'Unexpected WinUI parser source'
+    }
+    $path = Join-Path $scratch $parser
+    $text = [IO.File]::ReadAllText($path, [Text.Encoding]::GetEncoding(1252))
+    [IO.File]::WriteAllText($path, $text, [Text.UTF8Encoding]::new($false))
+    if ((Invoke-WinUIGit hash-object --no-filters $parser) -cne '9f42d34ef9db0ddbe7c4cc497f97424e96c3b59e') {
+        throw 'Unexpected WinUI parser encoding'
+    }
     $source = Join-Path $scratch 'src'
     $init = Join-Path $source 'init.cmd'
     $lines = [IO.File]::ReadAllLines($init)
@@ -107,9 +120,11 @@ try {
     $env:NUGET_HTTP_CACHE_PATH = Join-Path $source '.nuget-cache'
     $env:DOTNET_CLI_HOME = Join-Path $source '.cli-home'
     $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
-    $env:CL = '/MP2'
+    $env:CL = '/MP2 /utf-8'
     $env:MSBUILDDISABLENODEREUSE = '1'
-    $env:MSBuildSDKsPath = $null
+    $env:MSBuildSDKsPath = Join-Path $source ".dotnet\sdk\$sdkVersion\Sdks"
+    $env:DOTNET_MSBUILD_SDK_RESOLVER_CLI_DIR = Join-Path $source '.dotnet'
+    $env:MSBuildEnableWorkloadResolver = 'false'
     $env:MSBuildExtensionsPath = $null
     $env:MSBUILD_EXE_PATH = $null
     $env:VisualStudioVersion = $null
@@ -118,7 +133,7 @@ try {
     $steps = @(
         ('call "%OSMIUM_VSDEVCMD%" -no_logo -host_arch=amd64 -arch=' + $architecture),
         ('call init.cmd ' + $architecture + 'fre /envonly /nopgo /notitle'),
-        ('powershell.exe -NoProfile -NonInteractive -File Restore-WinUIInputs.ps1 -Architecture ' + $architecture),
+        ('powershell.exe -NoProfile -NonInteractive -File Restore-WinUIInputs.ps1 -Architecture ' + $architecture + ' -SdkVersion ' + $sdkVersion),
         'call Build.cmd mux /muxfinal /restore /b'
     )
     & $env:ComSpec /d /c ($steps -join ' && ')

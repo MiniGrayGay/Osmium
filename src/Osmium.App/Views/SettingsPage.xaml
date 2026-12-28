@@ -324,6 +324,11 @@
                                         Click="ClearLogsBtn_Click" />
                             </StackPanel>
                         </controls:SettingsRowCard>
+                        <controls:SettingsRowCard x:Name="RowCrashReporting" Glyph="&#xE9D9;">
+                            <ToggleSwitch x:Name="CrashReportingSwitch"
+                                          Style="{StaticResource OsmiumCompactToggleStyle}"
+                                          Toggled="CrashReportingSwitch_Toggled" />
+                        </controls:SettingsRowCard>
                     </StackPanel>
 
 

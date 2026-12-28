@@ -778,6 +778,16 @@ public sealed partial class SettingsPage : Page
         }
     }
 
+    private void CrashReportingSwitch_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not ToggleSwitch toggle || toggle.IsOn == CrashReports.Enabled) return;
+        if (CrashReports.SetEnabled(toggle.IsOn)) return;
+        toggle.IsOn = CrashReports.Enabled;
+        LangRestartBar.Severity = InfoBarSeverity.Error;
+        LangRestartBar.Message = LocalizationService.GetString("Set_CrashReportingFailed");
+        LangRestartBar.IsOpen = true;
+    }
+
     private async void ClearLogsBtn_Click(object sender, RoutedEventArgs e)
     {
         ClearLogsBtn.IsEnabled = false;

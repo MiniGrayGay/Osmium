@@ -490,6 +490,8 @@ public static class Program
 
     private static string? WriteCrashLog(string stage, Exception ex, bool startup)
     {
+        try { CrashReports.Capture(stage, ex, startup); }
+        catch {}
         try
         {
             string logDir = App.Engine?.Logging.LogDirectory

@@ -156,6 +156,7 @@ public partial class App : Application
         Engine.Coordinator.OnClipboardThread = DispatchClipboardAsync;
         Engine.Coordinator.Localizer = (key, args) => LocalizationService.Format(key, args);
         Engine.AccountService.Localizer = (key, args) => LocalizationService.Format(key, args);
+        CrashReports.Start(Engine.AccountService);
 
         if (Engine.SettingsService.Settings.UiTheme == AppThemePreference.Light)
             RequestedTheme = ApplicationTheme.Light;

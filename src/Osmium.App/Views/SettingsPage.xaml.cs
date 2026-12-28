@@ -603,6 +603,7 @@ public sealed partial class SettingsPage : Page
         GamepadMouseSwitch.IsOn = s.GamepadMouse;
         BackgroundGamepadSwitch.IsOn = s.BackgroundGamepad;
         KeepAwakeSwitch.IsOn = s.KeepAwake;
+        CrashReportingSwitch.IsOn = Osmium.Core.Services.CrashReports.Enabled;
         CloseToTraySwitch.IsOn = s.CloseToTray;
         ConfirmRemoteWindowCloseSwitch.IsOn = s.ConfirmRemoteWindowClose;
         HideToTrayOnMinimizeSwitch.IsOn = s.HideToTrayOnMinimize;
@@ -683,6 +684,8 @@ public sealed partial class SettingsPage : Page
 
         SecLocalLogsTitle.Text = LocalizationService.GetString("Set_SecLocalLogs");
         RowLocalLogs.Title = LocalizationService.GetString("Set_LocalLogsTitle");
+        RowCrashReporting.Title = LocalizationService.GetString("Set_CrashReporting");
+        RowCrashReporting.Description = LocalizationService.GetString("Set_CrashReportingDesc");
         RowShellCredentials.Title = LocalizationService.GetString("Shell_Credentials");
         RowShellCredentials.Description = LocalizationService.GetString("Shell_CredentialsDescription");
         ManageShellCredentialsButton.Content = LocalizationService.GetString("Shell_ManageCredentials");

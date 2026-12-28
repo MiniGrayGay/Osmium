@@ -7,6 +7,10 @@ on:
         description: Use an Intel Mac to build the IPA (uncheck for Apple silicon)
         type: boolean
         default: true
+      use_macos_26:
+        description: Use the macOS 26 Apple silicon runner instead of macOS 15
+        type: boolean
+        default: false
       upload_appstore:
         description: Upload signed App Store IPA to App Store Connect
         type: boolean
@@ -17,7 +21,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: ${{ inputs.use_intel_runner && 'macos-15-intel' || 'macos-15' }}
+    runs-on: ${{ inputs.use_macos_26 && 'macos-26' || inputs.use_intel_runner && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 45
     defaults:
       run:

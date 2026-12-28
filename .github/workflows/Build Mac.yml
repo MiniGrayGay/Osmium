@@ -7,6 +7,10 @@ on:
         description: Use an Intel runner when Apple silicon runners are busy
         type: boolean
         default: false
+      use_macos_26:
+        description: Use the macOS 26 Apple silicon runner instead of macOS 15
+        type: boolean
+        default: false
       upload_appstore:
         description: Upload signed App Store pkg to App Store Connect
         type: boolean
@@ -22,7 +26,7 @@ concurrency:
 jobs:
   package:
     name: Package macOS app
-    runs-on: ${{ inputs.use_intel_runner && 'macos-15-intel' || 'macos-15' }}
+    runs-on: ${{ inputs.use_macos_26 && 'macos-26' || inputs.use_intel_runner && 'macos-15-intel' || 'macos-15' }}
     timeout-minutes: 45
     defaults:
       run:

@@ -2783,7 +2783,13 @@ class RemoteSessionController extends ChangeNotifier {
     if (_disposed || _cancelling || req == null) return false;
     final paired = req.lanPeer != null;
     if (paired && !_sessionEstablished && !_recovery.active) return false;
-    final wait = _recovery.nextDelay(cooldownMs: cooldownMs, paired: paired);
+    final wait = _recovery.nextDelay(
+      cooldownMs: cooldownMs,
+      paired: paired,
+      canResume: !paired && !req.fileTransferOnly && _sessionEstablished && _hasReceivedFirstFrame
+          ? () => signaling.canRequestRelay
+          : null,
+    );
     if (wait == null) return false;
     final generation = _recovery.generation;
     if (_sessionHandle != null) {

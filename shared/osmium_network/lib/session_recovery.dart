@@ -12,6 +12,8 @@ class SessionRecovery {
   static const _offlineLimit = Duration(minutes: 15);
   final _time = Stopwatch()..start();
   final _online = Stopwatch();
+  final _offline = Stopwatch();
+  bool Function()? _canResume;
   final _random = Random();
   int _attempt = 0;
   int _lanFailures = 0;
@@ -31,13 +33,14 @@ class SessionRecovery {
   Completer<void>? _wake;
   bool relayPinned = false;
   bool get active => _attempt != 0;
+  bool get resumingStream => _canResume != null;
   bool get visible => _visible;
   int get generation => _generation;
   int get revision => _revision;
   int get elapsedSeconds => active ? (_time.elapsedMilliseconds - _since) ~/ 1000 : 0;
   bool get recentChange => _time.elapsedMilliseconds - _changedAt < 15000;
   bool get expired => active && (_online.elapsed >= _budget ||
-      _time.elapsedMilliseconds - _since >= _offlineLimit.inMilliseconds);
+      _time.elapsedMilliseconds - _since - _offline.elapsedMilliseconds >= _offlineLimit.inMilliseconds);
 
   void markInterrupted(Pointer<Void>? session, void Function() refresh) {
     if (session != null) LanNative.markInterrupted?.call(session);
@@ -171,6 +174,8 @@ class SessionRecovery {
     _lanFailures = 0;
     _cooldownUntil = 0;
     _online..stop()..reset();
+    _offline..stop()..reset();
+    _canResume = null;
   }
 
   void reset() {
@@ -186,9 +191,11 @@ class SessionRecovery {
     _clearBudget();
   }
 
-  Duration? nextDelay({int cooldownMs = 0, bool paired = false}) {
+  Duration? nextDelay({int cooldownMs = 0, bool paired = false, bool Function()? canResume}) {
     if (!paired && (expired || cooldownMs >= _budget.inMilliseconds)) return null;
     if (!active) _since = _time.elapsedMilliseconds;
+    // Keep the established session's gate across attempts that never reach a frame.
+    _canResume ??= canResume;
     _online.stop();
     final delay = switch (_attempt++) {
       0 => 450,
@@ -203,6 +210,8 @@ class SessionRecovery {
   Future<bool> wait(int generation, Duration delay, {required bool paired}) async {
     var wait = delay;
     while (_generation == generation && (paired || !expired)) {
+      // A local address alone doesn't mean the signaling service is reachable.
+      if (_canResume?.call() == false) _offline.start();
       final signal = _wake = Completer<void>();
       await Future.any([signal.future, Future<void>.delayed(wait)]);
       if (identical(_wake, signal)) _wake = null;
@@ -212,7 +221,8 @@ class SessionRecovery {
         wait = Duration(milliseconds: cooldown);
         continue;
       }
-      if (paired || _ready) {
+      if (paired || (_canResume?.call() ?? _ready)) {
+        _offline.stop();
         if (!paired) _online.start();
         return paired || !expired;
       }

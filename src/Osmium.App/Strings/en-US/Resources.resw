@@ -208,6 +208,7 @@
   <data name="Set_NativeOptionFmt" xml:space="preserve"><value>{0} - Native</value></data>
   <data name="Set_FpsFollowHost" xml:space="preserve"><value>Follow host refresh rate</value></data>
   <data name="Session_TitlePacketLossFmt" xml:space="preserve"><value>{0:F2}% loss</value></data>
+  <data name="Session_DismissNetworkWarning" xml:space="preserve"><value>Dismiss for this session</value></data>
   <data name="Session_WeakNetworkNotice" xml:space="preserve"><value>Poor network connection. Audio and video may stutter, and input may be delayed.</value></data>
   <data name="Session_BandwidthDropNotice" xml:space="preserve"><value>Frames dropped. Bandwidth may be limited.&#xA;Try lowering Video Bitrate in Control Center - Quality.</value></data>
   <data name="Session_AutomaticRelayFallback" xml:space="preserve"><value>Switch to relay during a session</value></data>
@@ -271,7 +272,7 @@
   <data name="Set_IPv6DirectDesc" xml:space="preserve"><value>Both devices must enable this for new connections to use IPv6. Direct connections use IPv4 by default. LAN connections always use IPv4.</value></data>
   <data name="Set_ConservativeNatPunch" xml:space="preserve"><value>Conservative NAT Punch</value></data>
   <data name="Set_ConservativeNatPunchDesc" xml:space="preserve"><value>Lower local P2P probe concurrency if your router drops packets or stalls</value></data>
-  <data name="Set_ConnWarn" xml:space="preserve"><value>Show Connection Warnings</value></data>
+  <data name="Set_ConnWarn" xml:space="preserve"><value>Hide network quality warnings</value></data>
   <data name="Set_ConfWarn" xml:space="preserve"><value>Show Configuration Warnings</value></data>
   <data name="Set_AudioChannels" xml:space="preserve"><value>Audio Channels</value></data>
   <data name="Set_AudioStereo" xml:space="preserve"><value>Stereo 2.0</value></data>

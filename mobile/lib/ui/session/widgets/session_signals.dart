@@ -119,8 +119,9 @@ class SessionSignals {
     if (!_statsEqual(osdStats.value, nextOsdStats)) {
       osdStats.value = nextOsdStats;
     }
-    if (phaseNow != SessionPhase.streaming) _weakNetworkDismissed = false;
-    weakNetwork.value = !_weakNetworkDismissed && _controller.weakNetwork;
+    weakNetwork.value = !_weakNetworkDismissed &&
+        _controller.settings.connectionWarnings &&
+        _controller.weakNetwork;
 
     final nextTransfer = _controller.lastTransferProgress;
     if (!_transferEqual(transfer.value, nextTransfer)) {

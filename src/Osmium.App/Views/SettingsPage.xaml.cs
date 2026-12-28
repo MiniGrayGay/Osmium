@@ -588,7 +588,7 @@ public sealed partial class SettingsPage : Page
         EnableYuv444Switch.IsOn = s.EnableYuv444;
         PerfOverlaySwitch.IsOn = s.ShowPerformanceOverlay;
         RefreshOsdPositionLock();
-        ConnWarningsSwitch.IsOn = s.ShowConnectionWarnings;
+        ConnWarningsSwitch.IsOn = !s.ShowConnectionWarnings;
         ConfWarningsSwitch.IsOn = s.ShowConfigurationWarnings;
 
         MuteHostSpeakersSwitch.IsOn = s.MuteHostSpeakers;

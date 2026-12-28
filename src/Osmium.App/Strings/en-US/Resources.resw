@@ -140,6 +140,8 @@
   <data name="Host_AllowPrivacyScreen" xml:space="preserve"><value>Allow Remote Privacy Screen</value></data>
   <data name="Host_PrivacyScreenExitHint" xml:space="preserve"><value>Press Ctrl+Alt+Shift+P on this PC to exit the privacy screen</value></data>
   <data name="Host_PrivacyWallpaper" xml:space="preserve"><value>Privacy Screen Wallpaper</value></data>
+  <data name="Host_PrivacyWallpaperHint" xml:space="preserve"><value>The host shows this image when you turn on the privacy screen in the remote session.</value></data>
+  <data name="ImagePicker_FileType" xml:space="preserve"><value>Image files</value></data>
   <data name="Host_PrivacyWallpaperChoose" xml:space="preserve"><value>Choose Image</value></data>
   <data name="Host_PrivacyWallpaperChange" xml:space="preserve"><value>Change Image</value></data>
   <data name="Host_PrivacyWallpaperReset" xml:space="preserve"><value>Reset to Black</value></data>

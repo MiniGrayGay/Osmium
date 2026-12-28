@@ -41,30 +41,28 @@ public sealed partial class SettingsPage : Page
         string? stagingPath = null;
         try
         {
-            var picker = new Microsoft.Windows.Storage.Pickers.FileOpenPicker(window.AppWindow.Id);
-            foreach (string ext in new[] { ".jpg", ".jpeg", ".png", ".bmp" }) picker.FileTypeFilter.Add(ext);
-            var picked = await picker.PickSingleFileAsync();
-            if (picked == null || App.Engine.Coordinator.IsHostSettingsLocked) return;
+            string? path = await ImageFilePicker.PickAsync(window, ImageFilePicker.Wallpaper);
+            if (path == null || !IsLoaded || App.Engine.Coordinator.IsHostSettingsLocked) return;
 
-            var jpeg = await WindowsWallpaperHelper.ReadPrivacyWallpaperAsync(picked.Path);
+            var jpeg = await Task.Run(() => WindowsWallpaperHelper.ReadPrivacyWallpaperAsync(path));
             if (jpeg == null) throw new InvalidDataException("Invalid privacy wallpaper image");
-            if (App.Engine.Coordinator.IsHostSettingsLocked) return;
+            if (!IsLoaded || App.Engine.Coordinator.IsHostSettingsLocked) return;
 
             string name = WindowsWallpaperHelper.PrivacyWallpaperFileName;
             string target = Path.Combine(settings.DataDirectory, name);
             stagingPath = Path.Combine(settings.DataDirectory, $"{Guid.NewGuid():N}.tmp");
             await File.WriteAllBytesAsync(stagingPath, jpeg);
-            if (App.Engine.Coordinator.IsHostSettingsLocked) return;
+            if (!IsLoaded || App.Engine.Coordinator.IsHostSettingsLocked) return;
             File.Move(stagingPath, target, overwrite: true);
             stagingPath = null;
-            ServiceAutoStartHelper.SyncProfileFileToService(target, name);
             settings.Settings.HostUsePrivacyWallpaper = true;
             settings.SaveSettings();
+            await Task.Run(() => ServiceAutoStartHelper.SyncProfileFileToService(target, name));
         }
         catch (Exception ex)
         {
             App.Engine.Logging.Warn($"Could not set privacy screen wallpaper: {ex.Message}");
-            if (XamlRoot != null)
+            if (IsLoaded && XamlRoot != null)
             {
                 var dialog = new ContentDialog
                 {
@@ -94,7 +92,7 @@ public sealed partial class SettingsPage : Page
             }
 
             _selectingPrivacyWallpaper = false;
-            RefreshPrivacyWallpaperButtons();
+            if (IsLoaded) RefreshPrivacyWallpaperButtons();
         }
     }
 

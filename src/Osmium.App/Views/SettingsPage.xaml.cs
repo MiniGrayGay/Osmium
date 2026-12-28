@@ -755,6 +755,7 @@ public sealed partial class SettingsPage : Page
         RowHostAllowPrivacyScreen.Title = LocalizationService.GetString("Host_AllowPrivacyScreen");
         RowHostAllowPrivacyScreen.Description = LocalizationService.GetString("Host_PrivacyScreenExitHint");
         RowHostPrivacyWallpaper.Title = LocalizationService.GetString("Host_PrivacyWallpaper");
+        RowHostPrivacyWallpaper.Description = LocalizationService.GetString("Host_PrivacyWallpaperHint");
         HostResetPrivacyWallpaperBtn.Content = LocalizationService.GetString("Host_PrivacyWallpaperReset");
         RefreshPrivacyWallpaperButtons();
         RowHostSystemService.Title = LocalizationService.GetString("Host_RowSystemService");

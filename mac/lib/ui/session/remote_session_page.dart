@@ -73,7 +73,6 @@ class NetworkQualityWarning extends StatelessWidget {
     return Center(
       child: Stack(
         children: [
-          // Only the button consumes pointer events over the remote desktop.
           const Positioned.fill(
             child: IgnorePointer(
               child: DecoratedBox(

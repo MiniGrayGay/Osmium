@@ -785,10 +785,10 @@ class AppearanceSettingsPage extends ConsumerWidget {
                           ),
                           const MobileDivider(),
                           _SwitchRow(
-                            title: context.l10n.hideNetworkWarnings,
-                            value: !s.connectionWarnings,
-                            onChanged: (hide) =>
-                                update(s.copyWith(connectionWarnings: !hide)),
+                            title: context.l10n.showNetworkQualityWarnings,
+                            value: s.connectionWarnings,
+                            onChanged: (value) =>
+                                update(s.copyWith(connectionWarnings: value)),
                           ),
                           const MobileDivider(),
                           MobileOptionTile<AppLanguage>(

@@ -3804,7 +3804,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dismissForSession => '本次不再提示';
 
   @override
-  String get hideNetworkQualityWarnings => '不提示网络连接质量';
+  String get showNetworkQualityWarnings => '显示网络质量警告';
 
   @override
   String get weakNetworkNotice => '网络不稳定，画面和操作可能延迟';

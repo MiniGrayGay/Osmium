@@ -4089,7 +4089,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dismissForSession => 'Dismiss for this session';
 
   @override
-  String get hideNetworkQualityWarnings => 'Hide network quality warnings';
+  String get showNetworkQualityWarnings => 'Show network quality warnings';
 
   @override
   String get weakNetworkNotice =>

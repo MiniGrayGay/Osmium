@@ -2356,16 +2356,8 @@ abstract class AppLocalizations {
   /// **'Waiting for the paired device to return to the local network…'**
   String get waitForPairedLan;
 
-  /// No description provided for @hideNetworkWarnings.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide network quality warnings'**
-  String get hideNetworkWarnings;
+  String get showNetworkQualityWarnings;
 
-  /// No description provided for @dismissNetworkWarning.
-  ///
-  /// In en, this message translates to:
-  /// **'Dismiss for this session'**
   String get dismissNetworkWarning;
 
   /// No description provided for @weakNetworkNotice.

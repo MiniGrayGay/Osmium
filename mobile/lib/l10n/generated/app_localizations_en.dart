@@ -1408,7 +1408,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Waiting for the paired device to return to the local network…';
 
   @override
-  String get hideNetworkWarnings => 'Hide network quality warnings';
+  String get showNetworkQualityWarnings => 'Show network quality warnings';
 
   @override
   String get dismissNetworkWarning => 'Dismiss for this session';

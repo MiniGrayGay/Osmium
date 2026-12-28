@@ -444,7 +444,7 @@
   "resumeInterruptedSession": "Resume interrupted connection",
   "reconnectingNetwork": "Connection lost. Reconnecting…",
   "waitForPairedLan": "Waiting for the paired device to return to the local network…",
-  "hideNetworkWarnings": "Hide network quality warnings",
+  "showNetworkQualityWarnings": "Show network quality warnings",
   "dismissNetworkWarning": "Dismiss for this session",
   "weakNetworkNotice": "Unstable network. Video and input may be delayed.",
   "failureTitle": "{title} failed",

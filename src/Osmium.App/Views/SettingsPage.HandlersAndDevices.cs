@@ -527,7 +527,7 @@ public sealed partial class SettingsPage : Page
         s.EnableHdr = EnableHdrSwitch.IsOn;
         s.EnableYuv444 = EnableYuv444Switch.IsOn;
         s.ShowPerformanceOverlay = PerfOverlaySwitch.IsOn;
-        s.ShowConnectionWarnings = !ConnWarningsSwitch.IsOn;
+        s.ShowConnectionWarnings = ConnWarningsSwitch.IsOn;
         s.ShowConfigurationWarnings = ConfWarningsSwitch.IsOn;
 
         s.MuteHostSpeakers = MuteHostSpeakersSwitch.IsOn;

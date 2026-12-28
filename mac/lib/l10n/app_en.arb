@@ -1924,7 +1924,7 @@
   },
   "waylandPortalHint": "Check the Wayland remote desktop portal and try again.",
   "dismissForSession": "Dismiss for this session",
-  "hideNetworkQualityWarnings": "Hide network quality warnings",
+  "showNetworkQualityWarnings": "Show network quality warnings",
   "weakNetworkNotice": "Unstable network. Video and input may be delayed.",
   "wechat": "WeChat",
   "wechatLabel": "WeChat",

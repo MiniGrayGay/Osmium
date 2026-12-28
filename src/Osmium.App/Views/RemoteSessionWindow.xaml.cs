@@ -334,7 +334,9 @@ public sealed partial class RemoteSessionWindow : Window
         ClearConnectionProgress();
         InitializeNetworkOsd();
         WeakNetworkText.Text = LocalizationService.GetString("Session_WeakNetworkNotice");
-        DismissWeakNetworkButton.Content = LocalizationService.GetString("Session_DismissNetworkWarning");
+        string dismissLabel = LocalizationService.GetString("Session_DismissNetworkWarning");
+        DismissWeakNetworkButton.Content = dismissLabel;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(DismissWeakNetworkButton, dismissLabel);
 
         var s = App.Engine.SettingsService.Settings;
         _displayMode = InitialDisplayMode();

@@ -1366,7 +1366,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get waitForPairedLan => '正在等待已配对设备回到局域网…';
 
   @override
-  String get hideNetworkWarnings => '不提示网络连接质量';
+  String get showNetworkQualityWarnings => '显示网络质量警告';
 
   @override
   String get dismissNetworkWarning => '本次不再提示';

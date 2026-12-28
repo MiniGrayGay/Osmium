@@ -272,7 +272,7 @@
   <data name="Set_IPv6DirectDesc" xml:space="preserve"><value>双方都开启后，新连接才可使用IPv6直连。默认使用IPv4 P2P，局域网始终使用IPv4。</value></data>
   <data name="Set_ConservativeNatPunch" xml:space="preserve"><value>保守打洞模式</value></data>
   <data name="Set_ConservativeNatPunchDesc" xml:space="preserve"><value>路由器易断流或卡顿时开启，降低本端P2P探测并发</value></data>
-  <data name="Set_ConnWarn" xml:space="preserve"><value>不提示网络连接质量</value></data>
+  <data name="Set_ConnWarn" xml:space="preserve"><value>显示网络质量警告</value></data>
   <data name="Set_ConfWarn" xml:space="preserve"><value>显示解码与配置警告</value></data>
   <data name="Set_AudioChannels" xml:space="preserve"><value>声道配置</value></data>
   <data name="Set_AudioStereo" xml:space="preserve"><value>立体声2.0</value></data>

@@ -6893,17 +6893,9 @@ abstract class AppLocalizations {
   /// **'Check the Wayland remote desktop portal and try again.'**
   String get waylandPortalHint;
 
-  /// No description provided for @dismissForSession.
-  ///
-  /// In en, this message translates to:
-  /// **'Dismiss for this session'**
   String get dismissForSession;
 
-  /// No description provided for @hideNetworkQualityWarnings.
-  ///
-  /// In en, this message translates to:
-  /// **'Hide network quality warnings'**
-  String get hideNetworkQualityWarnings;
+  String get showNetworkQualityWarnings;
 
   /// No description provided for @weakNetworkNotice.
   ///

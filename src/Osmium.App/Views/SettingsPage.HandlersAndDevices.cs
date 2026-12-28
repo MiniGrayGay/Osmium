@@ -513,6 +513,33 @@ public sealed partial class SettingsPage : Page
         if (!_loading) App.Engine.SettingsService.SetOsdPositionLocked(OsdPositionLockSwitch.IsOn);
     }
 
+    private void RefreshSessionClipboardControls(bool locked)
+    {
+        var service = App.Engine.SettingsService;
+        bool allowed = service.SessionClipboardAllowed;
+        RowSessionClipboard.Description = LocalizationService.GetString(
+            locked ? "Set_SessionClipboardLocked" : "Set_SessionClipboardDesc");
+        SessionClipboardSwitch.IsEnabled = !service.IsServiceHostMode && (!locked || allowed);
+        SharedClipboardDefaultSwitch.IsEnabled = allowed;
+        SharedClipboardImagesSwitch.IsEnabled = allowed && !locked;
+        SharedClipboardMaxSizeBox.IsEnabled = allowed && !locked;
+        FileTransferDefaultSwitch.IsEnabled = allowed;
+        FileTransferDirectionCombo.IsEnabled = allowed;
+        HostAllowFileTransferSwitch.IsEnabled = allowed && !locked;
+    }
+
+    private void SessionClipboardSwitch_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var service = App.Engine.SettingsService;
+        bool locked = App.Engine.Coordinator.IsHostSettingsLocked;
+        if (!SessionClipboardSwitch.IsOn || !locked)
+            service.SetSessionClipboardAllowed(SessionClipboardSwitch.IsOn);
+        if (SessionClipboardSwitch.IsOn != service.SessionClipboardAllowed)
+            SessionClipboardSwitch.IsOn = service.SessionClipboardAllowed;
+        RefreshSessionClipboardControls(locked);
+    }
+
     private void SettingSwitch_Toggled(object sender, RoutedEventArgs e)
     {
         if (_loading) return;

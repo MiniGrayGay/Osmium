@@ -328,6 +328,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final s = app.settings;
     final save = app.updateSettings;
     final roots = app.accessibleStandaloneFileRoots;
+    final clipboardLocked = app.host.controllerRequest != null;
+    final canToggleClipboard = !clipboardLocked || s.allowSessionClipboard;
     return [
       _Group(
         children: [
@@ -538,11 +540,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         children: [
           _Row(
             icon: CupertinoIcons.doc_on_clipboard,
+            title: context.l10n.allowSessionClipboard,
+            caption: clipboardLocked ? context.l10n.sessionClipboardLocked : context.l10n.sessionClipboardScope,
+            captionMaxLines: 5,
+            enabled: canToggleClipboard,
+            trailing: _Switch(
+              label: context.l10n.allowSessionClipboard,
+              value: s.allowSessionClipboard,
+              onChanged: canToggleClipboard ? app.setSessionClipboardAllowed : null,
+            ),
+          ),
+          _Row(
             title: context.l10n.enableSharedClipboardByDefault,
+            enabled: s.allowSessionClipboard,
             trailing: _Switch(
               label: context.l10n.enableSharedClipboardByDefault,
               value: s.sharedClipboardEnabled,
-              onChanged: (v) => save(s.copyWith(sharedClipboardEnabled: v)),
+              onChanged: s.allowSessionClipboard
+                  ? (v) => save(s.copyWith(sharedClipboardEnabled: v))
+                  : null,
             ),
           ),
           if (Platform.isMacOS)
@@ -592,15 +608,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           _Row(
             icon: CupertinoIcons.doc_on_doc,
             title: context.l10n.enableClipboardFilePastingByDefault,
+            enabled: s.allowSessionClipboard,
             trailing: _Switch(
               label: context.l10n.enableClipboardFilePastingByDefault,
               value: s.fileTransferEnabled,
-              onChanged: (v) => save(s.copyWith(fileTransferEnabled: v)),
+              onChanged: s.allowSessionClipboard
+                  ? (v) => save(s.copyWith(fileTransferEnabled: v))
+                  : null,
             ),
           ),
           _Row(
             title: context.l10n.clipboardFileDirection,
-            enabled: s.fileTransferEnabled,
+            enabled: s.shareClipboardFiles,
             trailing: _Popup<FileTransferDirection>(
               value: s.fileTransferDirection,
               options: {
@@ -608,7 +627,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 FileTransferDirection.controllerToHost: context.l10n.controllerHostOnly,
                 FileTransferDirection.hostToController: context.l10n.hostControllerOnly,
               },
-              onChanged: s.fileTransferEnabled
+              onChanged: s.shareClipboardFiles
                   ? (v) => save(s.copyWith(fileTransferDirection: v))
                   : null,
             ),
@@ -733,6 +752,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     }
 
     final privacyLocked = app.host.controllerName != null;
+    final clipboardEditable = s.allowSessionClipboard && app.host.controllerRequest == null;
     final hasFixed = app.fixedAccessCode.isNotEmpty;
     return [
       _Header(context.l10n.captureEncoding, first: true),
@@ -1282,19 +1302,25 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           _Row(
             icon: CupertinoIcons.doc_on_clipboard,
             title: context.l10n.syncThisClipboard,
+            enabled: clipboardEditable,
             trailing: _Switch(
               label: context.l10n.syncThisClipboard,
               value: s.hostAllowClipboard,
-              onChanged: (v) => save(s.copyWith(hostAllowClipboard: v)),
+              onChanged: clipboardEditable
+                  ? (v) => save(s.copyWith(hostAllowClipboard: v))
+                  : null,
             ),
           ),
           _Row(
             icon: CupertinoIcons.doc_on_doc,
             title: context.l10n.allowControllerFileTransfers,
+            enabled: clipboardEditable,
             trailing: _Switch(
               label: context.l10n.allowControllerFileTransfers,
               value: s.hostAllowFileTransfer,
-              onChanged: (v) => save(s.copyWith(hostAllowFileTransfer: v)),
+              onChanged: clipboardEditable
+                  ? (v) => save(s.copyWith(hostAllowFileTransfer: v))
+                  : null,
             ),
           ),
           _Row(

@@ -214,7 +214,7 @@ public sealed partial class SettingsPage : Page
         HostAllowVirtualKeyboardSwitch.IsEnabled = !locked && HostAllowInputSwitch.IsOn;
         RefreshHidMaestroSetting();
         HostRequireDriverConfirmSwitch.IsEnabled = !locked && HostAllowDriverMgmtSwitch.IsOn;
-        HostAllowFileTransferSwitch.IsEnabled = !locked;
+        RefreshSessionClipboardControls(locked);
         HostAllowQuickLaunchSwitch.IsEnabled = !locked;
         bool powerProfileBlocked = App.Engine.AccountService.IsLoggedIn && !App.Engine.AccountService.IsProfileComplete;
         HostAllowRemotePowerSwitch.IsEnabled = !locked && !powerProfileBlocked;
@@ -607,6 +607,8 @@ public sealed partial class SettingsPage : Page
         ConfirmRemoteWindowCloseSwitch.IsOn = s.ConfirmRemoteWindowClose;
         HideToTrayOnMinimizeSwitch.IsOn = s.HideToTrayOnMinimize;
         ShowLaunchAnimationSwitch.IsOn = s.ShowLaunchAnimation;
+        SessionClipboardSwitch.IsOn = s.AllowSessionClipboard;
+        RefreshSessionClipboardControls(locked);
         SharedClipboardDefaultSwitch.IsOn = s.EnableSharedClipboard;
         SharedClipboardImagesSwitch.IsOn = s.SharedClipboardSyncImages;
         SharedClipboardMaxSizeBox.Value = Math.Clamp(s.SharedClipboardMaxSizeMb, 1, 64);
@@ -662,6 +664,9 @@ public sealed partial class SettingsPage : Page
         RowServiceAutoStart.Description = LocalizationService.GetString("Set_ServiceAutoStartDesc");
 
         SecClipboardTransferTitle.Text = LocalizationService.GetString("Set_SecClipboardTransfer");
+        RowSessionClipboard.Title = LocalizationService.GetString("Set_SessionClipboard");
+        RefreshSessionClipboardControls(App.Engine.Coordinator.IsHostSettingsLocked);
+        AutomationProperties.SetName(SessionClipboardSwitch, RowSessionClipboard.Title);
         RowSharedClipboardDefault.Title = LocalizationService.GetString("Set_SharedClipboardDefault");
         RowSharedClipboardDefault.Description = LocalizationService.GetString("Set_SharedClipboardDefaultDesc");
         RowSharedClipboardImages.Title = LocalizationService.GetString("Set_SharedClipboardImages");

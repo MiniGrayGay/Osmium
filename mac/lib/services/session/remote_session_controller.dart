@@ -601,12 +601,12 @@ class RemoteSessionController extends ChangeNotifier {
   SessionClipboard? _clipboard;
   SessionClipboard? get clipboard =>
       _hasReceivedFirstFrame && !_viewOnly && !_cancelling ? _clipboard : null;
-  bool get clipboardSharingPaused => !_settings.sharedClipboardEnabled;
+  bool get clipboardSharingPaused => !_settings.shareClipboard;
   // Focus only decides whether the local host should pause its own watcher.
   // Every enabled controller session can sync locally originated copies.
   bool get watchesLocalClipboard => canPushClipboard && isSessionFocused?.call() == true;
   bool get _canShareClipboard =>
-      _hasReceivedFirstFrame && !_viewOnly && !_cancelling &&
+      _hasReceivedFirstFrame && !_viewOnly && !_cancelling && _settings.shareClipboard &&
       (_lanChannel == null || _sessionEstablished) &&
       _host?.windowLocked != true && isClipboardLocked?.call() != true;
   bool get canPushClipboard => _canShareClipboard && _auxChannel?.canSendClipboard == true;
@@ -2127,8 +2127,8 @@ class RemoteSessionController extends ChangeNotifier {
   void _publishAuxSettings() {
     if (_lanChannel != null && !_sessionEstablished) return;
     _auxChannel?.sendFeatureConfig(
-      sharedClipboard: !_viewOnly && _settings.sharedClipboardEnabled,
-      fileTransfer: !_viewOnly && _settings.fileTransferEnabled,
+      sharedClipboard: !_viewOnly && _settings.shareClipboard,
+      fileTransfer: !_viewOnly && _settings.shareClipboardFiles,
       direction: _settings.fileTransferDirection,
       clipboardInlineLimitBytes: _settings.clipboardInlineLimitBytes,
     );
@@ -2158,7 +2158,7 @@ class RemoteSessionController extends ChangeNotifier {
     _auxFilesSub = aux.filesReceivedStream.listen((paths) {
       if (_viewOnly ||
           _cancelling ||
-          !_settings.fileTransferEnabled ||
+          !_settings.shareClipboardFiles ||
           _settings.fileTransferDirection ==
               FileTransferDirection.controllerToHost) {
         return;
@@ -2977,9 +2977,9 @@ class RemoteSessionController extends ChangeNotifier {
       );
     }
     final auxChanged =
-        _settings.sharedClipboardEnabled != next.sharedClipboardEnabled ||
+        _settings.shareClipboard != next.shareClipboard ||
         _settings.clipboardInlineLimitBytes != next.clipboardInlineLimitBytes ||
-        _settings.fileTransferEnabled != next.fileTransferEnabled ||
+        _settings.shareClipboardFiles != next.shareClipboardFiles ||
         _settings.fileTransferDirection != next.fileTransferDirection;
     final multiControllerChanged =
         _settings.multiController != next.multiController;

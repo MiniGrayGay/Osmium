@@ -101,6 +101,7 @@ class SessionWindows {
     'hostLocked': _app.host.windowLocked,
     'confirmClose': _app.settings.confirmCloseSessionWindow,
     'connectionWarnings': _app.settings.connectionWarnings,
+    'allowSessionClipboard': _app.settings.allowSessionClipboard,
     'clipboardLimitMiB': _app.settings.clipboardInlineLimitMiB,
     'bossKeyModifiers': _app.settings.bossKey.modifiers,
     'bossKeyKeyCode': _app.settings.bossKey.keyCode,
@@ -384,6 +385,7 @@ class SessionWindowClient extends ChangeNotifier {
   bool hostLocked = false;
   bool confirmClose = true;
   bool connectionWarnings = true;
+  bool allowSessionClipboard = false;
   int clipboardLimitMiB = OsmiumSettings.defaultClipboardInlineLimitMiB;
   BossKeyShortcut bossKey = BossKeyShortcut.defaultShortcut;
   final bossKeyHiddenChanges = StreamController<bool>.broadcast();
@@ -460,6 +462,7 @@ class SessionWindowClient extends ChangeNotifier {
     hostLocked = state['hostLocked'] == true;
     confirmClose = state['confirmClose'] != false;
     connectionWarnings = state['connectionWarnings'] != false;
+    allowSessionClipboard = state['allowSessionClipboard'] == true;
     clipboardLimitMiB = state['clipboardLimitMiB'] as int;
     bossKey = BossKeyShortcut.sanitized(
       (state['bossKeyModifiers'] as num?)?.toInt(),

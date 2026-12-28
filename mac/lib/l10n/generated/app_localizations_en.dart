@@ -10,6 +10,15 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get allowSessionClipboard => 'Allow clipboard sharing in remote sessions';
+
+  @override
+  String get sessionClipboardScope => 'Shares text, images and files through the clipboard in either role. Turning this off preserves device preferences and does not affect standalone file transfer.';
+
+  @override
+  String get sessionClipboardLocked => 'While this device is being controlled, sharing can only be turned off. You can turn it back on after the session.';
+
+  @override
   String get factorPhoneSetupOnMobile => 'Pair a phone in Account and security in the mobile app.';
 
   @override

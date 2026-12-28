@@ -1,5 +1,8 @@
 {
   "@@locale": "en",
+  "allowSessionClipboard": "Allow clipboard sharing in remote sessions",
+  "sessionClipboardScope": "Shares text, images and files through the clipboard in either role. Turning this off preserves device preferences and does not affect standalone file transfer.",
+  "sessionClipboardLocked": "While this device is being controlled, sharing can only be turned off. You can turn it back on after the session.",
   "cloudProviderLabel": "Cloud services by",
   "cloudProviderLambda": "Λ Lambda",
   "cloudProviderAnd": "and",

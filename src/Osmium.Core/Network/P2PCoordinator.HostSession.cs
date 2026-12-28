@@ -1171,7 +1171,8 @@ public sealed partial class P2PCoordinator : IDisposable
                 }
 
                 auxChannel.GetHostAllowsFileTransfer = () =>
-                    !viewOnly && EffectiveAllowInputControl && _settings.Settings.HostAllowFileTransfer;
+                    !viewOnly && EffectiveAllowInputControl && _settings.SessionClipboardAllowed &&
+                    _settings.Settings.HostAllowFileTransfer;
 
                 auxChannel.ValidateIncomingTransfer = (type, totalBytes) =>
                 {
@@ -1179,7 +1180,8 @@ public sealed partial class P2PCoordinator : IDisposable
 
                     if (type == AuxTransferType.FileBatch)
                     {
-                        if (!_settings.Settings.HostAllowFileTransfer || !_hostRemoteFileTransferEnabled)
+                        if (!_settings.SessionClipboardAllowed || !_settings.Settings.HostAllowFileTransfer ||
+                            !_hostRemoteFileTransferEnabled)
                             return AuxTransferRejectReason.Disabled;
 
                         var dir = (FileTransferDirection)_hostRemoteFileTransferDirection;
@@ -1832,8 +1834,15 @@ public sealed partial class P2PCoordinator : IDisposable
         });
     }
 
+    private void RefreshHostClipboardPolicy()
+    {
+        var channel = Volatile.Read(ref _hostAuxChannel);
+        channel?.RefreshClipboardPolicy(_settings.SessionClipboardAllowed);
+    }
+
     private void BindHostClipboard(AuxTransferChannel channel, bool lan)
     {
+        channel.GetHostAllowsClipboard = () => _settings.SessionClipboardAllowed && EffectiveAllowInputControl;
         _hostRemoteSharedClipboardEnabled = false;
         _hostRemoteFileTransferEnabled = false;
         _hostRemoteFileTransferDirection = (int)FileTransferDirection.Bidirectional;
@@ -1842,7 +1851,7 @@ public sealed partial class P2PCoordinator : IDisposable
         var clipboard = new WindowsClipboardSync(channel,
             isActive: () => EffectiveAllowInputControl && ReferenceEquals(Volatile.Read(ref _hostAuxChannel), channel) &&
                             (!lan || (_hostSessionEstablished && !_hostViewOnlySession)),
-            canShare: () => _hostRemoteSharedClipboardEnabled,
+            canShare: () => _settings.SessionClipboardAllowed && _hostRemoteSharedClipboardEnabled,
             imagesEnabled: () => _settings.Settings.SharedClipboardSyncImages,
             maxBytes: () => (long)Math.Clamp(_settings.Settings.SharedClipboardMaxSizeMb, 1, 64) * 1024 * 1024,
             canWatch: () => IsRemoteClipboardWindow?.Invoke((IntPtr)PInvoke.GetForegroundWindow()) != true);
@@ -2082,6 +2091,7 @@ public sealed partial class P2PCoordinator : IDisposable
 
     public void Dispose()
     {
+        _settings.SessionClipboardPolicyChanged -= RefreshHostClipboardPolicy;
         _account.SessionChanged -= RevokeSessionVirtualDisplayOnAccountChange;
         _signaling.IncomingConnect -= OnIncomingConnect;
         _signaling.SessionEnded -= OnSignalingSessionEnded;

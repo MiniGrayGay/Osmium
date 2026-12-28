@@ -836,6 +836,7 @@ public sealed partial class P2PCoordinator : IDisposable
         _account = account;
         _log = log;
 
+        _settings.SessionClipboardPolicyChanged += RefreshHostClipboardPolicy;
         _signaling.CanHostInput = () => EffectiveAllowInputControl;
         _signaling.IncomingConnect += OnIncomingConnect;
         _signaling.SessionEnded += OnSignalingSessionEnded;

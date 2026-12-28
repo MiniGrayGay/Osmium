@@ -1823,4 +1823,8 @@
   <data name="Acc_FactorEmailResend" xml:space="preserve"><value>重新发送邮箱验证码</value></data>
   <data name="Acc_FactorEmailExisting" xml:space="preserve"><value>使用已收到的邮箱验证码</value></data>
   <data name="Acc_FactorEmailSent" xml:space="preserve"><value>请输入发送至{0}的6位验证码。</value></data>
+  <data name="Set_SessionClipboard" xml:space="preserve"><value>允许远控共享剪贴板</value></data>
+  <data name="Set_SessionClipboardDesc" xml:space="preserve"><value>控制本机作为主控端和被控端时的剪贴板共享。关闭后停止同步文字、图片和文件粘贴，保留各设备偏好。独立文件传输不受影响。</value></data>
+  <data name="Session_ClipboardDisabledBySettings" xml:space="preserve"><value>剪贴板共享已在全局设置中关闭</value></data>
+  <data name="Set_SessionClipboardLocked" xml:space="preserve"><value>被控期间只能关闭共享。结束远控后可以重新开启。</value></data>
 </root>

@@ -66,6 +66,9 @@ abstract class AppLocalizations {
   String get cloudProviderLambda;
   String get cloudProviderAnd;
   String get cloudProviderAliyun;
+  String get allowSessionClipboard;
+  String get sessionClipboardScope;
+  String get sessionClipboardLocked;
   String get hardwareKeyTitle;
   String get hardwareKeyCreate;
   String get hardwareKeySignIn;

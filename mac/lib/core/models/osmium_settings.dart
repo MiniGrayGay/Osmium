@@ -112,6 +112,7 @@ class OsmiumSettings {
     this.themePreference = ThemePreference.system,
     this.useBackgroundAccent = false,
     this.themeAccentArgb,
+    this.allowSessionClipboard = true,
     this.sharedClipboardEnabled = true,
     this.clipboardInlineLimitMiB = defaultClipboardInlineLimitMiB,
     this.fileTransferEnabled = true,
@@ -283,7 +284,12 @@ class OsmiumSettings {
   final ThemePreference themePreference;
   final bool useBackgroundAccent;
   final int? themeAccentArgb;
+  final bool allowSessionClipboard;
   final bool sharedClipboardEnabled;
+  bool get shareClipboard => allowSessionClipboard && sharedClipboardEnabled;
+  bool get shareClipboardFiles => allowSessionClipboard && fileTransferEnabled;
+  bool get allowHostClipboard => allowSessionClipboard && hostAllowClipboard;
+  bool get allowHostClipboardFiles => allowSessionClipboard && hostAllowFileTransfer;
   final int clipboardInlineLimitMiB;
   int get clipboardInlineLimitBytes => clipboardInlineLimitMiB * 1024 * 1024;
   final bool fileTransferEnabled;
@@ -406,6 +412,7 @@ class OsmiumSettings {
     bool? useBackgroundAccent,
     int? themeAccentArgb,
     bool clearThemeAccent = false,
+    bool? allowSessionClipboard,
     bool? sharedClipboardEnabled,
     int? clipboardInlineLimitMiB,
     bool? fileTransferEnabled,
@@ -513,6 +520,7 @@ class OsmiumSettings {
       themeAccentArgb: clearThemeAccent
           ? null
           : (themeAccentArgb ?? this.themeAccentArgb),
+      allowSessionClipboard: allowSessionClipboard ?? this.allowSessionClipboard,
       sharedClipboardEnabled:
           sharedClipboardEnabled ?? this.sharedClipboardEnabled,
       clipboardInlineLimitMiB:
@@ -620,6 +628,7 @@ class OsmiumSettings {
     'themePreference': themePreference.index,
     'useBackgroundAccent': useBackgroundAccent,
     if (themeAccentArgb != null) 'themeAccentArgb': themeAccentArgb,
+    'allowSessionClipboard': allowSessionClipboard,
     'sharedClipboardEnabled': sharedClipboardEnabled,
     'clipboardInlineLimitMiB': clipboardInlineLimitMiB,
     'fileTransferEnabled': fileTransferEnabled,
@@ -736,7 +745,7 @@ class OsmiumSettings {
               )
               .toSet()
               .toList(growable: false),
-      hostAllowClipboard: json['hostAllowClipboard'] != false,
+      hostAllowClipboard: json.isEmpty || json['hostAllowClipboard'] == true,
       hostAllowQuickLaunch: json['hostAllowQuickLaunch'] == true,
       hostRememberAuthorization: json['hostRememberAuthorization'] == true,
       hostAllowRemotePower: json['hostAllowRemotePower'] == true,
@@ -756,6 +765,8 @@ class OsmiumSettings {
       ),
       useBackgroundAccent: json['useBackgroundAccent'] == true,
       themeAccentArgb: (json['themeAccentArgb'] as num?)?.toInt(),
+      allowSessionClipboard: !json.containsKey('allowSessionClipboard') ||
+          json['allowSessionClipboard'] == true,
       sharedClipboardEnabled: json['sharedClipboardEnabled'] != false,
       clipboardInlineLimitMiB:
           (json['clipboardInlineLimitMiB'] is int

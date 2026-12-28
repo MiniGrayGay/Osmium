@@ -58,6 +58,7 @@ class SessionConnectRequest {
     this.accessCode = '',
     this.sameAccount = false,
     this.viewOnly = false,
+    this.openTerminal = false,
     this.extendedDisplay = false,
     this.fileTransferOnly = false,
     this.targetOsVersion = '',
@@ -74,6 +75,7 @@ class SessionConnectRequest {
   final String accessCode;
   final bool sameAccount;
   final bool viewOnly;
+  final bool openTerminal;
   final bool extendedDisplay;
   final bool fileTransferOnly;
   final String targetOsVersion;

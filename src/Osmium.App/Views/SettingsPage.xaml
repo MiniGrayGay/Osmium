@@ -492,6 +492,15 @@
 
                                     <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
 
+                                    <controls:SettingsRowCard x:Name="RowTermTimeout" IsGrouped="True" ShowIcon="False">
+                                        <NumberBox x:Name="TermMinutes" Width="110" Minimum="1" Maximum="10080"
+                                                   SpinButtonPlacementMode="Compact" ValueChanged="TermMinutes_Changed"/>
+                                    </controls:SettingsRowCard>
+                                    <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                                    <controls:SettingsRowCard x:Name="RowLocalTerm" IsGrouped="True" ShowIcon="False">
+                                        <Button x:Name="OpenLocalTerm" CornerRadius="8" Click="OpenLocalTerm_Click"/>
+                                    </controls:SettingsRowCard>
+                                    <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                     <controls:SettingsRowCard x:Name="RowHostCursor" IsGrouped="True" ShowIcon="False">
                                         <ToggleSwitch x:Name="HostCaptureCursorSwitch"
                                                       Style="{StaticResource OsmiumCompactToggleStyle}"

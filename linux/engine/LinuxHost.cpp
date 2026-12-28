@@ -4,6 +4,7 @@
 #include "PulseStream.h"
 #include "LinuxDesktop.h"
 #include "LinuxInk.h"
+#include "LocalConsent.h"
 #include "VideoControlOrder.h"
 #include "VideoStreamLimits.h"
 #include "VideoStage.h"
@@ -1057,6 +1058,11 @@ const T* Packet(const std::vector<uint8_t>& packet) {
 void Host::Process(const std::vector<uint8_t>& packet, uint64_t wireSequence) {
     if (packet.size() < sizeof(proto::AppPacketHeader)) return;
     const auto type = static_cast<Type>(packet[0]);
+    if (osmium::LocalConsent::Blocks(packet[0])) {
+        pendingMouseMove_.reset();
+        desktop_->ReleaseInput();
+        return;
+    }
     const auto position = videoControls_.Observe(*reinterpret_cast<const proto::AppPacketHeader*>(packet.data()));
     switch (type) {
     case Type::AuthRequest:

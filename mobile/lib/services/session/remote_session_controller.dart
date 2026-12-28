@@ -1,6 +1,7 @@
 
 import 'dart:async';
 import 'package:osmium_network/remote_ink.dart';
+import 'package:osmium_network/terminal_wire.dart';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -90,6 +91,7 @@ class SessionConnectRequest {
     this.accessCode = '',
     this.sameAccount = false,
     this.viewOnly = false,
+    this.openTerminal = false,
     this.extendedDisplay = false,
     this.extendedDisplayWidth = 0,
     this.extendedDisplayHeight = 0,
@@ -118,6 +120,7 @@ class SessionConnectRequest {
   final String accessCode;
   final bool sameAccount;
   final bool viewOnly;
+  final bool openTerminal;
   final bool extendedDisplay;
   final int extendedDisplayWidth;
   final int extendedDisplayHeight;
@@ -745,6 +748,10 @@ class RemoteSessionController extends ChangeNotifier {
 
   AuxTransferChannel? _auxChannel;
   PortMappingClient? _portMapping;
+  bool _terminalEncryption = false;
+  TerminalLink? get terminalLink => _phase == SessionPhase.streaming && _hasReceivedFirstFrame &&
+      !_viewOnly && !_viewOnlyLocked && !_disposed && !_cancelling && !isExtendedDisplay &&
+      (_terminalEncryption || _request?.lanPeer != null) ? _portMapping?.terminals : null;
   StreamSubscription<NativeInputEvent>? _nativeInputSub;
   final Map<Object, WinKeySpec> _pressedPhysicalKeys = {};
   final Map<WinKeySpec, Timer> _tapKeyReleases = {};
@@ -1380,6 +1387,7 @@ class RemoteSessionController extends ChangeNotifier {
       if (!req.extendedDisplay && window.remainingMs > 0 && !await waitForRequestWindow()) return;
       if (aborted()) return;
       final encrypted = signaling.encryptionRequired || _settings.enableEncryption;
+      _terminalEncryption = encrypted;
       requestAt = clock?.elapsedMilliseconds;
       final reqSent = signaling.sendConnectRequest(
         sessionId: sid,

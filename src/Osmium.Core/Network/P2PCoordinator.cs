@@ -568,6 +568,8 @@ public sealed partial class P2PCoordinator : IDisposable
     private readonly SettingsService _settings;
     private readonly SignalingClient _signaling;
     private readonly AccountService _account;
+    private readonly HostTerminalPool _terminals;
+
     private readonly LoggingService _log;
 
     private readonly object _hostLock = new();
@@ -630,6 +632,7 @@ public sealed partial class P2PCoordinator : IDisposable
 
     public Func<string, string, int, CancellationToken, Task<bool>>? ConfirmPortMappingAsync { get; set; }
     public Func<string, bool, CancellationToken, Task<bool>>? ConfirmShellAsync { get; set; }
+    public Func<CancellationToken, Task<bool>>? RequestAdminTerminalAsync { get; set; }
 
     public Func<RemoteSessionLaunchArgs, Task>? LaunchRemoteSessionAsync
     {
@@ -836,6 +839,8 @@ public sealed partial class P2PCoordinator : IDisposable
         _account = account;
         _log = log;
 
+        _terminals = new HostTerminalPool(() => _settings.Settings.TerminalIdleMinutes,
+            login => login == _account.LoginGeneration && !_account.IsLocked && EffectiveAllowInputControl && !_settings.IsServiceHostMode);
         _settings.SessionClipboardPolicyChanged += RefreshHostClipboardPolicy;
         _signaling.CanHostInput = () => EffectiveAllowInputControl;
         _signaling.IncomingConnect += OnIncomingConnect;

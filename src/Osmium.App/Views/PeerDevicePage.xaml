@@ -59,6 +59,7 @@
                                     ShouldConstrainToRootBounds="True"
                                     MenuFlyoutPresenterStyle="{StaticResource OsmiumDeviceHeaderMenuPresenterStyle}">
                             <MenuFlyoutItem x:Name="MenuConnectItem" Click="ConnectInteractive_Click" />
+                            <MenuFlyoutItem x:Name="MenuTerminalItem" Click="ConnectTerminal_Click" />
                             <MenuFlyoutItem x:Name="MenuViewOnlyItem" Click="ConnectViewOnly_Click" />
                             <MenuFlyoutItem x:Name="MenuExtendedDisplayItem" Click="ToggleExtendedDisplay_Click" Visibility="Collapsed" />
                             <MenuFlyoutItem x:Name="MenuRemoteUpdateItem" Click="RemoteUpdate_Click" Visibility="Collapsed" />

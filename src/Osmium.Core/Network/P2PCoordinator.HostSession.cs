@@ -1161,12 +1161,14 @@ public sealed partial class P2PCoordinator : IDisposable
                             if (direct && !IsCurrentShellHostSession()) return false;
                             return await confirmShell(peer, direct, cancellation).ConfigureAwait(false) &&
                                 (!direct || IsCurrentShellHostSession());
-                        });
+                        }, new TerminalAccess(_terminals,
+                            new ShellOwner(args.ClientDeviceId, args.ControllerUserId ?? "", _account.LoginGeneration),
+                            IsCurrentShellHostSession, RequestAdminTerminalAsync));
                     bool IsCurrentShellHostSession()
                     {
                         lock (_hostLock)
                             return _activeHostSessionId == args.SessionId && _hostSessionEstablished &&
-                                EffectiveAllowInputControl;
+                                !_account.IsLocked && EffectiveAllowInputControl && !_settings.IsServiceHostMode;
                     }
                 }
 
@@ -2091,6 +2093,7 @@ public sealed partial class P2PCoordinator : IDisposable
 
     public void Dispose()
     {
+        _terminals.Dispose();
         _settings.SessionClipboardPolicyChanged -= RefreshHostClipboardPolicy;
         _account.SessionChanged -= RevokeSessionVirtualDisplayOnAccountChange;
         _signaling.IncomingConnect -= OnIncomingConnect;

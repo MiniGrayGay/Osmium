@@ -1,6 +1,7 @@
 #include "AdaptiveAudioEncoding.h"
 #import "DisplayIdentity.h"
 #import "AppleInk.h"
+#include "LocalConsent.h"
 #import <AppKit/AppKit.h>
 #import <Foundation/Foundation.h>
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
@@ -2308,6 +2309,7 @@ void Host::Process(const std::vector<uint8_t>& packet, uint64_t wireSequence) {
     const auto* data = packet.data();
     const auto* hdr = reinterpret_cast<const proto::AppPacketHeader*>(data);
     const auto type = static_cast<Type>(hdr->type);
+    if (osmium::LocalConsent::Blocks(packet[0])) { ReleaseInput(); return; }
     const auto position = videoControls.Observe(*hdr);
     const size_t len = packet.size();
     if (type == Type::AudioPing || type == Type::AudioControl || type == Type::ClientMicAudioFrame) {

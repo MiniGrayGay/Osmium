@@ -20,6 +20,7 @@
 #include "HostDisplayMirror.h"
 #include "HostSystemAgent.h"
 #include "HostInk.h"
+#include "LocalConsent.h"
 #include "HostCapture.h"
 #include "WindowsCursor.h"
 #include "HostDisplaySettings.h"
@@ -4631,8 +4632,12 @@ namespace
             return false;
         };
 
+        bool consent = false;
         while (!ctx->stopFlag.load())
         {
+            const bool pending = LocalConsent::Active();
+            if (pending && !consent) ctx->desktopInputResetPending.store(true);
+            consent = pending;
             const bool resetDriver = ctx->driverInputResetPending.exchange(false);
             if (ctx->desktopInputResetPending.exchange(false))
             {
@@ -4724,6 +4729,7 @@ namespace
                 lastPeerRxMs = nowMs;
                 const auto* appHdr = reinterpret_cast<const proto::AppPacketHeader*>(plain.data());
                 auto type = static_cast<proto::AppPacketType>(plain[0]);
+                if (LocalConsent::Blocks(plain[0])) continue;
                 if (type != proto::AppPacketType::InputMouseMove) mouseMotion.Flush(applyMotion);
                 if (type == proto::AppPacketType::InputLockPin)
                 {
@@ -8692,6 +8698,12 @@ OSMIUM_API void Osmium_HostSetSessionVirtualDisplayPermission(void* hostHandle, 
             ctx->virtualDisplayWork.store(true, std::memory_order_release);
     }
     NotifyHostStatusDirty(ctx);
+}
+
+OSMIUM_API void Osmium_LocalConsent(int32_t begin)
+{
+    if (begin) LocalConsent::Enter();
+    else LocalConsent::Leave();
 }
 
 OSMIUM_API int32_t Osmium_HostSendAuxData(void* hostHandle, const uint8_t* data, int32_t length)

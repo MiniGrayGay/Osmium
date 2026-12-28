@@ -10,6 +10,11 @@ import 'package:macos_glass/macos_glass.dart';
 import 'package:osmium_network/crash_reports.dart';
 import 'package:macos_ui/macos_ui.dart';
 import 'package:osmium_network/cloud_providers.dart';
+import 'package:osmium_network/terminal_manager.dart';
+import 'package:osmium_network/terminal_wire.dart';
+import '../../services/session/host_terminals.dart';
+import '../../services/session/posix_terminal.dart';
+import '../session/terminal_labels.dart';
 
 import '../quick_launch/steam_controls.dart';
 import '../../core/strings.dart';
@@ -50,6 +55,28 @@ class SettingsPage extends ConsumerStatefulWidget {
 }
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
+  Future<void> _openLocalTerminals(AppController app) async {
+    if (app.host.controllerRequest != null) return;
+    var next = 0;
+    bool local() => mounted && app.host.controllerRequest == null;
+    late final TerminalPeer peer;
+    final connection = TerminalLink((packet) => peer.receive(packet) == true, () => ++next);
+    peer = TerminalPeer(
+      app.host.terminals,
+      null,
+      local,
+      (command, id, [data = const []]) async =>
+          connection.receive(TerminalWire.packet(command, id, data)) == true,
+      () async => local(),
+    )..requestAdmin = () async => local() && await PosixTerminal.openSystemTerminal();
+    try {
+      await openTerminals(context, () => local() ? connection : null, terminalLabels(context), local: true);
+    } finally {
+      connection.dispose();
+      peer.dispose();
+    }
+  }
+
   static List<String> get _tabs => [
     appStrings.general,
     appStrings.captureSecurity,
@@ -1351,6 +1378,43 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               onChanged: clipboardEditable
                   ? (v) => save(s.copyWith(hostAllowFileTransfer: v))
                   : null,
+            ),
+          ),
+          _Row(
+            icon: CupertinoIcons.timer,
+            title: context.l10n.termIdleTime,
+            caption: context.l10n.termIdleInfo,
+            captionMaxLines: null,
+            trailing: OsmiumButton(
+              secondary: true,
+              onPressed: app.host.controllerRequest != null ? null : () async {
+                final text = await showOsmiumTextInput(
+                  context,
+                  title: context.l10n.termIdleTime,
+                  initial: s.terminalIdleMinutes.toString(),
+                  maxLength: 5,
+                  validate: (text) {
+                    final value = int.tryParse(text);
+                    return value != null && value >= 1 && value <= 10080
+                        ? null : context.l10n.enterRangeFromOne(10080);
+                  },
+                );
+                if (mounted && text != null && app.host.controllerRequest == null) {
+                  await save(app.settings.copyWith(terminalIdleMinutes: int.parse(text)));
+                }
+              },
+              child: OsmiumText(s.terminalIdleMinutes.toString() + context.l10n.termMinutes),
+            ),
+          ),
+          _Row(
+            icon: CupertinoIcons.chevron_left_slash_chevron_right,
+            title: context.l10n.termLocal,
+            caption: context.l10n.termLocalInfo,
+            captionMaxLines: null,
+            trailing: OsmiumButton(
+              secondary: true,
+              onPressed: app.host.controllerRequest != null ? null : () => _openLocalTerminals(app),
+              child: OsmiumText(context.l10n.termManage),
             ),
           ),
           _Row(

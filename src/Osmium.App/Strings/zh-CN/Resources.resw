@@ -1648,9 +1648,9 @@
   <data name="Shell_CredentialsDescription" xml:space="preserve"><value>删除本机或云端保存的凭据</value></data>
   <data name="Shell_ManageCredentials" xml:space="preserve"><value>管理</value></data>
   <data name="About_VersionFmt" xml:space="preserve"><value>版本{0}</value></data>
-  <data name="Shell_MenuAction" xml:space="preserve"><value>Shell协助</value></data>
+  <data name="Shell_MenuAction" xml:space="preserve"><value>终端列表</value></data>
   <data name="Shell_ApprovalTitle" xml:space="preserve"><value>允许远程Shell协助？</value></data>
-  <data name="Shell_DirectApprovalMessageFmt" xml:space="preserve"><value>设备{0}请求打开本机终端。允许后，对方可使用当前Windows用户的权限执行命令，关闭远控会话即结束终端。</value></data>
+  <data name="Shell_DirectApprovalMessageFmt" xml:space="preserve"><value>设备{0}请求在本机以普通用户权限执行命令。允许后，对方可在本次远控中创建、接回和终止自己的终端。断开后进程将保留至闲置超时，重新接入时需再次确认。</value></data>
   <data name="PortMapping_ApprovalTitle" xml:space="preserve"><value>允许端口映射？</value></data>
   <data name="Shell_ApprovalMessageFmt" xml:space="preserve"><value>设备{0}请求打开本机SSH终端。通过本机SSH身份验证后，对方可执行命令。</value></data>
   <data name="PortMapping_ApprovalMessageFmt" xml:space="preserve"><value>设备{0}请求通过本机访问{1}。</value></data>
@@ -1916,4 +1916,82 @@
   <data name="Ink_Move" xml:space="preserve"><value>移动工具栏</value></data>
   <data name="Ink_Tools" xml:space="preserve"><value>画笔和形状</value></data>
   <data name="Ink_LocalOnly" xml:space="preserve"><value>标注暂时只在本机显示</value></data>
+  <data name="Term_Title" xml:space="preserve"><value>终端</value></data>
+  <data name="Term_List" xml:space="preserve"><value>终端列表</value></data>
+  <data name="Term_Local" xml:space="preserve"><value>本机终端</value></data>
+  <data name="Term_New" xml:space="preserve"><value>新建终端</value></data>
+  <data name="Term_Refresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="Term_Open" xml:space="preserve"><value>打开</value></data>
+  <data name="Term_Detach" xml:space="preserve"><value>保留并返回</value></data>
+  <data name="Term_Terminate" xml:space="preserve"><value>终止</value></data>
+  <data name="Term_EndConfirm" xml:space="preserve"><value>终止后，终端及其中运行的任务将立即结束，无法恢复。</value></data>
+  <data name="Term_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Term_OK" xml:space="preserve"><value>确定</value></data>
+  <data name="Term_Empty" xml:space="preserve"><value>暂无终端</value></data>
+  <data name="Term_Loading" xml:space="preserve"><value>正在获取终端列表</value></data>
+  <data name="Term_Default" xml:space="preserve"><value>默认终端</value></data>
+  <data name="Term_PowerShell" xml:space="preserve"><value>PowerShell</value></data>
+  <data name="Term_Cmd" xml:space="preserve"><value>命令提示符</value></data>
+  <data name="Term_Shell" xml:space="preserve"><value>系统Shell</value></data>
+  <data name="Term_Git" xml:space="preserve"><value>Git终端</value></data>
+  <data name="Term_GitBash" xml:space="preserve"><value>Git Bash</value></data>
+  <data name="Term_Attached" xml:space="preserve"><value>使用中</value></data>
+  <data name="Term_Idle" xml:space="preserve"><value>已保留</value></data>
+  <data name="Term_Unavailable" xml:space="preserve"><value>终端暂不可用，请确认已启用加密和输入控制。</value></data>
+  <data name="Term_Denied" xml:space="preserve"><value>被控端未允许这次终端操作。</value></data>
+  <data name="Term_Busy" xml:space="preserve"><value>终端正在使用或已达到数量上限。</value></data>
+  <data name="Term_Wait" xml:space="preserve"><value>等待被控端确认</value></data>
+  <data name="Term_Ended" xml:space="preserve"><value>当前终端已断开。</value></data>
+  <data name="Term_Timeout" xml:space="preserve"><value>等待确认超时，请重试。</value></data>
+  <data name="Term_Old" xml:space="preserve"><value>对方版本仅支持单次终端连接。关闭窗口将结束这个终端。</value></data>
+  <data name="Term_IdleTime" xml:space="preserve"><value>终端闲置时长</value></data>
+  <data name="Term_IdleInfo" xml:space="preserve"><value>断开后自动结束终端的等待时间。可设为1至10080分钟，默认1440分钟。</value></data>
+  <data name="Term_Minutes" xml:space="preserve"><value>分钟</value></data>
+  <data name="Term_Hours" xml:space="preserve"><value>小时</value></data>
+  <data name="Term_Seconds" xml:space="preserve"><value>秒</value></data>
+  <data name="Term_Retained" xml:space="preserve"><value>断开后自动结束的闲置时长</value></data>
+  <data name="Term_Elapsed" xml:space="preserve"><value>运行时长</value></data>
+  <data name="Term_Left" xml:space="preserve"><value>剩余</value></data>
+  <data name="Term_Manage" xml:space="preserve"><value>管理终端</value></data>
+  <data name="Term_Back" xml:space="preserve"><value>返回列表</value></data>
+  <data name="Term_Keys" xml:space="preserve"><value>快捷操作</value></data>
+  <data name="Term_Copy" xml:space="preserve"><value>复制选中内容</value></data>
+  <data name="Term_Paste" xml:space="preserve"><value>粘贴</value></data>
+  <data name="Term_PasteConfirm" xml:space="preserve"><value>剪贴板包含换行或控制字符，粘贴可能立即执行命令。是否继续？</value></data>
+  <data name="Term_Clear" xml:space="preserve"><value>清空屏幕</value></data>
+  <data name="Term_Interrupt" xml:space="preserve"><value>中断</value></data>
+  <data name="Term_Up" xml:space="preserve"><value>上一条命令</value></data>
+  <data name="Term_Down" xml:space="preserve"><value>下一条命令</value></data>
+  <data name="Term_Find" xml:space="preserve"><value>查找</value></data>
+  <data name="Term_ZoomIn" xml:space="preserve"><value>放大字体</value></data>
+  <data name="Term_ZoomOut" xml:space="preserve"><value>缩小字体</value></data>
+  <data name="Term_ResetFont" xml:space="preserve"><value>恢复字号</value></data>
+  <data name="Term_Keyboard" xml:space="preserve"><value>键盘</value></data>
+  <data name="Term_Expired" xml:space="preserve"><value>此终端已结束，请刷新列表。</value></data>
+  <data name="Term_DefaultInfo" xml:space="preserve"><value>优先使用PowerShell，不可用时使用cmd。</value></data>
+  <data name="Term_Quick" xml:space="preserve"><value>常用按键</value></data>
+  <data name="Term_Auth" xml:space="preserve"><value>仅允许在本次加密远控中创建、重新连接和终止终端。断开后进程将保留至闲置超时，重新接入时需再次确认。</value></data>
+  <data name="Term_LocalInfo" xml:space="preserve"><value>管理当前电脑保留的终端。主动终止会结束其中运行的任务。</value></data>
+  <data name="Term_More" xml:space="preserve"><value>更多操作</value></data>
+  <data name="Term_Ctrl" xml:space="preserve"><value>Ctrl</value></data>
+  <data name="Term_Alt" xml:space="preserve"><value>Alt</value></data>
+  <data name="Term_Tab" xml:space="preserve"><value>Tab</value></data>
+  <data name="Term_Esc" xml:space="preserve"><value>Esc</value></data>
+  <data name="Term_Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Term_End" xml:space="preserve"><value>End</value></data>
+  <data name="Term_Enter" xml:space="preserve"><value>回车</value></data>
+  <data name="Term_Switch" xml:space="preserve"><value>切换终端</value></data>
+  <data name="Term_TooLong" xml:space="preserve"><value>粘贴内容超过128KiB，请分段粘贴。</value></data>
+  <data name="Term_Session" xml:space="preserve"><value>终端会话</value></data>
+  <data name="Term_LocalOnly" xml:space="preserve"><value>仅在本机操作可管理被控终端。</value></data>
+  <data name="Term_Admin" xml:space="preserve"><value>申请管理员权限</value></data>
+  <data name="Term_AdminHost" xml:space="preserve"><value>在本机打开管理员终端</value></data>
+  <data name="Term_AdminPrompt" xml:space="preserve"><value>主控端请求在这台电脑上打开独立的系统管理员终端。请只在信任对方时允许。系统可能要求你在本机确认或输入密码。关闭管理员终端可结束这次授权。</value></data>
+  <data name="Term_AdminInfo" xml:space="preserve"><value>请在被控电脑的系统窗口完成授权。Osmium不会保存或代填系统密码。重新连接时，仅能继续使用仍然打开且授权有效的系统窗口。</value></data>
+  <data name="Term_AdminDenied" xml:space="preserve"><value>未获得系统授权或对方设备不支持此操作。</value></data>
+  <data name="Term_AdminRequested" xml:space="preserve"><value>已请求系统授权，请切回远程桌面查看。</value></data>
+  <data name="Term_LeftKey" xml:space="preserve"><value>←</value></data>
+  <data name="Term_RightKey" xml:space="preserve"><value>→</value></data>
+  <data name="Term_UpKey" xml:space="preserve"><value>↑</value></data>
+  <data name="Term_DownKey" xml:space="preserve"><value>↓</value></data>
 </root>

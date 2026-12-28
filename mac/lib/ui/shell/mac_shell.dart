@@ -166,6 +166,7 @@ class _MacShellState extends ConsumerState<MacShell>
     _account.solveReadCaptcha = _solveReadCaptcha;
     _host.confirmPortMapping = _confirmPortMapping;
     _host.confirmShell = _confirmShell;
+    _host.confirmSystemTerminal = _confirmSystemTerminal;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       await app.initialize();
@@ -199,6 +200,7 @@ class _MacShellState extends ConsumerState<MacShell>
       _host.confirmPortMapping = null;
     }
     if (_host.confirmShell == _confirmShell) _host.confirmShell = null;
+    if (_host.confirmSystemTerminal == _confirmSystemTerminal) _host.confirmSystemTerminal = null;
     super.dispose();
   }
 
@@ -375,6 +377,18 @@ class _MacShellState extends ConsumerState<MacShell>
     );
   }
 
+  Future<bool> _confirmSystemTerminal(IncomingConnectEvent request)async{
+    await ref.read(platformBridgeProvider).showMainWindow();
+    if(!mounted || _host.controllerRequest!=request)return false;
+    return showOsmiumConfirm(
+      context,
+      title:appStrings.termAdminHost,
+      message:appStrings.termAdminPrompt,
+      confirmLabel:appStrings.termAdminHost,
+      cancelLabel:appStrings.deny,
+    );
+  }
+
   Future<bool> _confirmShell(IncomingConnectEvent request) async {
     await ref.read(platformBridgeProvider).showMainWindow();
     if (!mounted) return false;
@@ -384,7 +398,7 @@ class _MacShellState extends ConsumerState<MacShell>
     return showOsmiumConfirm(
       context,
       title: appStrings.allowRemoteShellAssistance,
-      message: appStrings.terminalAccessPrompt(device),
+      message: '${appStrings.terminalAccessPrompt(device)}\n\n${appStrings.termAuth}',
       confirmLabel: appStrings.allow,
       cancelLabel: appStrings.deny,
     );

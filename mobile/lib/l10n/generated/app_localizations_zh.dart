@@ -130,6 +130,240 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hardwareKeyNameLimit => '请输入不超过40个字符的密钥名称。';
 
   @override
+  String get termAdmin => '申请管理员权限';
+
+  @override
+  String get termAdminHost => '在本机打开管理员终端';
+
+  @override
+  String get termAdminPrompt => '主控端请求在这台电脑上打开独立的系统管理员终端。请只在信任对方时允许。系统可能要求你在本机确认或输入密码。关闭管理员终端可结束这次授权。';
+
+  @override
+  String get termAdminInfo => '请在被控电脑的系统窗口完成授权。Osmium不会保存或代填系统密码。重新连接时，仅能继续使用仍然打开且授权有效的系统窗口。';
+
+  @override
+  String get termAdminDenied => '未获得系统授权或对方设备不支持此操作。';
+
+  @override
+  String get termAdminRequested => '已请求系统授权，请切回远程桌面查看。';
+
+  @override
+  String get termLeftKey => '←';
+
+  @override
+  String get termRightKey => '→';
+
+  @override
+  String get termUpKey => '↑';
+
+  @override
+  String get termDownKey => '↓';
+
+  @override
+  String get termTitle => '终端';
+
+  @override
+  String get termList => '终端列表';
+
+  @override
+  String get termLocal => '本机终端';
+
+  @override
+  String get termNew => '新建终端';
+
+  @override
+  String get termRefresh => '刷新';
+
+  @override
+  String get termOpen => '打开';
+
+  @override
+  String get termDetach => '保留并返回';
+
+  @override
+  String get termTerminate => '终止';
+
+  @override
+  String get termEndConfirm => '终止后，终端及其中运行的任务将立即结束，无法恢复。';
+
+  @override
+  String get termCancel => '取消';
+
+  @override
+  String get termOK => '确定';
+
+  @override
+  String get termEmpty => '暂无终端';
+
+  @override
+  String get termLoading => '正在获取终端列表';
+
+  @override
+  String get termDefault => '默认终端';
+
+  @override
+  String get termPowerShell => 'PowerShell';
+
+  @override
+  String get termCmd => '命令提示符';
+
+  @override
+  String get termShell => '系统Shell';
+
+  @override
+  String get termGit => 'Git终端';
+
+  @override
+  String get termGitBash => 'Git Bash';
+
+  @override
+  String get termAttached => '使用中';
+
+  @override
+  String get termIdle => '已保留';
+
+  @override
+  String get termUnavailable => '终端暂不可用，请确认已启用加密和输入控制。';
+
+  @override
+  String get termDenied => '被控端未允许这次终端操作。';
+
+  @override
+  String get termBusy => '终端正在使用或已达到数量上限。';
+
+  @override
+  String get termWait => '等待被控端确认';
+
+  @override
+  String get termEnded => '当前终端已断开。';
+
+  @override
+  String get termTimeout => '等待确认超时，请重试。';
+
+  @override
+  String get termOld => '对方版本仅支持单次终端连接。关闭窗口将结束这个终端。';
+
+  @override
+  String get termIdleTime => '终端闲置时长';
+
+  @override
+  String get termIdleInfo => '断开后自动结束终端的等待时间。可设为1至10080分钟，默认1440分钟。';
+
+  @override
+  String get termMinutes => '分钟';
+
+  @override
+  String get termHours => '小时';
+
+  @override
+  String get termSeconds => '秒';
+
+  @override
+  String get termRetained => '断开后自动结束的闲置时长';
+
+  @override
+  String get termElapsed => '运行时长';
+
+  @override
+  String get termLeft => '剩余';
+
+  @override
+  String get termManage => '管理终端';
+
+  @override
+  String get termBack => '返回列表';
+
+  @override
+  String get termKeys => '快捷操作';
+
+  @override
+  String get termCopy => '复制选中内容';
+
+  @override
+  String get termPaste => '粘贴';
+
+  @override
+  String get termPasteConfirm => '剪贴板包含换行或控制字符，粘贴可能立即执行命令。是否继续？';
+
+  @override
+  String get termClear => '清空屏幕';
+
+  @override
+  String get termInterrupt => '中断';
+
+  @override
+  String get termUp => '上一条命令';
+
+  @override
+  String get termDown => '下一条命令';
+
+  @override
+  String get termFind => '查找';
+
+  @override
+  String get termZoomIn => '放大字体';
+
+  @override
+  String get termZoomOut => '缩小字体';
+
+  @override
+  String get termResetFont => '恢复字号';
+
+  @override
+  String get termKeyboard => '键盘';
+
+  @override
+  String get termExpired => '此终端已结束，请刷新列表。';
+
+  @override
+  String get termDefaultInfo => '优先使用PowerShell，不可用时使用cmd。';
+
+  @override
+  String get termQuick => '常用按键';
+
+  @override
+  String get termAuth => '仅允许在本次加密远控中创建、重新连接和终止终端。断开后进程将保留至闲置超时，重新接入时需再次确认。';
+
+  @override
+  String get termLocalInfo => '管理当前电脑保留的终端。主动终止会结束其中运行的任务。';
+
+  @override
+  String get termMore => '更多操作';
+
+  @override
+  String get termCtrl => 'Ctrl';
+
+  @override
+  String get termAlt => 'Alt';
+
+  @override
+  String get termTab => 'Tab';
+
+  @override
+  String get termEsc => 'Esc';
+
+  @override
+  String get termHome => 'Home';
+
+  @override
+  String get termEnd => 'End';
+
+  @override
+  String get termEnter => '回车';
+
+  @override
+  String get termSwitch => '切换终端';
+
+  @override
+  String get termTooLong => '粘贴内容超过128KiB，请分段粘贴。';
+
+  @override
+  String get termSession => '终端会话';
+
+  @override
+  String get termLocalOnly => '仅在本机操作可管理被控终端。';
+
+  @override
   String get inkMode => '标注';
 
   @override

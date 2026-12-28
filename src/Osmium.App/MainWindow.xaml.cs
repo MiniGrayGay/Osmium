@@ -90,6 +90,7 @@ public sealed partial class MainWindow : Window
         App.Engine.Coordinator.ConfirmDriverActionAsync = ConfirmDriverActionOnUiAsync;
         App.Engine.Coordinator.ConfirmPortMappingAsync = ConfirmPortMappingOnUiAsync;
         App.Engine.Coordinator.ConfirmShellAsync = ConfirmShellOnUiAsync;
+        App.Engine.Coordinator.RequestAdminTerminalAsync = RequestAdminTerminalOnUiAsync;
         App.Engine.Coordinator.HostSessionStarted += info =>
             DispatcherQueue.TryEnqueue(() => OnHostSessionStarted(info));
         App.Engine.Coordinator.HostSessionEnded += _ => DispatcherQueue.TryEnqueue(OnHostSessionEnded);

@@ -486,6 +486,8 @@ public sealed class OsmiumSettings : IJsonOnDeserializing
         set;
     } = true;
 
+    public int TerminalIdleMinutes { get; set; } = 1440;
+
     public bool HostAllowInputControl
     {
         get;

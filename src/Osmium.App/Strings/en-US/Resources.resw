@@ -1648,9 +1648,9 @@
   <data name="Shell_CredentialsDescription" xml:space="preserve"><value>Delete saved credentials from this device or the cloud</value></data>
   <data name="Shell_ManageCredentials" xml:space="preserve"><value>Manage</value></data>
   <data name="About_VersionFmt" xml:space="preserve"><value>Version {0}</value></data>
-  <data name="Shell_MenuAction" xml:space="preserve"><value>Shell assistance</value></data>
+  <data name="Shell_MenuAction" xml:space="preserve"><value>Terminals</value></data>
   <data name="Shell_ApprovalTitle" xml:space="preserve"><value>Allow remote shell assistance?</value></data>
-  <data name="Shell_DirectApprovalMessageFmt" xml:space="preserve"><value>Device {0} is requesting a local terminal. If allowed, it can run commands with the current Windows user’s permissions. Ending the remote session closes the terminal.</value></data>
+  <data name="Shell_DirectApprovalMessageFmt" xml:space="preserve"><value>Device {0} requests command execution as the current standard user. Approval allows it to create, reattach and stop its terminals in this session. Processes may continue until the idle timeout after disconnection. Reconnecting requires approval.</value></data>
   <data name="PortMapping_ApprovalTitle" xml:space="preserve"><value>Allow port mapping?</value></data>
   <data name="Shell_ApprovalMessageFmt" xml:space="preserve"><value>{0} requests a shell on this computer. This grants command access after local SSH authentication.</value></data>
   <data name="PortMapping_ApprovalMessageFmt" xml:space="preserve"><value>{0} is requesting access to {1} through this computer.</value></data>
@@ -1916,4 +1916,82 @@
   <data name="Ink_Move" xml:space="preserve"><value>Move toolbar</value></data>
   <data name="Ink_Tools" xml:space="preserve"><value>Pens and shapes</value></data>
   <data name="Ink_LocalOnly" xml:space="preserve"><value>Annotations are temporarily local only</value></data>
+  <data name="Term_Title" xml:space="preserve"><value>Terminal</value></data>
+  <data name="Term_List" xml:space="preserve"><value>Terminals</value></data>
+  <data name="Term_Local" xml:space="preserve"><value>Local terminals</value></data>
+  <data name="Term_New" xml:space="preserve"><value>New terminal</value></data>
+  <data name="Term_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Term_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Term_Detach" xml:space="preserve"><value>Detach</value></data>
+  <data name="Term_Terminate" xml:space="preserve"><value>Terminate</value></data>
+  <data name="Term_EndConfirm" xml:space="preserve"><value>This closes the terminal and ends its running tasks. This cannot be undone.</value></data>
+  <data name="Term_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Term_OK" xml:space="preserve"><value>OK</value></data>
+  <data name="Term_Empty" xml:space="preserve"><value>No terminals yet</value></data>
+  <data name="Term_Loading" xml:space="preserve"><value>Loading terminals</value></data>
+  <data name="Term_Default" xml:space="preserve"><value>Default shell</value></data>
+  <data name="Term_PowerShell" xml:space="preserve"><value>PowerShell</value></data>
+  <data name="Term_Cmd" xml:space="preserve"><value>Command Prompt</value></data>
+  <data name="Term_Shell" xml:space="preserve"><value>System shell</value></data>
+  <data name="Term_Git" xml:space="preserve"><value>Git terminal</value></data>
+  <data name="Term_GitBash" xml:space="preserve"><value>Git Bash</value></data>
+  <data name="Term_Attached" xml:space="preserve"><value>Attached</value></data>
+  <data name="Term_Idle" xml:space="preserve"><value>Detached</value></data>
+  <data name="Term_Unavailable" xml:space="preserve"><value>Terminal unavailable. Check encryption and input permissions.</value></data>
+  <data name="Term_Denied" xml:space="preserve"><value>The remote computer declined terminal access.</value></data>
+  <data name="Term_Busy" xml:space="preserve"><value>The terminal is busy or the session limit was reached.</value></data>
+  <data name="Term_Wait" xml:space="preserve"><value>Waiting for approval</value></data>
+  <data name="Term_Ended" xml:space="preserve"><value>Terminal disconnected.</value></data>
+  <data name="Term_Timeout" xml:space="preserve"><value>Approval timed out. Try again.</value></data>
+  <data name="Term_Old" xml:space="preserve"><value>This version supports a single terminal only. Closing the window ends that terminal.</value></data>
+  <data name="Term_IdleTime" xml:space="preserve"><value>Terminal idle timeout</value></data>
+  <data name="Term_IdleInfo" xml:space="preserve"><value>End detached terminals after 1 to 10080 minutes. The default is 1440 minutes.</value></data>
+  <data name="Term_Minutes" xml:space="preserve"><value> min</value></data>
+  <data name="Term_Hours" xml:space="preserve"><value> h</value></data>
+  <data name="Term_Seconds" xml:space="preserve"><value> s</value></data>
+  <data name="Term_Retained" xml:space="preserve"><value>Idle timeout after detaching</value></data>
+  <data name="Term_Elapsed" xml:space="preserve"><value>Running time</value></data>
+  <data name="Term_Left" xml:space="preserve"><value>Remaining</value></data>
+  <data name="Term_Manage" xml:space="preserve"><value>Manage terminals</value></data>
+  <data name="Term_Back" xml:space="preserve"><value>Back to list</value></data>
+  <data name="Term_Keys" xml:space="preserve"><value>Shortcuts</value></data>
+  <data name="Term_Copy" xml:space="preserve"><value>Copy selection</value></data>
+  <data name="Term_Paste" xml:space="preserve"><value>Paste</value></data>
+  <data name="Term_PasteConfirm" xml:space="preserve"><value>The clipboard contains line breaks or control characters. Pasting could run commands immediately. Continue?</value></data>
+  <data name="Term_Clear" xml:space="preserve"><value>Clear screen</value></data>
+  <data name="Term_Interrupt" xml:space="preserve"><value>Interrupt</value></data>
+  <data name="Term_Up" xml:space="preserve"><value>Previous command</value></data>
+  <data name="Term_Down" xml:space="preserve"><value>Next command</value></data>
+  <data name="Term_Find" xml:space="preserve"><value>Find</value></data>
+  <data name="Term_ZoomIn" xml:space="preserve"><value>Larger font</value></data>
+  <data name="Term_ZoomOut" xml:space="preserve"><value>Smaller font</value></data>
+  <data name="Term_ResetFont" xml:space="preserve"><value>Reset font size</value></data>
+  <data name="Term_Keyboard" xml:space="preserve"><value>Keyboard</value></data>
+  <data name="Term_Expired" xml:space="preserve"><value>This terminal has ended. Refresh the list.</value></data>
+  <data name="Term_DefaultInfo" xml:space="preserve"><value>Prefer PowerShell and fall back to cmd.</value></data>
+  <data name="Term_Quick" xml:space="preserve"><value>Quick keys</value></data>
+  <data name="Term_Auth" xml:space="preserve"><value>Allow creating, resuming and stopping terminals during this encrypted session. Detached processes remain until the idle timeout. A new connection requires fresh approval.</value></data>
+  <data name="Term_LocalInfo" xml:space="preserve"><value>Manage terminals kept on this computer. Terminating a session ends its running tasks.</value></data>
+  <data name="Term_More" xml:space="preserve"><value>More actions</value></data>
+  <data name="Term_Ctrl" xml:space="preserve"><value>Ctrl</value></data>
+  <data name="Term_Alt" xml:space="preserve"><value>Alt</value></data>
+  <data name="Term_Tab" xml:space="preserve"><value>Tab</value></data>
+  <data name="Term_Esc" xml:space="preserve"><value>Esc</value></data>
+  <data name="Term_Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Term_End" xml:space="preserve"><value>End</value></data>
+  <data name="Term_Enter" xml:space="preserve"><value>Enter</value></data>
+  <data name="Term_Switch" xml:space="preserve"><value>Switch terminal</value></data>
+  <data name="Term_TooLong" xml:space="preserve"><value>Paste is limited to 128 KiB. Split this text into smaller parts.</value></data>
+  <data name="Term_Session" xml:space="preserve"><value>Session</value></data>
+  <data name="Term_LocalOnly" xml:space="preserve"><value>Host terminals can only be managed locally.</value></data>
+  <data name="Term_Admin" xml:space="preserve"><value>Request administrator access</value></data>
+  <data name="Term_AdminHost" xml:space="preserve"><value>Open an administrator terminal here</value></data>
+  <data name="Term_AdminPrompt" xml:space="preserve"><value>The controller requests an administrator terminal on this computer. Allow only if you trust the user. The system may ask you to confirm or enter a password locally. Close the administrator terminal to end this access.</value></data>
+  <data name="Term_AdminInfo" xml:space="preserve"><value>Authorize in the system window on the remote computer. Osmium never stores or fills in your system password. After reconnecting, you can continue in the same system window while it remains open and authorized.</value></data>
+  <data name="Term_AdminDenied" xml:space="preserve"><value>Authorization was denied or unavailable on this computer.</value></data>
+  <data name="Term_AdminRequested" xml:space="preserve"><value>System authorization requested. Switch back to the remote desktop to continue.</value></data>
+  <data name="Term_LeftKey" xml:space="preserve"><value>←</value></data>
+  <data name="Term_RightKey" xml:space="preserve"><value>→</value></data>
+  <data name="Term_UpKey" xml:space="preserve"><value>↑</value></data>
+  <data name="Term_DownKey" xml:space="preserve"><value>↓</value></data>
 </root>

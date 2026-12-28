@@ -215,6 +215,7 @@
         <ClInclude Include="include\OsmiumKcp.h"/>
         <ClInclude Include="include\OsmiumNative.h"/>
         <ClInclude Include="include\OsmiumInk.h"/>
+        <ClInclude Include="include\LocalConsent.h"/>
         <ClInclude Include="src\HostInk.h"/>
         <ClInclude Include="include\OsmiumProtocol.h"/>
         <ClInclude Include="src\AdvancedTuning.h"/>

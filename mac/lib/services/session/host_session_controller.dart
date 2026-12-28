@@ -24,6 +24,8 @@ import 'host_file_workspace.dart';
 import 'community_relay_connection.dart';
 import 'host_capture_config.dart';
 import 'host_port_mapping.dart';
+import 'host_terminals.dart';
+import 'posix_terminal.dart';
 import 'relay_packets.dart';
 import 'session_clipboard.dart';
 import 'standalone_file_channel.dart';
@@ -196,6 +198,10 @@ class HostSessionController extends ChangeNotifier {
   final Map<String, _ExtendedDisplayRuntime> _extendedDisplays = {};
   bool _enabled = false, _changing = false, _disposed = false;
   bool _inputEnabled = false;
+  late final terminals = HostTerminals(
+    () => _settings().terminalIdleMinutes,
+    () => !_disposed && _enabled && _inputEnabled && _settings().allowRemoteControl && _settings().hostAllowInputControl,
+  );
   _HostAuthorization _authorization = Platform.isMacOS
       ? _HostAuthorization.systemSettings
       : Platform.isLinux
@@ -309,6 +315,7 @@ class HostSessionController extends ChangeNotifier {
   Future<bool> Function(IncomingConnectEvent request, String address, int port)?
   confirmPortMapping;
   Future<bool> Function(IncomingConnectEvent request)? confirmShell;
+  Future<bool> Function(IncomingConnectEvent request)? confirmSystemTerminal;
   String? get sessionId => _attempt?.request.sessionId;
   bool get streaming => _attempt?.streaming == true;
   bool get windowLocked => _attempt?.lockWindow == true;
@@ -1748,7 +1755,7 @@ class HostSessionController extends ChangeNotifier {
           attempt.active && _engine.sendHostAux(handle, bytes),
       reliableUnderlyingTransport: reliable,
     );
-    if (request.encrypted && !lan) {
+    if (request.encrypted || lan) {
       attempt.portMapping = HostPortMapping(
         aux,
         (address, port) async {
@@ -1756,6 +1763,22 @@ class HostSessionController extends ChangeNotifier {
           if (confirm == null || !attempt.active) return false;
           return await confirm(request, address, port) && attempt.active;
         },
+        pool: terminals,
+        owner: _owner(attempt),
+        terminalOnly: lan,
+        requestAdmin: () async {
+          bool valid()=>!_disposed && _enabled && _inputEnabled && attempt.active && attempt.streaming &&
+              _attempt==attempt && !attempt.lockWindow && _settings().hostAllowInputControl;
+          final confirm=confirmSystemTerminal;
+          if(!valid() || confirm==null)return false;
+          return PosixTerminal.confirmLocally(()async{
+            final accepted=await confirm(request).timeout(const Duration(seconds:55),onTimeout:()=>false);
+            if(!accepted || !valid())return false;
+            return PosixTerminal.openSystemTerminal();
+          });
+        },
+        terminalAllowed: () => !_disposed && _enabled && _inputEnabled && attempt.active && attempt.streaming &&
+            _attempt == attempt && !attempt.lockWindow && _settings().hostAllowInputControl,
         approveShell: Platform.isLinux || Platform.isMacOS
             ? () async {
                 final confirm = confirmShell;
@@ -1765,7 +1788,7 @@ class HostSessionController extends ChangeNotifier {
                     !_settings().hostAllowInputControl) {
                   return false;
                 }
-                return await confirm(request) &&
+                return await PosixTerminal.confirmLocally(() => confirm(request)) &&
                     attempt.active &&
                     attempt.streaming &&
                     _settings().hostAllowInputControl;
@@ -2464,6 +2487,7 @@ class HostSessionController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    terminals.clear();
     _enabled = false;
     unawaited(_portalPermissionChanges?.cancel());
     if (_usesLinuxAuthorization) unawaited(_releaseRemotePermissions());

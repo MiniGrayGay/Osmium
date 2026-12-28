@@ -95,6 +95,7 @@ class OsmiumSettings {
     this.hostCaptureAudio = true,
     this.hostCaptureCursor = true,
     this.hostAllowInputControl = true,
+    this.terminalIdleMinutes = 1440,
     this.hostAllowFileTransfer = true,
     this.standaloneFileTransferEnabled = true,
     this.standaloneFileTransferExplicit = false,
@@ -260,6 +261,7 @@ class OsmiumSettings {
   final bool hostCaptureAudio;
   final bool hostCaptureCursor;
   final bool hostAllowInputControl;
+  final int terminalIdleMinutes;
   final bool hostAllowFileTransfer;
   final bool standaloneFileTransferEnabled;
   // Older versions saved the enabled default even without a user choice.
@@ -394,6 +396,7 @@ class OsmiumSettings {
     bool? hostCaptureAudio,
     bool? hostCaptureCursor,
     bool? hostAllowInputControl,
+    int? terminalIdleMinutes,
     bool? hostAllowFileTransfer,
     bool? standaloneFileTransferEnabled,
     bool? standaloneFileTransferExplicit,
@@ -492,6 +495,7 @@ class OsmiumSettings {
       hostCaptureCursor: hostCaptureCursor ?? this.hostCaptureCursor,
       hostAllowInputControl:
           hostAllowInputControl ?? this.hostAllowInputControl,
+      terminalIdleMinutes: (terminalIdleMinutes ?? this.terminalIdleMinutes).clamp(1, 10080),
       hostAllowFileTransfer:
           hostAllowFileTransfer ?? this.hostAllowFileTransfer,
       standaloneFileTransferEnabled:
@@ -611,6 +615,7 @@ class OsmiumSettings {
     'hostCaptureAudio': hostCaptureAudio,
     'hostCaptureCursor': hostCaptureCursor,
     'hostAllowInputControl': hostAllowInputControl,
+    'terminalIdleMinutes': terminalIdleMinutes,
     'hostAllowFileTransfer': hostAllowFileTransfer,
     'standaloneFileTransferEnabled': standaloneFileTransferEnabled,
     'standaloneFileTransferExplicit': standaloneFileTransferExplicit,
@@ -724,6 +729,7 @@ class OsmiumSettings {
       hostCaptureAudio: json['hostCaptureAudio'] != false,
       hostCaptureCursor: json['hostCaptureCursor'] != false,
       hostAllowInputControl: json['hostAllowInputControl'] != false,
+      terminalIdleMinutes: (int.tryParse(json['terminalIdleMinutes'].toString()) ?? 1440).clamp(1, 10080),
       hostAllowFileTransfer: json['hostAllowFileTransfer'] != false,
       standaloneFileTransferEnabled:
           json['standaloneFileTransferEnabled'] != false,

@@ -1045,6 +1045,11 @@ public sealed partial class RemoteSessionWindow : Window
             state.Fullscreen = _isFullscreen;
             state.Immersive = _isImmersiveFullscreen;
             state.Mappings = PortMapping?.ActiveRules() ?? [];
+            if (_shellAssistance is { } panel)
+            {
+                state.OpenTerminal = true;
+                state.TerminalId = panel.ActiveTerminal;
+            }
             SaveSessionProfile();
         }
         ReleaseHeldRemoteInput(includeKeys: true);

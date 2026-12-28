@@ -737,7 +737,10 @@ class AppController extends ChangeNotifier {
       final prevUserId = _account?.userId;
       final prevLtoken = _account?.ltoken;
       _account = session;
-      if (prevUserId != session?.userId) _resetAccountLists();
+      if (prevUserId != session?.userId) {
+        host.terminals.clear();
+        _resetAccountLists();
+      }
       if (session != null && session.assignedDeviceId != null) {
         final normAssigned = DeviceIdentity.normalizeDeviceId(
           session.assignedDeviceId!,
@@ -1205,6 +1208,7 @@ class AppController extends ChangeNotifier {
     _settings = effective;
     if (clipboardPolicyChanged) host.refreshClipboardPolicy();
     if (hostInputChanged && !effective.hostAllowInputControl) {
+      host.terminals.clear();
       host.revokeInput();
     }
     if (standaloneRootChanged) {

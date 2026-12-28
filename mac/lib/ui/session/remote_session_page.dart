@@ -33,7 +33,8 @@ import '../widgets/osmium_dialogs.dart';
 import 'captcha_webview_page.dart';
 import 'session_osd_overlay.dart';
 import 'session_windows.dart';
-import 'shell_assistance_sheet.dart';
+import 'package:osmium_network/terminal_manager.dart';
+import 'terminal_labels.dart';
 import 'clipboard_session_status.dart';
 
 /// Compensate for the local four-point Dock guard only where the picture
@@ -169,6 +170,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   bool _windowActive = false;
   bool _hostLocked = false;
   bool _shellDialogOpen = false;
+  bool _openedTerminal = false;
   PortMappingClient? _inlineShellMapper;
   bool get _windowAllowsControl => widget.window?.hostLocked != true;
   bool get _windowAcceptsInput =>
@@ -378,6 +380,12 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
         unawaited(window.call<void>('markActive', _session.viewOnly));
       }
     }
+    if (!_openedTerminal && widget.request.openTerminal && _shellMapping != null && !_closing) {
+      _openedTerminal = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_closing) unawaited(_openShellAssistance());
+      });
+    }
     _hasStreamed |= _session.hasReceivedFirstFrame;
     if (_session.phase == SessionPhase.ended || _session.phase == SessionPhase.failed) {
       _releaseQuickLaunch();
@@ -586,13 +594,10 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     }
     setState(() => _shellDialogOpen = true);
     try {
-      await showMacosSheet<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => ShellAssistanceSheet(
-          mapping: mapping,
-          deviceId: widget.request.targetDeviceId,
-        ),
+      await openTerminals(
+        context,
+        () => mounted && !_closing && !_session.viewOnly && !_hostLocked ? _shellMapping?.terminals : null,
+        terminalLabels(context),
       );
     } finally {
       if (mounted) {
@@ -1693,8 +1698,8 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
               } : null,
             ),
             _item(
-              context.l10n.shellAssistance,
-              _shellMapping != null ? () => unawaited(_openShellAssistance()) : null,
+              context.l10n.termList,
+              !_session.viewOnly && _shellMapping != null ? () => unawaited(_openShellAssistance()) : null,
             ),
             if (!macHost)
               _item(

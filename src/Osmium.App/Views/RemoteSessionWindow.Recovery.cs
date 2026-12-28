@@ -15,6 +15,8 @@ public sealed partial class RemoteSessionWindow
         public bool? Fullscreen;
         public bool Immersive;
         public PortMappingRule[] Mappings = [];
+        public bool OpenTerminal;
+        public uint TerminalId;
     }
 
     internal Continuity? Continuation { get; init; }
@@ -70,6 +72,13 @@ public sealed partial class RemoteSessionWindow
         if (!_firstVideoFrameSeen || !_sessionMutuallyEstablished || Continuation is not { } state) return;
         state.Hint ??= new InterruptedSession(_launchArgs.TargetDeviceId, IsViewOnly);
         state.StartFailures = 0;
+        if (state.OpenTerminal && ShellMapping != null)
+        {
+            state.OpenTerminal = false;
+            uint resume = state.TerminalId;
+            state.TerminalId = 0;
+            OpenTerminalManager(resume);
+        }
         if (state.Fullscreen is not bool fullscreen) return;
         state.Fullscreen = null;
         if (state.Immersive && !_isImmersiveFullscreen) ToggleImmersiveFullscreen();

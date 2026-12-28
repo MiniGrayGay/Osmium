@@ -166,6 +166,7 @@ public sealed partial class PeerDevicePage : Page
         DockFileTransferLabel.Text = LocalizationService.GetString("FileTransfer_Title");
         AutomationProperties.SetName(DockFileTransferBtn, DockFileTransferLabel.Text);
         MenuViewOnlyItem.Text = LocalizationService.GetString("Peer_ViewOnlyAction");
+        MenuTerminalItem.Text = LocalizationService.GetString("Term_Title");
         MenuRenameItem.Text = LocalizationService.GetString("Set_DeviceRenameTitle");
         MenuDeviceAnnotationsItem.Text = LocalizationService.GetString("DeviceAnnotation_Edit");
         MenuCopyIdItem.Text = LocalizationService.GetString("Peer_CopyIdAction");
@@ -248,7 +249,7 @@ public sealed partial class PeerDevicePage : Page
         AutomationProperties.SetHelpText(WallpaperConnectBtn, hint ?? string.Empty);
         WallpaperConnectBtn.IsEnabled = canConnect;
         DockViewOnlyBtn.IsEnabled = canConnect;
-        MenuConnectItem.IsEnabled = canConnect && !_wallpaperViewOnly;
+        MenuConnectItem.IsEnabled = MenuTerminalItem.IsEnabled = canConnect && !_wallpaperViewOnly;
         MenuViewOnlyItem.IsEnabled = canConnect;
     }
 

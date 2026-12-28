@@ -138,7 +138,10 @@ public sealed partial class PeerDevicePage : Page
     private void ConnectViewOnly_Click(object sender, RoutedEventArgs e)
         => _ = StartSameAccountConnectAsync(viewOnly: true);
 
-    private async Task StartSameAccountConnectAsync(bool viewOnly)
+    private void ConnectTerminal_Click(object sender, RoutedEventArgs e)
+        => _ = StartSameAccountConnectAsync(viewOnly: false, openTerminal: true);
+
+    private async Task StartSameAccountConnectAsync(bool viewOnly, bool openTerminal = false)
     {
         var device = App.Engine.AccountService.FindPeerDevice(_targetDeviceId);
         if (_isConnecting || App.Engine.Coordinator.RemainingConnectCooldownMs > 0 ||
@@ -167,7 +170,8 @@ public sealed partial class PeerDevicePage : Page
                 ? DeviceIdentity.FormatDeviceId(targetId)
                 : PeerDeviceNameText.Text;
             await app.RunRemoteConnectionAsync(targetName,
-                (ui, token) => App.Engine.Coordinator.ConnectToSameAccountDeviceAsync(targetId, viewOnly, token, ui));
+                (ui, token) => App.Engine.Coordinator.ConnectToSameAccountDeviceAsync(targetId, viewOnly, token, ui),
+                openTerminal: openTerminal);
         }
         catch (Exception ex)
         {

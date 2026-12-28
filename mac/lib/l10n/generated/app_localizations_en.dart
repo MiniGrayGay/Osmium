@@ -91,6 +91,240 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hardwareKeyNameLimit => 'Enter a key name of up to 40 characters.';
 
   @override
+  String get termAdmin => 'Request administrator access';
+
+  @override
+  String get termAdminHost => 'Open an administrator terminal here';
+
+  @override
+  String get termAdminPrompt => 'The controller requests an administrator terminal on this computer. Allow only if you trust the user. The system may ask you to confirm or enter a password locally. Close the administrator terminal to end this access.';
+
+  @override
+  String get termAdminInfo => 'Authorize in the system window on the remote computer. Osmium never stores or fills in your system password. After reconnecting, you can continue in the same system window while it remains open and authorized.';
+
+  @override
+  String get termAdminDenied => 'Authorization was denied or unavailable on this computer.';
+
+  @override
+  String get termAdminRequested => 'System authorization requested. Switch back to the remote desktop to continue.';
+
+  @override
+  String get termLeftKey => '←';
+
+  @override
+  String get termRightKey => '→';
+
+  @override
+  String get termUpKey => '↑';
+
+  @override
+  String get termDownKey => '↓';
+
+  @override
+  String get termTitle => 'Terminal';
+
+  @override
+  String get termList => 'Terminals';
+
+  @override
+  String get termLocal => 'Local terminals';
+
+  @override
+  String get termNew => 'New terminal';
+
+  @override
+  String get termRefresh => 'Refresh';
+
+  @override
+  String get termOpen => 'Open';
+
+  @override
+  String get termDetach => 'Detach';
+
+  @override
+  String get termTerminate => 'Terminate';
+
+  @override
+  String get termEndConfirm => 'This closes the terminal and ends its running tasks. This cannot be undone.';
+
+  @override
+  String get termCancel => 'Cancel';
+
+  @override
+  String get termOK => 'OK';
+
+  @override
+  String get termEmpty => 'No terminals yet';
+
+  @override
+  String get termLoading => 'Loading terminals';
+
+  @override
+  String get termDefault => 'Default shell';
+
+  @override
+  String get termPowerShell => 'PowerShell';
+
+  @override
+  String get termCmd => 'Command Prompt';
+
+  @override
+  String get termShell => 'System shell';
+
+  @override
+  String get termGit => 'Git terminal';
+
+  @override
+  String get termGitBash => 'Git Bash';
+
+  @override
+  String get termAttached => 'Attached';
+
+  @override
+  String get termIdle => 'Detached';
+
+  @override
+  String get termUnavailable => 'Terminal unavailable. Check encryption and input permissions.';
+
+  @override
+  String get termDenied => 'The remote computer declined terminal access.';
+
+  @override
+  String get termBusy => 'The terminal is busy or the session limit was reached.';
+
+  @override
+  String get termWait => 'Waiting for approval';
+
+  @override
+  String get termEnded => 'Terminal disconnected.';
+
+  @override
+  String get termTimeout => 'Approval timed out. Try again.';
+
+  @override
+  String get termOld => 'This version supports a single terminal only. Closing the window ends that terminal.';
+
+  @override
+  String get termIdleTime => 'Terminal idle timeout';
+
+  @override
+  String get termIdleInfo => 'End detached terminals after 1 to 10080 minutes. The default is 1440 minutes.';
+
+  @override
+  String get termMinutes => ' min';
+
+  @override
+  String get termHours => ' h';
+
+  @override
+  String get termSeconds => ' s';
+
+  @override
+  String get termRetained => 'Idle timeout after detaching';
+
+  @override
+  String get termElapsed => 'Running time';
+
+  @override
+  String get termLeft => 'Remaining';
+
+  @override
+  String get termManage => 'Manage terminals';
+
+  @override
+  String get termBack => 'Back to list';
+
+  @override
+  String get termKeys => 'Shortcuts';
+
+  @override
+  String get termCopy => 'Copy selection';
+
+  @override
+  String get termPaste => 'Paste';
+
+  @override
+  String get termPasteConfirm => 'The clipboard contains line breaks or control characters. Pasting could run commands immediately. Continue?';
+
+  @override
+  String get termClear => 'Clear screen';
+
+  @override
+  String get termInterrupt => 'Interrupt';
+
+  @override
+  String get termUp => 'Previous command';
+
+  @override
+  String get termDown => 'Next command';
+
+  @override
+  String get termFind => 'Find';
+
+  @override
+  String get termZoomIn => 'Larger font';
+
+  @override
+  String get termZoomOut => 'Smaller font';
+
+  @override
+  String get termResetFont => 'Reset font size';
+
+  @override
+  String get termKeyboard => 'Keyboard';
+
+  @override
+  String get termExpired => 'This terminal has ended. Refresh the list.';
+
+  @override
+  String get termDefaultInfo => 'Prefer PowerShell and fall back to cmd.';
+
+  @override
+  String get termQuick => 'Quick keys';
+
+  @override
+  String get termAuth => 'Allow creating, resuming and stopping terminals during this encrypted session. Detached processes remain until the idle timeout. A new connection requires fresh approval.';
+
+  @override
+  String get termLocalInfo => 'Manage terminals kept on this computer. Terminating a session ends its running tasks.';
+
+  @override
+  String get termMore => 'More actions';
+
+  @override
+  String get termCtrl => 'Ctrl';
+
+  @override
+  String get termAlt => 'Alt';
+
+  @override
+  String get termTab => 'Tab';
+
+  @override
+  String get termEsc => 'Esc';
+
+  @override
+  String get termHome => 'Home';
+
+  @override
+  String get termEnd => 'End';
+
+  @override
+  String get termEnter => 'Enter';
+
+  @override
+  String get termSwitch => 'Switch terminal';
+
+  @override
+  String get termTooLong => 'Paste is limited to 128 KiB. Split this text into smaller parts.';
+
+  @override
+  String get termSession => 'Session';
+
+  @override
+  String get termLocalOnly => 'Host terminals can only be managed locally.';
+
+  @override
   String get inkMode => 'Annotate';
 
   @override

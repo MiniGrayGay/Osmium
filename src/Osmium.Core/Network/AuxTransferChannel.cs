@@ -252,8 +252,8 @@ public sealed class AuxTransferChannel : IDisposable
     internal Action<byte[]>? WorkspaceControlReceived { get; set; }
     internal Func<uint, long, WorkspaceFileSink?>? OpenWorkspaceFile { get; set; }
     internal void EnablePortMappingHost(Func<string, int, CancellationToken, Task<bool>> approve,
-        Func<bool, CancellationToken, Task<bool>>? approveShell) =>
-        _portMappingHost = new PortMappingHost(this, approve, approveShell);
+        Func<bool, CancellationToken, Task<bool>>? approveShell, TerminalAccess? access = null) =>
+        _portMappingHost = new PortMappingHost(this, approve, approveShell, access);
 
     public AuxTransferChannel(
         bool isController,

@@ -274,7 +274,9 @@ public sealed partial class RemoteSessionWindow : Window
         }
     }
 
-    private void OpenShellAssistance_Click(object sender, RoutedEventArgs args)
+    private void OpenShellAssistance_Click(object sender, RoutedEventArgs args) => OpenTerminalManager(0);
+
+    private void OpenTerminalManager(uint resume)
     {
         if (ShellMapping is not { } mapping) return;
         if (_shellAssistance is { } open)
@@ -282,7 +284,7 @@ public sealed partial class RemoteSessionWindow : Window
             open.Activate();
             return;
         }
-        var window = new ShellAssistanceWindow(mapping, _launchArgs.TargetDeviceId);
+        var window = new ShellAssistanceWindow(mapping, _launchArgs.TargetDeviceId, resume);
         _shellAssistance = window;
         window.Closed += (_, _) => Interlocked.CompareExchange(ref _shellAssistance, null, window);
         window.Activate();

@@ -806,6 +806,10 @@ public static partial class NativeMethods
 
     [LibraryImport(DllName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial void Osmium_LocalConsent(int begin);
+
+    [LibraryImport(DllName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int Osmium_HostSendAuxData(IntPtr hostHandle, byte[] data, int length);
 
     public static int Osmium_StartClientEmbedded(

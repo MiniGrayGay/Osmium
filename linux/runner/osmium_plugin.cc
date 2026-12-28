@@ -161,7 +161,7 @@ void ChooseClipboardFileDestination(GtkWindow* window, FlMethodCall* call) {
     }
     Respond(FL_METHOD_CALL(data), value);
     g_object_unref(dialog);
-  }), g_object_ref(call), +[](gpointer data, GClosure*) { g_object_unref(data); }, G_CONNECT_DEFAULT);
+  }), g_object_ref(call), +[](gpointer data, GClosure*) { g_object_unref(data); }, GConnectFlags{});
   gtk_native_dialog_show(GTK_NATIVE_DIALOG(dialog));
 }
 

@@ -32,7 +32,7 @@ bool IsAttachment(WebKitWebView* view, const char* uri) {
   const char* page = view ? webkit_web_view_get_uri(view) : nullptr;
   return page && uri && g_str_has_prefix(uri, "blob:https://feedback.osmium.org.cn/") &&
          g_regex_match_simple("^https://feedback\\.osmium\\.org\\.cn/d/[1-9][0-9]{0,11}([?#]|$)", page,
-                              G_REGEX_DEFAULT, G_REGEX_MATCH_DEFAULT);
+                              GRegexCompileFlags{}, GRegexMatchFlags{});
 }
 
 gboolean SaveAttachment(WebKitDownload* download, const char* suggested, gpointer) {
@@ -132,7 +132,7 @@ bool OpenFeedbackWindow(GtkWindow* parent, FlMethodCall* call, const char* title
   if (!title || !ticket || !payload || fl_value_get_type(payload) != FL_VALUE_TYPE_UINT8_LIST ||
       fl_value_get_length(payload) > 10000000 || ((!*ticket || suggest) && fl_value_get_length(payload))) return false;
   if (*ticket && (std::strlen(ticket) != 90 || !g_regex_match_simple("^fb_[a-zA-Z0-9_-]{43}\\.[a-zA-Z0-9_-]{43}$", ticket,
-      G_REGEX_DEFAULT, G_REGEX_MATCH_DEFAULT))) return false;
+      GRegexCompileFlags{}, GRegexMatchFlags{}))) return false;
   CloseFeedbackWindow(parent);
   auto* window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
   gtk_window_set_transient_for(GTK_WINDOW(window), parent);

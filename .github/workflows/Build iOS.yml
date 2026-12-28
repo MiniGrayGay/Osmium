@@ -44,7 +44,11 @@ jobs:
         run: |
           flutter pub get --enforce-lockfile
           flutter analyze --no-pub
-          flutter build ios --release --no-codesign --no-pub
+          log="$RUNNER_TEMP/osmium-ios-build.log"
+          if ! flutter build ios --release --no-codesign --no-pub --verbose >"$log" 2>&1; then
+            grep -E 'PhaseScriptExecution |CompileC |CompileSwift |CompileAssetCatalog |error:|fatal error|In file included from |Failed to build|Unsupported architecture|Command .* failed' "$log" | tail -n 120 || true
+            exit 1
+          fi
 
       - name: Verify native engine exports
         run: |

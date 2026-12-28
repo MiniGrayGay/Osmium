@@ -763,6 +763,7 @@ struct Host {
           allowPrivacyScreen(allowPrivacy && !view && !extendedDisplay),
           isExtendedDisplay(extendedDisplay), targetDisplayId(targetDisplay),
           privacyWallpaper(extendedDisplay ? nil : wallpaper), showCursor(cursor), profile(p) {
+        if (source) CGEventSourceSetUserData(source, kRemoteInputTag);
         keys.fill(-1);
         clientSupportsFec.store((profile.hdr.flags & proto::kPeerCapVideoFec) != 0);
     }
@@ -834,7 +835,8 @@ struct Host {
             }
         }
         CGEventSetFlags(event, flags);
-        CGEventSetIntegerValueField(event, kCGEventSourceUserData, kRemoteInputTag);
+        if (!source && CGEventGetType(event) == kCGEventKeyDown)
+            CGEventSetIntegerValueField(event, kCGEventSourceUserData, kRemoteInputTag);
         // The lock screen's password field ignores session-level events; inject at the HID level there.
         CGEventPost(screenLocked.load() ? kCGHIDEventTap : kCGSessionEventTap, event);
         CFRelease(event);

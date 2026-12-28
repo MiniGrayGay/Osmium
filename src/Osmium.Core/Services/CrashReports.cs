@@ -12,6 +12,7 @@ public static class CrashReports
         "Osmium", "Diagnostics");
     private static readonly string Disabled = Path.Combine(Root, "disabled");
     private static readonly string Subject = Path.Combine(Root, "session");
+    private static readonly string LaunchFile = Path.Combine(Root, "launch");
     private static readonly object Gate = new();
     private static readonly Timer Timer = new(static state => { _ = FlushAsync(); }, null, Timeout.Infinite, Timeout.Infinite);
     private static AccountService? _account;
@@ -34,6 +35,7 @@ public static class CrashReports
         {
             if (_account == account) return;
             if (_account is not null) _account.SessionChanged -= Bind;
+            else AppDomain.CurrentDomain.ProcessExit += (_, _) => EndLaunch();
             _account = account;
             account.SessionChanged += Bind;
             Bind();
@@ -76,6 +78,8 @@ public static class CrashReports
         foreach (var path in Directory.EnumerateFiles(Root, "*.report*")) File.Delete(path);
         File.Delete(Subject);
         File.Delete(Subject + ".tmp");
+        File.Delete(LaunchFile);
+        File.Delete(LaunchFile + ".tmp");
     }
 
     private static void Stop()
@@ -107,6 +111,37 @@ public static class CrashReports
                 _owner = owner;
                 DpapiStorageHelper.WriteBytesAtomic(Subject, Encoding.ASCII.GetBytes(owner));
                 Timer.Change(8000 + Random.Shared.Next(8000), Timeout.Infinite);
+                if (NativeCrashHistory.Register(LaunchFile, owner) is { } previous)
+                {
+                    var token = _run.Token;
+                    _ = Task.Run(() => ImportNative(owner, previous, token));
+                }
+            }
+        }
+        catch {}
+    }
+
+    private static void EndLaunch()
+    {
+        if (!Monitor.TryEnter(Gate)) return;
+        try
+        {
+            if (_owner is { } owner && NativeCrashHistory.Read(LaunchFile, owner)?.Pid == Environment.ProcessId)
+                File.Delete(LaunchFile);
+        }
+        catch {}
+        finally { Monitor.Exit(Gate); }
+    }
+
+    private static void ImportNative(string owner, NativeCrashHistory.Launch previous, CancellationToken token)
+    {
+        try
+        {
+            if (token.IsCancellationRequested || NativeCrashHistory.Find(previous, token) is not { } fault) return;
+            lock (Gate)
+            {
+                if (Enabled && !token.IsCancellationRequested && _owner == owner)
+                    Save(owner, CrashEvent.Encode(fault));
             }
         }
         catch {}
@@ -129,31 +164,33 @@ public static class CrashReports
             long minute = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60;
             if (_minute != minute) { _minute = minute; _count = 0; }
             if (stage == "TaskScheduler.UnobservedTaskException" && ++_count > 5) return;
-            var plain = CrashEvent.Encode(stage, exception, startup);
-            try
-            {
-                if (plain.Length > 30000) return;
-                var cipher = DpapiStorageHelper.ProtectBytes(plain, Encoding.ASCII.GetBytes(owner), "Osmium", false);
-                if (cipher == null) return;
-                Directory.CreateDirectory(Root);
-                var path = Path.Combine(Root, $"{DateTime.UtcNow.Ticks}-{Guid.NewGuid():N}.report");
-                DpapiStorageHelper.WriteBytesAtomic(path, cipher);
-                foreach (var stale in Directory.EnumerateFiles(Root, "*.report").OrderDescending().Skip(24))
-                    File.Delete(stale);
-                if (_sending) _queuedDuringFlush = true;
-                else if (_owner == owner && _retryAt <= Environment.TickCount64)
-                    Timer.Change(4500 + Random.Shared.Next(3000), Timeout.Infinite);
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(plain);
-            }
+            Save(owner, CrashEvent.Encode(stage, exception, startup));
+            if (stage != "TaskScheduler.UnobservedTaskException") EndLaunch();
         }
         catch {}
         finally
         {
             Monitor.Exit(Gate);
         }
+    }
+
+    private static void Save(string owner, byte[] plain)
+    {
+        try
+        {
+            if (plain.Length > 30000) return;
+            var cipher = DpapiStorageHelper.ProtectBytes(plain, Encoding.ASCII.GetBytes(owner), "Osmium", false);
+            if (cipher == null) return;
+            Directory.CreateDirectory(Root);
+            var path = Path.Combine(Root, $"{DateTime.UtcNow.Ticks}-{Guid.NewGuid():N}.report");
+            DpapiStorageHelper.WriteBytesAtomic(path, cipher);
+            foreach (var stale in Directory.EnumerateFiles(Root, "*.report").OrderDescending().Skip(24))
+                File.Delete(stale);
+            if (_sending) _queuedDuringFlush = true;
+            else if (_owner == owner && _retryAt <= Environment.TickCount64)
+                Timer.Change(4500 + Random.Shared.Next(3000), Timeout.Infinite);
+        }
+        finally { CryptographicOperations.ZeroMemory(plain); }
     }
 
     private static byte[] ReadBatch(string owner, List<string> files, bool single)

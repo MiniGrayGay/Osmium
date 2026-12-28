@@ -68,6 +68,25 @@ internal static class CrashEvent
         return frames;
     }
 
+    internal static byte[] Encode(NativeCrashHistory.Fault fault)
+    {
+        var version = Environment.OSVersion.Version;
+        string suffix = fault.Offset.Length == 0 ? "" : "+0x" + fault.Offset;
+        return JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            id = Guid.NewGuid().ToString("N"),
+            at = fault.At,
+            release = fault.Release,
+            type = "Windows.NativeFault",
+            level = "fatal",
+            stage = "native",
+            code = $"0x{fault.Code:X8}",
+            message = "",
+            frames = new[] { Symbol(fault.Module + suffix, true) },
+            os = $"{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}"
+        }, Options);
+    }
+
     internal static byte[] Encode(string origin, Exception error, bool startup)
     {
         string stage = origin switch

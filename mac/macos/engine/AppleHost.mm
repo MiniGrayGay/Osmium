@@ -9,6 +9,8 @@
 #include <CoreAudio/CoreAudio.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <CoreVideo/CoreVideo.h>
+#include <IOKit/hidsystem/IOHIDLib.h>
+#include <IOKit/hidsystem/IOHIDParameter.h>
 #include <IOKit/hidsystem/IOLLEvent.h>
 #include <IOKit/pwr_mgt/IOPMLib.h>
 #include <VideoToolbox/VideoToolbox.h>
@@ -658,6 +660,7 @@ struct Host {
     bool lowLatencyFallback = false;
     proto::AuthRequestPayload profile;
     std::array<int, 256> keys;
+    std::optional<bool> pendingCapsLock;
     std::mutex gamepadMutex;
     std::array<std::vector<uint8_t>, 4> gamepadReports;
     std::array<bool, std::size(mouse)> buttons{};
@@ -818,9 +821,30 @@ struct Host {
     void Button(size_t i, bool down, CGPoint pos);
     void ReleaseInput();
 
-    void Post(CGEventRef event, bool modifiers = true) const {
+    bool CapsLockEnabled() {
+        const bool enabled = (CGEventSourceFlagsState(kCGEventSourceStateHIDSystemState) & kCGEventFlagMaskAlphaShift) != 0;
+        if (pendingCapsLock == enabled) pendingCapsLock.reset();
+        return pendingCapsLock.value_or(enabled);
+    }
+
+    void ToggleCapsLock() {
+        pendingCapsLock = !CapsLockEnabled();
+        auto service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching(kIOHIDSystemClass));
+        if (!service) return;
+        io_connect_t connection = IO_OBJECT_NULL;
+        const auto result = IOServiceOpen(service, mach_task_self(), kIOHIDParamConnectType, &connection);
+        IOObjectRelease(service);
+        if (result != KERN_SUCCESS) return;
+        IOHIDSetModifierLockState(connection, kIOHIDCapsLockState, *pendingCapsLock);
+        IOServiceClose(connection);
+    }
+
+    void Post(CGEventRef event, bool modifiers = true) {
         if (!event) return;
         CGEventFlags flags = 0;
+        const auto type = CGEventGetType(event);
+        if (modifiers && (type == kCGEventKeyDown || type == kCGEventKeyUp || type == kCGEventFlagsChanged) &&
+            CapsLockEnabled()) flags |= kCGEventFlagMaskAlphaShift;
         if (modifiers) for (int key : keys) {
             switch (key) {
             case kVK_Shift: flags |= kCGEventFlagMaskShift | NX_DEVICELSHIFTKEYMASK; break;
@@ -835,7 +859,7 @@ struct Host {
             }
         }
         CGEventSetFlags(event, flags);
-        if (!source && CGEventGetType(event) == kCGEventKeyDown)
+        if (!source && type == kCGEventKeyDown)
             CGEventSetIntegerValueField(event, kCGEventSourceUserData, kRemoteInputTag);
         // The lock screen's password field ignores session-level events; inject at the HID level there.
         CGEventPost(screenLocked.load() ? kCGHIDEventTap : kCGSessionEventTap, event);
@@ -2236,12 +2260,17 @@ void Host::Key(uint16_t vk, bool down, bool extended) {
         const bool repeat = held >= 0;
         if (!repeat) held = MacKey(vk, extended);
         if (held < 0) return;
+        if (held == kVK_CapsLock) {
+            if (!repeat) ToggleCapsLock();
+            return;
+        }
         auto event = CGEventCreateKeyboardEvent(source, held, true);
         if (event && repeat) CGEventSetIntegerValueField(event, kCGKeyboardEventAutorepeat, 1);
         Post(event);
     } else if (held >= 0) {
         const int key = held;
         held = -1;
+        if (key == kVK_CapsLock) return;
         Post(CGEventCreateKeyboardEvent(source, key, false));
     }
 }

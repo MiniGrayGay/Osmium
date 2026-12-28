@@ -10,7 +10,8 @@ Set-StrictMode -Version Latest
 $revision = '1b5b1a0ccc05ce5c8b5931dc303666975b57f498'
 $architecture = $Architecture.ToLowerInvariant()
 $patch = Join-Path $PSScriptRoot "$Version-graphics.patch"
-$inputId = "$revision/$architecture/$((Get-FileHash -LiteralPath $patch).Hash)/$((Get-FileHash -LiteralPath $PSCommandPath).Hash)"
+$restore = Join-Path $PSScriptRoot 'Restore-WinUIInputs.ps1'
+$inputId = "$revision/$architecture/$((Get-FileHash -LiteralPath $patch).Hash)/$((Get-FileHash -LiteralPath $PSCommandPath).Hash)/$((Get-FileHash -LiteralPath $restore).Hash)"
 $target = [IO.Path]::GetFullPath($Destination)
 $runtime = Join-Path $target 'Microsoft.ui.xaml.dll'
 $manifest = Join-Path $target 'winui-build.json'
@@ -55,6 +56,20 @@ if ((Test-Path -LiteralPath $manifest) -and (Test-Path -LiteralPath $runtime) -a
     }
 }
 
+$installer = [Environment]::GetFolderPath('ProgramFilesX86')
+$vswhere = Join-Path $installer 'Microsoft Visual Studio\Installer\vswhere.exe'
+if (!(Test-Path -LiteralPath $vswhere -PathType Leaf)) { throw 'WinUI requires Visual Studio 2022 or later with MSBuild and C++ tools.' }
+$components = @('Microsoft.Component.MSBuild', 'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', 'Microsoft.VisualStudio.Component.VC.ATL')
+if ($architecture -eq 'arm64') {
+    $components += @('Microsoft.VisualStudio.Component.VC.Tools.ARM64', 'Microsoft.VisualStudio.Component.VC.ATL.ARM64')
+}
+$vs = & $vswhere -products '*' -version '[17.0,)' -prerelease -latest -requires @components -property installationPath
+if ($LASTEXITCODE -ne 0 -or !$vs) {
+    throw "Missing Visual Studio C++ components for WinUI ($architecture). Check the WinUI src/.vsconfig prerequisites, especially $($components -join ', ')."
+}
+$devcmd = Join-Path $vs 'Common7\Tools\VsDevCmd.bat'
+if (!(Test-Path -LiteralPath $devcmd -PathType Leaf)) { throw 'Visual Studio developer command prompt not found.' }
+
 $tempRoot = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).ProviderPath.TrimEnd('\')
 $leaf = 'mux-' + [Guid]::NewGuid().ToString('N').Substring(0, 12)
 $scratch = Join-Path $tempRoot $leaf
@@ -78,14 +93,20 @@ try {
     $source = Join-Path $scratch 'src'
     $init = Join-Path $source 'init.cmd'
     $lines = [IO.File]::ReadAllLines($init)
-    $filtered = @($lines | Where-Object { $_ -notmatch 'GenerateTestPfx\.ps1|^xcopy .*winui\.natvis' })
-    if ($filtered.Count -ne $lines.Count - 2) { throw 'Unexpected WinUI initialization steps' }
+    $filtered = @($lines | Where-Object { $_ -notmatch 'GenerateTestPfx\.ps1|^xcopy .*winui\.natvis|^doskey /macrofile=' })
+    if ($filtered.Count -ne $lines.Count - 3) { throw 'Unexpected WinUI initialization steps' }
     [IO.File]::WriteAllLines($init, [string[]]$filtered, [Text.UTF8Encoding]::new($false))
     if ($source -match '[\s&!()]') {
         $source = (New-Object -ComObject Scripting.FileSystemObject).GetFolder($source).ShortPath
     }
     if ($source -match '[\s&!()]') { throw 'WinUI requires a Windows temporary path without spaces' }
     Set-Location -LiteralPath $source
+    Copy-Item -LiteralPath $restore -Destination (Join-Path $source 'Restore-WinUIInputs.ps1')
+    $env:OSMIUM_VSDEVCMD = $devcmd
+    $env:NUGET_PACKAGES = Join-Path $source 'packages'
+    $env:NUGET_HTTP_CACHE_PATH = Join-Path $source '.nuget-cache'
+    $env:DOTNET_CLI_HOME = Join-Path $source '.cli-home'
+    $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
     $env:CL = '/MP2'
     $env:MSBUILDDISABLENODEREUSE = '1'
     $env:MSBuildSDKsPath = $null
@@ -94,7 +115,13 @@ try {
     $env:VisualStudioVersion = $null
     $env:DevEnvDir = $null
     $env:EnvironmentInitialized = $null
-    & $env:ComSpec /d /c "call init.cmd ${architecture}fre /nopgo /notitle & call Build.cmd mux /muxfinal /restore /b"
+    $steps = @(
+        ('call "%OSMIUM_VSDEVCMD%" -no_logo -host_arch=amd64 -arch=' + $architecture),
+        ('call init.cmd ' + $architecture + 'fre /envonly /nopgo /notitle'),
+        ('powershell.exe -NoProfile -NonInteractive -File Restore-WinUIInputs.ps1 -Architecture ' + $architecture),
+        'call Build.cmd mux /muxfinal /restore /b'
+    )
+    & $env:ComSpec /d /c ($steps -join ' && ')
     if ($LASTEXITCODE -ne 0) { throw "Native WinUI $architecture build failed" }
     $built = Join-Path $source "BuildOutput\packaging\Release\runtimes\win10-$architecture\native\Microsoft.ui.xaml.dll"
     Assert-WinUIArchitecture $built

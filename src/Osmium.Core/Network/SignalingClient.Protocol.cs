@@ -440,6 +440,9 @@ public sealed partial class SignalingClient : IDisposable
                 case "remote_update_req":
                     ReceiveRemoteUpdate(socket, root);
                     break;
+                case "quick_launch_steam_req":
+                    ReceiveSteamLibrary(socket, root);
+                    break;
                 case "quick_launch_apps_sync":
                 {
                     QuickLaunchAppsSyncReceived?.Invoke();
@@ -515,6 +518,10 @@ public sealed partial class SignalingClient : IDisposable
                 {
                     var args = new QuickLaunchStartRequestEventArgs
                     {
+                        SteamMode = root.TryGetProperty("steamMode", out var mode) && mode.ValueKind == JsonValueKind.String
+                            ? mode.GetString() : null,
+                        SteamAction = root.TryGetProperty("steamAction", out var action) && action.ValueKind == JsonValueKind.String
+                            ? action.GetString() : null,
                         RequestId = root.TryGetProperty("requestId", out var rid) &&
                                     rid.ValueKind == JsonValueKind.String
                             ? rid.GetString() ?? string.Empty

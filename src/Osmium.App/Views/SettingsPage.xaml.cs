@@ -685,6 +685,9 @@ public sealed partial class SettingsPage : Page
         SecLocalLogsTitle.Text = LocalizationService.GetString("Set_SecLocalLogs");
         RowLocalLogs.Title = LocalizationService.GetString("Set_LocalLogsTitle");
         RowCrashReporting.Title = LocalizationService.GetString("Set_CrashReporting");
+        RowSteamPreferences.Title = LocalizationService.GetString("Steam_Settings");
+        RowSteamPreferences.Description = LocalizationService.GetString("Steam_PolicyHint");
+        BtnSteamPreferences.Content = LocalizationService.GetString("Steam_Manage");
         RowCrashReporting.Description = LocalizationService.GetString("Set_CrashReportingDesc");
         RowShellCredentials.Title = LocalizationService.GetString("Shell_Credentials");
         RowShellCredentials.Description = LocalizationService.GetString("Shell_CredentialsDescription");

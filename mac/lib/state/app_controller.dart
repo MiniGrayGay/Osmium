@@ -1397,6 +1397,24 @@ class AppController extends ChangeNotifier {
 
   String _formatQuickLaunchError(int code, String reason) {
     switch (reason.toUpperCase()) {
+      case 'STEAM_MISSING':
+        return appStrings.steamMissing;
+      case 'STEAM_GAME_MISSING':
+        return appStrings.steamGameMissing;
+      case 'STEAM_DISABLED':
+        return appStrings.steamDisabled;
+      case 'STEAM_UNSUPPORTED':
+        return appStrings.steamNotSupported;
+      case 'STEAM_DEVICE_OFFLINE':
+        return appStrings.steamOfflineHost;
+      case 'STEAM_BUSY':
+        return appStrings.steamBusy;
+      case 'STEAM_CLIENT_INVALID':
+        return appStrings.steamInvalidClient;
+      case 'STEAM_RESTART_REQUIRED':
+        return appStrings.steamRestart;
+      case 'STEAM_MODE_REQUIRED':
+        return appStrings.steamChoose;
       case 'DIRECTORY_NOT_FOUND':
       case 'PATH_NOT_FOUND':
         return appStrings.remoteDirectoryMissing;
@@ -1586,6 +1604,8 @@ class AppController extends ChangeNotifier {
         appId: app.id,
         exePath: app.exePath,
         appName: app.name,
+        steamMode: app.steamMode,
+        steamAction: app.steamAction,
       );
       if (!sent) {
         return (

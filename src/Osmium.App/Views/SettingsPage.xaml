@@ -329,6 +329,9 @@
                                           Style="{StaticResource OsmiumCompactToggleStyle}"
                                           Toggled="CrashReportingSwitch_Toggled" />
                         </controls:SettingsRowCard>
+                        <controls:SettingsRowCard x:Name="RowSteamPreferences" Glyph="&#xE7FC;">
+                            <Button x:Name="BtnSteamPreferences" CornerRadius="7" Click="BtnSteamPreferences_Click" />
+                        </controls:SettingsRowCard>
                     </StackPanel>
 
 

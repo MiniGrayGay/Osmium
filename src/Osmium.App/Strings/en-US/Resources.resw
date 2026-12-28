@@ -1832,4 +1832,67 @@
   <data name="Set_SessionClipboardDesc" xml:space="preserve"><value>Allow clipboard sharing when controlling another device or being controlled. Turning this off stops text, image and file sharing via the clipboard without changing device preferences or standalone file transfer.</value></data>
   <data name="Session_ClipboardDisabledBySettings" xml:space="preserve"><value>Clipboard sharing is disabled in settings</value></data>
   <data name="Set_SessionClipboardLocked" xml:space="preserve"><value>While this device is being controlled, sharing can only be turned off. You can turn it back on after the session.</value></data>
+  <data name="Steam_Library" xml:space="preserve"><value>Steam library</value></data>
+  <data name="Steam_LibraryHint" xml:space="preserve"><value>Browse Steam games and software installed on your Windows PC</value></data>
+  <data name="Steam_Search" xml:space="preserve"><value>Search by name or Steam AppID</value></data>
+  <data name="Steam_Refresh" xml:space="preserve"><value>Rescan</value></data>
+  <data name="Steam_Installed" xml:space="preserve"><value>Installed</value></data>
+  <data name="Steam_Added" xml:space="preserve"><value>Added</value></data>
+  <data name="Steam_Select" xml:space="preserve"><value>Choose an app</value></data>
+  <data name="Steam_Add" xml:space="preserve"><value>Add to Quick Launch</value></data>
+  <data name="Steam_Empty" xml:space="preserve"><value>No installed apps match your search.</value></data>
+  <data name="Steam_Partial" xml:space="preserve"><value>Some libraries are unavailable. Other apps are shown.</value></data>
+  <data name="Steam_Missing" xml:space="preserve"><value>Steam was not found on this PC.</value></data>
+  <data name="Steam_GameMissing" xml:space="preserve"><value>This app was not found on the target PC. Rescan the Steam library.</value></data>
+  <data name="Steam_OfflineHost" xml:space="preserve"><value>The PC is offline. Its Steam library is unavailable.</value></data>
+  <data name="Steam_NotSupported" xml:space="preserve"><value>Update Osmium on the target Windows PC to a version with Steam library support.</value></data>
+  <data name="Steam_Unavailable" xml:space="preserve"><value>Steam information is temporarily unavailable. Try again later.</value></data>
+  <data name="Steam_Disabled" xml:space="preserve"><value>Enable Quick Launch on the Windows PC and sign in with the same account.</value></data>
+  <data name="Steam_Busy" xml:space="preserve"><value>An app or update is active in Steam. Finish it on the target PC before switching modes.</value></data>
+  <data name="Steam_Restart" xml:space="preserve"><value>Steam could not switch modes safely. Exit Steam normally on the target PC and try again.</value></data>
+  <data name="Steam_InvalidClient" xml:space="preserve"><value>The Steam client could not be verified as signed by Valve. Launch cancelled.</value></data>
+  <data name="Steam_Title" xml:space="preserve"><value>Steam launch mode</value></data>
+  <data name="Steam_Global" xml:space="preserve"><value>Default for all Steam apps</value></data>
+  <data name="Steam_Specific" xml:space="preserve"><value>Launch mode for this app</value></data>
+  <data name="Steam_Inherit" xml:space="preserve"><value>Use global setting</value></data>
+  <data name="Steam_Ask" xml:space="preserve"><value>Always ask</value></data>
+  <data name="Steam_Online" xml:space="preserve"><value>Launch online</value></data>
+  <data name="Steam_Offline" xml:space="preserve"><value>Launch offline</value></data>
+  <data name="Steam_Remember" xml:space="preserve"><value>Remember for this app</value></data>
+  <data name="Steam_Note" xml:space="preserve"><value>Switching modes may restart Steam. Offline mode requires a previous sign-in and completed updates. Some apps still require online verification.</value></data>
+  <data name="Steam_PolicyHint" xml:space="preserve"><value>Shared across devices on this account. Per-app choices override the global setting.</value></data>
+  <data name="Steam_Settings" xml:space="preserve"><value>Steam launch settings</value></data>
+  <data name="Steam_Overrides" xml:space="preserve"><value>App overrides</value></data>
+  <data name="Steam_SaveFailed" xml:space="preserve"><value>Could not sync Steam preferences. Try again later.</value></data>
+  <data name="Steam_Choose" xml:space="preserve"><value>Choose how to launch</value></data>
+  <data name="Steam_Confirm" xml:space="preserve"><value>Confirm</value></data>
+  <data name="Steam_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Steam_Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Steam_Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Steam_Previous" xml:space="preserve"><value>Previous</value></data>
+  <data name="Steam_Manage" xml:space="preserve"><value>Manage</value></data>
+  <data name="Steam_Launch" xml:space="preserve"><value>Launch</value></data>
+  <data name="Steam_Publisher" xml:space="preserve"><value>Publisher</value></data>
+  <data name="Steam_Version" xml:space="preserve"><value>File version</value></data>
+  <data name="Steam_Build" xml:space="preserve"><value>Steam build ID</value></data>
+  <data name="Steam_Size" xml:space="preserve"><value>Installed size</value></data>
+  <data name="Steam_Id" xml:space="preserve"><value>AppID</value></data>
+  <data name="Steam_About" xml:space="preserve"><value>About</value></data>
+  <data name="Steam_Community" xml:space="preserve"><value>Community hub</value></data>
+  <data name="Steam_Workshop" xml:space="preserve"><value>Workshop</value></data>
+  <data name="Steam_OpenWorkshop" xml:space="preserve"><value>Open Workshop in Steam</value></data>
+  <data name="Steam_NoWorkshop" xml:space="preserve"><value>This app does not support Steam Workshop</value></data>
+  <data name="Steam_NoDescription" xml:space="preserve"><value>Store information is unavailable. You can still launch this app.</value></data>
+  <data name="Steam_Unknown" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Steam_AuthHint" xml:space="preserve"><value>Complete any sign-in or launch options in Steam on the target PC.</value></data>
+  <data name="Steam_Target" xml:space="preserve"><value>Target PC</value></data>
+  <data name="Steam_NoHost" xml:space="preserve"><value>No online Windows PC has Quick Launch enabled.</value></data>
+  <data name="Steam_Loading" xml:space="preserve"><value>Loading Steam library</value></data>
+  <data name="Steam_OpenError" xml:space="preserve"><value>Could not open the link. Try again later.</value></data>
+  <data name="Steam_Details" xml:space="preserve"><value>View details</value></data>
+  <data name="Steam_AlreadyAdded" xml:space="preserve"><value>This app is already in Quick Launch for this PC.</value></data>
+  <data name="Steam_Saved" xml:space="preserve"><value>Saved</value></data>
+  <data name="Steam_Account" xml:space="preserve"><value>Sign in or switch Steam account</value></data>
+  <data name="Steam_Switch" xml:space="preserve"><value>Choose account and launch</value></data>
+  <data name="Steam_Guest" xml:space="preserve"><value>This opens the Steam account chooser on the target PC and may restart an idle Steam client. Only use a trusted PC. For a temporary login, add an account, turn off Remember me and scan the QR code with Steam Mobile. Sign out in Steam before leaving. Disconnecting does not sign you out.</value></data>
 </root>

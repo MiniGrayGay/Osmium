@@ -11,6 +11,7 @@ import 'package:osmium_network/crash_reports.dart';
 import 'package:macos_ui/macos_ui.dart';
 import 'package:osmium_network/cloud_providers.dart';
 
+import '../quick_launch/steam_controls.dart';
 import '../../core/strings.dart';
 import '../theme/osmium_typography.dart';
 import '../../core/constants/osmium_constants.dart';
@@ -481,6 +482,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           final busy = _changingDesktopOption;
           return _Group(
             children: [
+              if (app.isLoggedIn)
+                _Row(
+                  icon: CupertinoIcons.game_controller,
+                  title: context.l10n.steamSettings,
+                  caption: context.l10n.steamPolicyHint,
+                  captionMaxLines: null,
+                  trailing: OsmiumButton(
+                    secondary: true,
+                    onPressed: () => openSteamModes(context, steamControls(context, app)),
+                    child: OsmiumText(context.l10n.steamManage),
+                  ),
+                ),
               _Row(
                 icon: CupertinoIcons.exclamationmark_triangle,
                 title: context.l10n.crashReporting,

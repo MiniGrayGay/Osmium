@@ -746,6 +746,9 @@ public sealed class QuickLaunchValidateRequestEventArgs : EventArgs
 
 public sealed class QuickLaunchStartRequestEventArgs : EventArgs
 {
+    public string? SteamMode { get; init; }
+    public string? SteamAction { get; init; }
+
     public string RequestId
     {
         get;
@@ -1112,7 +1115,7 @@ public sealed partial class SignalingClient : IDisposable
             allowRemote = _allowRemote,
             allowStandaloneFiles = standaloneFiles,
             allowQuickLaunch = _allowQuickLaunch,
-            capabilities = new { remoteUpdate = CanReceiveRemoteUpdate },
+            capabilities = new { remoteUpdate = CanReceiveRemoteUpdate, steamLibrary = CanReadSteamLibrary },
             clientVersion = AppVersionInfo.Current,
             osVersion = Environment.OSVersion.VersionString,
             ltoken = reqLtoken,
@@ -1957,7 +1960,9 @@ public sealed partial class SignalingClient : IDisposable
         string targetDeviceId,
         string appId,
         string exePath,
-        string appName)
+        string appName,
+        string? steamMode = null,
+        string? steamAction = null)
     {
         if (!_isTransportRegistered) return Task.FromResult(false);
         return SendJsonAsync(new
@@ -1967,6 +1972,8 @@ public sealed partial class SignalingClient : IDisposable
             targetDeviceId = DeviceIdentity.NormalizeDeviceId(targetDeviceId),
             appId = appId ?? string.Empty,
             exePath = exePath ?? string.Empty,
+            steamMode,
+            steamAction,
             appName = appName ?? string.Empty
         });
     }

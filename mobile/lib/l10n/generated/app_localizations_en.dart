@@ -130,6 +130,195 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hardwareKeyNameLimit => 'Enter a key name of up to 40 characters.';
 
   @override
+  String get steamAccount => 'Sign in or switch Steam account';
+
+  @override
+  String get steamSwitch => 'Choose account and launch';
+
+  @override
+  String get steamGuest => 'This opens the Steam account chooser on the target PC and may restart an idle Steam client. Only use a trusted PC. For a temporary login, add an account, turn off Remember me and scan the QR code with Steam Mobile. Sign out in Steam before leaving. Disconnecting does not sign you out.';
+
+  @override
+  String get steamLibrary => 'Steam library';
+
+  @override
+  String get steamLibraryHint => 'Browse Steam games and software installed on your Windows PC';
+
+  @override
+  String get steamSearch => 'Search by name or Steam AppID';
+
+  @override
+  String get steamRefresh => 'Rescan';
+
+  @override
+  String get steamInstalled => 'Installed';
+
+  @override
+  String get steamAdded => 'Added';
+
+  @override
+  String get steamSelect => 'Choose an app';
+
+  @override
+  String get steamAdd => 'Add to Quick Launch';
+
+  @override
+  String get steamEmpty => 'No installed apps match your search.';
+
+  @override
+  String get steamPartial => 'Some libraries are unavailable. Other apps are shown.';
+
+  @override
+  String get steamMissing => 'Steam was not found on this PC.';
+
+  @override
+  String get steamGameMissing => 'This app was not found on the target PC. Rescan the Steam library.';
+
+  @override
+  String get steamOfflineHost => 'The PC is offline. Its Steam library is unavailable.';
+
+  @override
+  String get steamNotSupported => 'Update Osmium on the target Windows PC to a version with Steam library support.';
+
+  @override
+  String get steamUnavailable => 'Steam information is temporarily unavailable. Try again later.';
+
+  @override
+  String get steamDisabled => 'Enable Quick Launch on the Windows PC and sign in with the same account.';
+
+  @override
+  String get steamBusy => 'An app or update is active in Steam. Finish it on the target PC before switching modes.';
+
+  @override
+  String get steamRestart => 'Steam could not switch modes safely. Exit Steam normally on the target PC and try again.';
+
+  @override
+  String get steamInvalidClient => 'The Steam client could not be verified as signed by Valve. Launch cancelled.';
+
+  @override
+  String get steamTitle => 'Steam launch mode';
+
+  @override
+  String get steamGlobal => 'Default for all Steam apps';
+
+  @override
+  String get steamSpecific => 'Launch mode for this app';
+
+  @override
+  String get steamInherit => 'Use global setting';
+
+  @override
+  String get steamAsk => 'Always ask';
+
+  @override
+  String get steamOnline => 'Launch online';
+
+  @override
+  String get steamOffline => 'Launch offline';
+
+  @override
+  String get steamRemember => 'Remember for this app';
+
+  @override
+  String get steamNote => 'Switching modes may restart Steam. Offline mode requires a previous sign-in and completed updates. Some apps still require online verification.';
+
+  @override
+  String get steamPolicyHint => 'Shared across devices on this account. Per-app choices override the global setting.';
+
+  @override
+  String get steamSettings => 'Steam launch settings';
+
+  @override
+  String get steamOverrides => 'App overrides';
+
+  @override
+  String get steamSaveFailed => 'Could not sync Steam preferences. Try again later.';
+
+  @override
+  String get steamChoose => 'Choose how to launch';
+
+  @override
+  String get steamConfirm => 'Confirm';
+
+  @override
+  String get steamCancel => 'Cancel';
+
+  @override
+  String get steamBack => 'Back';
+
+  @override
+  String get steamNext => 'Next';
+
+  @override
+  String get steamPrevious => 'Previous';
+
+  @override
+  String get steamManage => 'Manage';
+
+  @override
+  String get steamLaunch => 'Launch';
+
+  @override
+  String get steamPublisher => 'Publisher';
+
+  @override
+  String get steamVersion => 'File version';
+
+  @override
+  String get steamBuild => 'Steam build ID';
+
+  @override
+  String get steamSize => 'Installed size';
+
+  @override
+  String get steamId => 'AppID';
+
+  @override
+  String get steamAbout => 'About';
+
+  @override
+  String get steamCommunity => 'Community hub';
+
+  @override
+  String get steamWorkshop => 'Workshop';
+
+  @override
+  String get steamOpenWorkshop => 'Open Workshop in Steam';
+
+  @override
+  String get steamNoWorkshop => 'This app does not support Steam Workshop';
+
+  @override
+  String get steamNoDescription => 'Store information is unavailable. You can still launch this app.';
+
+  @override
+  String get steamUnknown => 'Unavailable';
+
+  @override
+  String get steamAuthHint => 'Complete any sign-in or launch options in Steam on the target PC.';
+
+  @override
+  String get steamTarget => 'Target PC';
+
+  @override
+  String get steamNoHost => 'No online Windows PC has Quick Launch enabled.';
+
+  @override
+  String get steamLoading => 'Loading Steam library';
+
+  @override
+  String get steamOpenError => 'Could not open the link. Try again later.';
+
+  @override
+  String get steamDetails => 'View details';
+
+  @override
+  String get steamAlreadyAdded => 'This app is already in Quick Launch for this PC.';
+
+  @override
+  String get steamSaved => 'Saved';
+
+  @override
   String get crashReporting => 'Send error and crash reports';
 
   @override

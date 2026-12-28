@@ -553,6 +553,8 @@ class AccountDeviceDto {
 
 class QuickLaunchAppDto {
   const QuickLaunchAppDto({
+    this.steamMode,
+    this.steamAction,
     required this.id,
     required this.deviceId,
     required this.deviceName,
@@ -577,6 +579,16 @@ class QuickLaunchAppDto {
   final bool allowRemote;
   final bool allowQuickLaunch;
   final String createdAt;
+
+  final String? steamMode;
+  final String? steamAction;
+
+  QuickLaunchAppDto withSteamChoice(String mode, String action) => QuickLaunchAppDto(
+    id: id, deviceId: deviceId, deviceName: deviceName, name: name,
+    exePath: exePath, iconData: iconData, deviceCached: deviceCached,
+    deviceOnline: deviceOnline, allowRemote: allowRemote, allowQuickLaunch: allowQuickLaunch,
+    createdAt: createdAt, steamMode: mode, steamAction: action,
+  );
 
   factory QuickLaunchAppDto.fromJson(Map<String, dynamic> json) {
     final hasCached =

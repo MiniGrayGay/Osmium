@@ -130,6 +130,195 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hardwareKeyNameLimit => '请输入不超过40个字符的密钥名称。';
 
   @override
+  String get steamAccount => '登录或切换Steam账号';
+
+  @override
+  String get steamSwitch => '选择账号并启动';
+
+  @override
+  String get steamGuest => '会先在目标电脑打开Steam账户选择器，需要时重启空闲的Steam。临时登录请只使用可信电脑，在Steam中选择添加账号，取消记住我，再用Steam手机应用扫码。结束前请在Steam里退出此账号，断开远控不会注销Steam。';
+
+  @override
+  String get steamLibrary => 'Steam游戏库';
+
+  @override
+  String get steamLibraryHint => '查看Windows设备上已安装的Steam游戏和软件';
+
+  @override
+  String get steamSearch => '搜索名称或Steam应用ID';
+
+  @override
+  String get steamRefresh => '重新扫描';
+
+  @override
+  String get steamInstalled => '已安装';
+
+  @override
+  String get steamAdded => '已添加';
+
+  @override
+  String get steamSelect => '选择应用';
+
+  @override
+  String get steamAdd => '添加到快捷启动';
+
+  @override
+  String get steamEmpty => '没有找到符合条件的已安装应用。';
+
+  @override
+  String get steamPartial => '有部分库无法访问，已显示其余应用。';
+
+  @override
+  String get steamMissing => '未找到Steam，请先在目标电脑上安装。';
+
+  @override
+  String get steamGameMissing => '目标电脑上没有找到该应用，请重新扫描Steam库。';
+
+  @override
+  String get steamOfflineHost => '设备离线，暂时无法读取Steam库。';
+
+  @override
+  String get steamNotSupported => '请将目标Windows电脑上的Osmium更新至支持Steam库的版本。';
+
+  @override
+  String get steamUnavailable => '暂时无法读取Steam数据，请稍后重试。';
+
+  @override
+  String get steamDisabled => '请在目标Windows电脑上开启快捷启动，并确认登录了相同账户。';
+
+  @override
+  String get steamBusy => 'Steam中已有程序运行或正在更新，请先在目标电脑上处理，再切换模式。';
+
+  @override
+  String get steamRestart => '无法安全切换Steam模式，请在目标电脑上正常退出Steam后重试。';
+
+  @override
+  String get steamInvalidClient => '未能验证Steam客户端的Valve签名，已取消启动。';
+
+  @override
+  String get steamTitle => 'Steam启动方式';
+
+  @override
+  String get steamGlobal => '全局启动方式';
+
+  @override
+  String get steamSpecific => '此应用的启动方式';
+
+  @override
+  String get steamInherit => '跟随全局设置';
+
+  @override
+  String get steamAsk => '每次询问';
+
+  @override
+  String get steamOnline => '在线启动';
+
+  @override
+  String get steamOffline => '离线启动';
+
+  @override
+  String get steamRemember => '记住此应用的选择';
+
+  @override
+  String get steamNote => '切换模式可能需要重启Steam。离线启动需要提前登录并完成更新，部分应用仍需联网验证。';
+
+  @override
+  String get steamPolicyHint => '同一账户的所有设备共享。单个应用的设置优先于全局设置。';
+
+  @override
+  String get steamSettings => 'Steam启动设置';
+
+  @override
+  String get steamOverrides => '单独设置的应用';
+
+  @override
+  String get steamSaveFailed => '无法同步Steam启动设置，请稍后重试。';
+
+  @override
+  String get steamChoose => '选择启动方式';
+
+  @override
+  String get steamConfirm => '确认';
+
+  @override
+  String get steamCancel => '取消';
+
+  @override
+  String get steamBack => '返回';
+
+  @override
+  String get steamNext => '下一页';
+
+  @override
+  String get steamPrevious => '上一页';
+
+  @override
+  String get steamManage => '管理';
+
+  @override
+  String get steamLaunch => '启动';
+
+  @override
+  String get steamPublisher => '发行商';
+
+  @override
+  String get steamVersion => '文件版本';
+
+  @override
+  String get steamBuild => 'Steam构建号';
+
+  @override
+  String get steamSize => '安装大小';
+
+  @override
+  String get steamId => '应用ID';
+
+  @override
+  String get steamAbout => '简介';
+
+  @override
+  String get steamCommunity => '社区中心';
+
+  @override
+  String get steamWorkshop => '创意工坊';
+
+  @override
+  String get steamOpenWorkshop => '在Steam中打开工坊';
+
+  @override
+  String get steamNoWorkshop => '此应用不支持Steam创意工坊';
+
+  @override
+  String get steamNoDescription => '暂时无法获取商店简介，仍可尝试启动。';
+
+  @override
+  String get steamUnknown => '暂无数据';
+
+  @override
+  String get steamAuthHint => '如需登录或选择启动项，请在目标电脑的Steam窗口中完成。';
+
+  @override
+  String get steamTarget => '目标电脑';
+
+  @override
+  String get steamNoHost => '没有在线且已开启快捷启动的Windows电脑。';
+
+  @override
+  String get steamLoading => '正在读取Steam库';
+
+  @override
+  String get steamOpenError => '无法打开链接，请稍后重试。';
+
+  @override
+  String get steamDetails => '查看详情';
+
+  @override
+  String get steamAlreadyAdded => '此应用已添加到这台电脑的快捷启动。';
+
+  @override
+  String get steamSaved => '已保存';
+
+  @override
   String get crashReporting => '发送错误和崩溃报告';
 
   @override

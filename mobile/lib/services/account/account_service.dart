@@ -8,6 +8,7 @@ import 'package:osmium_network/apple_authorization.dart';
 import 'package:osmium_network/crash_reports.dart';
 import 'package:osmium_network/feedback.dart';
 import 'package:osmium_network/hardware_keys.dart';
+import 'package:osmium_network/steam_library.dart';
 
 import 'package:osmium_mobile/core/constants/osmium_constants.dart';
 import 'package:osmium_mobile/core/mobile_platform.dart';
@@ -22,7 +23,7 @@ part 'account_factors.dart';
 
 typedef AccountRequestScope = ({String userId, String baseUrl});
 
-class AccountService implements FeedbackAccount, CrashAccount {
+class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   AccountService(
     this._secureStorage, {
     Dio? dio,
@@ -87,6 +88,35 @@ class AccountService implements FeedbackAccount, CrashAccount {
       return null;
     }
     return user.userId;
+  }
+
+  @override
+  String? get steamUserId => isLoggedIn && session?.locked == false ? session?.userId : null;
+
+  @override
+  Future<Map<String, dynamic>> steamCall(
+    Map<String, dynamic> data, {
+    bool add = false,
+  }) async {
+    final uid = steamUserId;
+    if (uid == null) throw const FormatException('STEAM_DISABLED');
+    final response = await _sendAuthed(
+      'POST',
+      add ? '/api/account/quick-launch/apps' : '/api/account/quick-launch/steam',
+      scope: requestScope,
+      body: data,
+    );
+    if (uid != steamUserId) throw const FormatException('STEAM_DISABLED');
+    if (response.data case {'ok': true, 'data': final Map<String, dynamic> payload}) {
+      return payload;
+    }
+    final code = response.data is Map ? response.data['code'] : null;
+    throw FormatException(switch (code) {
+      4006 => 'STEAM_DEVICE_OFFLINE',
+      4018 => 'STEAM_DISABLED',
+      4021 => 'STEAM_UNSUPPORTED',
+      _ => add && response.statusCode == 409 ? 'STEAM_ALREADY_ADDED' : 'STEAM_UNAVAILABLE',
+    });
   }
 
   @override
@@ -978,7 +1008,7 @@ class AccountService implements FeedbackAccount, CrashAccount {
         options: Options(
           method: method,
           followRedirects: factor || path == '/api/account/feedback-ticket' ||
-                  path == '/api/account/crash-ticket'
+                  path == '/api/account/crash-ticket' || path.startsWith('/api/account/quick-launch/')
               ? false
               : null,
           headers: {

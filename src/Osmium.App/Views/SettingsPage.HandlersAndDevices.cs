@@ -778,6 +778,13 @@ public sealed partial class SettingsPage : Page
         }
     }
 
+    private async void BtnSteamPreferences_Click(object sender, RoutedEventArgs e)
+    {
+        BtnSteamPreferences.IsEnabled = false;
+        try { await SteamPreferencesDialog.ManageAsync(this); }
+        finally { BtnSteamPreferences.IsEnabled = true; }
+    }
+
     private void CrashReportingSwitch_Toggled(object sender, RoutedEventArgs e)
     {
         if (_loading || sender is not ToggleSwitch toggle || toggle.IsOn == CrashReports.Enabled) return;

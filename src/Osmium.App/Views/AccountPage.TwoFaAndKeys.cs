@@ -576,6 +576,9 @@ public sealed partial class AccountPage : Page
         do
         {
             reopenAfterCreate = false;
+            long generation = acc.LoginGeneration;
+            ContentDialog? current = null;
+            LoginKeyItemDto? editing = null;
             var listPanel = new StackPanel { Spacing = 8, MinWidth = 380 };
             var feedbackText = new TextBlock
             {
@@ -597,6 +600,7 @@ public sealed partial class AccountPage : Page
                 var res = await acc.GetLoginKeysAsync();
                 listPanel.Children.Clear();
 
+                if (generation != acc.LoginGeneration) return;
                 if (!res.Ok || res.Data == null)
                 {
                     feedbackText.Text = acc.FormatFriendlyError(res.Code, res.HttpStatusCode, res.RetryAfter);
@@ -664,15 +668,35 @@ public sealed partial class AccountPage : Page
                         Foreground = (Brush)Application.Current.Resources["SystemFillColorCriticalBrush"]
                     };
 
+                    var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
+                    if (item.KeyPrefix == "Passkey" && acc.CanUseDeviceKeys)
+                    {
+                        var rename = new Button
+                        {
+                            Content = LocalizationService.GetString("Set_DeviceRenameBtn"),
+                            CornerRadius = new CornerRadius(6)
+                        };
+                        rename.Click += (_, _) =>
+                        {
+                            if (generation != acc.LoginGeneration) return;
+                            editing = item;
+                            current?.Hide();
+                        };
+                        actions.Children.Add(rename);
+                    }
+                    actions.Children.Add(removeBtn);
                     string keyId = item.Id;
                     removeBtn.Click += async (_, _) =>
                     {
-                        removeBtn.IsEnabled = false;
+                        if (generation != acc.LoginGeneration) return;
+                        actions.IsHitTestVisible = false;
+                        foreach (var control in actions.Children.OfType<Button>()) control.IsEnabled = false;
                         feedbackText.Text = string.Empty;
                         var delRes = await acc.DeleteLoginKeyAsync(keyId);
                         if (!delRes.Ok)
                         {
-                            removeBtn.IsEnabled = true;
+                            actions.IsHitTestVisible = true;
+                            foreach (var control in actions.Children.OfType<Button>()) control.IsEnabled = true;
                             feedbackText.Text =
                                 acc.FormatFriendlyError(delRes.Code, delRes.HttpStatusCode, delRes.RetryAfter);
                             return;
@@ -682,9 +706,9 @@ public sealed partial class AccountPage : Page
                     };
 
                     Grid.SetColumn(infoStack, 0);
-                    Grid.SetColumn(removeBtn, 1);
+                    Grid.SetColumn(actions, 1);
                     rowGrid.Children.Add(infoStack);
-                    rowGrid.Children.Add(removeBtn);
+                    rowGrid.Children.Add(actions);
                     card.Child = rowGrid;
                     listPanel.Children.Add(card);
                 }
@@ -720,10 +744,41 @@ public sealed partial class AccountPage : Page
                 feedbackText.Text = LocalizationService.GetString("Acc_ErrEmailRequired");
             }
 
+            current = dlg;
             _ = ReloadListAsync();
 
             var result = await dlg.ShowAsync();
-            if (result == ContentDialogResult.Secondary)
+            if (generation != acc.LoginGeneration || XamlRoot == null) return;
+            if (editing is not null)
+            {
+                var input = new TextBox
+                {
+                    Header = LocalizationService.GetString("Acc_LoginKeyNameLabel"),
+                    Text = editing.Name, MaxLength = 40
+                };
+                var editor = new ContentDialog
+                {
+                    XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Content = input,
+                    Title = LocalizationService.GetString("Acc_DeviceKeyLabel"),
+                    PrimaryButtonText = LocalizationService.GetString("Acc_SaveBtn"),
+                    CloseButtonText = LocalizationService.GetString("Dialog_Cancel"),
+                    IsPrimaryButtonEnabled = false,
+                    DefaultButton = ContentDialogButton.Primary
+                };
+                input.TextChanged += (_, _) => editor.IsPrimaryButtonEnabled =
+                    !string.IsNullOrWhiteSpace(input.Text) && input.Text.Trim() != editing.Name;
+                if (await editor.ShowAsync() == ContentDialogResult.Primary && generation == acc.LoginGeneration)
+                {
+                    var updated = await acc.RenamePasskeyAsync(editing.Id, input.Text);
+                    if (!updated.Ok)
+                    {
+                        ShowStatus(InfoBarSeverity.Error, acc.FormatFriendlyError(updated.Code, updated.HttpStatusCode, updated.RetryAfter));
+                        return;
+                    }
+                }
+                reopenAfterCreate = generation == acc.LoginGeneration && acc.IsLoggedIn && !acc.IsLocked && XamlRoot != null;
+            }
+            else if (result == ContentDialogResult.Secondary)
             {
                 await ShowCreateDeviceKeyAsync();
                 reopenAfterCreate = acc.IsLoggedIn && !acc.IsLocked;

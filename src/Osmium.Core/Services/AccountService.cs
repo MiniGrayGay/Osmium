@@ -1243,6 +1243,13 @@ public sealed partial class AccountService : IDisposable
             name = name.Trim()
         }, retryOnTransient: false);
 
+    public Task<AccountApiResult<object>> RenamePasskeyAsync(string id, string name)
+        => SendAuthenticatedJsonAsync<object>(HttpMethod.Post, "/api/account/passkeys/rename", new
+        {
+            id = id.Trim(),
+            name = name.Trim()
+        }, retryOnTransient: false);
+
     public Task<AccountApiResult<object>> DeleteLoginKeyAsync(string id)
         => SendAuthenticatedJsonAsync<object>(HttpMethod.Post, "/api/account/login-keys/delete", new
         {

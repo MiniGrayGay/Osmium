@@ -598,6 +598,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     while (mounted) {
       final result = await service.fetchLoginKeys();
       if (!await _verify(app, result) || !mounted) return;
+      LoginKeyItemDto? editing;
       final action = await showMacosSheet<String>(
         context: context,
         builder: (ctx) => OsmiumSheet(
@@ -624,18 +625,53 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 SettingsRow(
                   title: key.name,
                   caption: key.keyPrefix,
-                  trailing: OsmiumButton(
-                    controlSize: ControlSize.regular,
-                    secondary: true,
-                    onPressed: () => Navigator.of(ctx).pop(key.id),
-                    child: OsmiumText(appStrings.revoke),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (key.keyPrefix == 'Passkey' && service.supportsDeviceKeys) ...[
+                        OsmiumButton(
+                          controlSize: ControlSize.regular,
+                          secondary: true,
+                          onPressed: () {
+                            editing = key;
+                            Navigator.of(ctx).pop(key.id);
+                          },
+                          child: OsmiumText(appStrings.rename),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      OsmiumButton(
+                        controlSize: ControlSize.regular,
+                        secondary: true,
+                        onPressed: () => Navigator.of(ctx).pop(key.id),
+                        child: OsmiumText(appStrings.revoke),
+                      ),
+                    ],
                   ),
                 ),
             ],
           ),
         ),
       );
-      if (action == null || !mounted) return;
+      if (action == null || !mounted || service.session?.userId != account.userId) return;
+      final item = editing;
+      if (item != null) {
+        final nextName = await showOsmiumTextInput(
+          context,
+          title: appStrings.rename,
+          initial: item.name,
+          placeholder: appStrings.hardwareKeyLabel,
+          maxLength: 40,
+          validate: (value) => value.trim().isEmpty || value.trim().length > 40
+              ? appStrings.hardwareKeyNameLimit
+              : null,
+        );
+        if (!mounted || service.session?.userId != account.userId) return;
+        if (nextName != null && nextName.trim() != item.name) {
+          await service.renameHardwareKey(item.id, nextName);
+        }
+        continue;
+      }
       if (action.isNotEmpty) {
         if (await showOsmiumConfirm(
           context,

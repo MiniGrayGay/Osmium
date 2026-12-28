@@ -6893,6 +6893,10 @@ abstract class AppLocalizations {
   /// **'Check the Wayland remote desktop portal and try again.'**
   String get waylandPortalHint;
 
+  String get dismissForSession;
+
+  String get showNetworkQualityWarnings;
+
   /// No description provided for @weakNetworkNotice.
   ///
   /// In en, this message translates to:

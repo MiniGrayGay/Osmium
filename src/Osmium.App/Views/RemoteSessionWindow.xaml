@@ -98,13 +98,10 @@
                                TextAlignment="Center"
                                TextWrapping="Wrap" />
                     <Button x:Name="DismissWeakNetworkButton" Grid.Column="1"
-                            Margin="0,2,2,2" Width="32" Height="32" Padding="0"
-                            Background="Transparent" BorderThickness="0"
+                            Margin="0,2,2,2" MinHeight="32" Padding="8,4"
+                            RequestedTheme="Dark" Foreground="#FFFFD890" FontSize="12"
                             AllowFocusOnInteraction="False" IsTabStop="False"
-                            Click="DismissWeakNetwork_Click">
-                        <FontIcon FontFamily="{StaticResource FluentIconsFont}"
-                                  Glyph="&#xE711;" Foreground="#FFFFD890" FontSize="12" />
-                    </Button>
+                            Click="DismissWeakNetwork_Click" />
                 </Grid>
             </StackPanel>
 

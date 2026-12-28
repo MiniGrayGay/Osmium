@@ -107,6 +107,7 @@ class RemoteSessionProfile {
           ...base.toJson(),
           ...settings,
           'enableIpv6Direct': base.enableIpv6Direct,
+          'connectionWarnings': base.connectionWarnings,
         });
 
   /// Settings JSON entries in [next] that differ from [prev].
@@ -114,7 +115,7 @@ class RemoteSessionProfile {
     final a = prev.toJson();
     return {
       for (final e in next.toJson().entries)
-        if (jsonEncode(a[e.key]) != jsonEncode(e.value)) e.key: e.value,
+        if (e.key != 'connectionWarnings' && jsonEncode(a[e.key]) != jsonEncode(e.value)) e.key: e.value,
     };
   }
 

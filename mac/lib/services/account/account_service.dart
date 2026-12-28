@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:osmium_legal/osmium_legal.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
 import 'package:osmium_network/apple_authorization.dart';
+import 'package:osmium_network/crash_reports.dart';
 import 'package:osmium_network/feedback.dart';
 import 'package:osmium_network/hardware_keys.dart';
 import 'package:path_provider/path_provider.dart';
@@ -21,7 +22,7 @@ import '../../core/models/touch_layout_models.dart';
 
 part 'account_factors.dart';
 
-class AccountService implements FeedbackAccount {
+class AccountService implements FeedbackAccount, CrashAccount {
   AccountService(
     this._secureStorage, {
     Dio? dio,
@@ -74,6 +75,7 @@ class AccountService implements FeedbackAccount {
     _apiBaseUrl = trimmed;
     _dio.options.baseUrl = trimmed;
     agreements.changeServer();
+    CrashReports.changed(this);
   }
 
   AccountSessionData? _session;
@@ -92,6 +94,27 @@ class AccountService implements FeedbackAccount {
       return null;
     }
     return user.userId;
+  }
+
+  @override
+  Future<String?> issueCrashTicket(String owner, String digest) async {
+    final uid = feedbackUserId;
+    if (uid == null) return null;
+    final response = await _sendAuthed(
+      'POST',
+      '/api/account/crash-ticket',
+      expectedUserId: uid,
+      body: {
+        'platform': _oauthPlatform,
+        'owner': owner,
+        'digest': digest,
+      },
+    );
+    if (response.statusCode != 200 || uid != feedbackUserId) return null;
+    if (response.data case {'ok': true, 'data': {'ticket': String ticket}}) {
+      return ticket;
+    }
+    return null;
   }
 
   @override
@@ -141,6 +164,7 @@ class AccountService implements FeedbackAccount {
   /// refreshes it with [rotateLtoken] in the background.
   Future<AccountSessionData?> initialize() async {
     _session ??= await _secureStorage.loadAccountSession();
+    CrashReports.changed(this);
     _sessionController.add(_session);
     return _session;
   }
@@ -985,7 +1009,10 @@ class AccountService implements FeedbackAccount {
         data: body,
         options: Options(
           method: method,
-          followRedirects: factor || path == '/api/account/feedback-ticket' ? false : null,
+          followRedirects: factor || path == '/api/account/feedback-ticket' ||
+                  path == '/api/account/crash-ticket'
+              ? false
+              : null,
           headers: {...?extraHeaders, 'X-LToken': currentLtoken},
         ),
       );
@@ -2564,12 +2591,14 @@ class AccountService implements FeedbackAccount {
 
   Future<void> _setSession(AccountSessionData sess) async {
     _session = sess;
+    CrashReports.changed(this);
     await _secureStorage.saveAccountSession(sess);
     _sessionController.add(_session);
   }
 
   Future<void> clearSession() async {
     _session = null;
+    CrashReports.changed(this);
     _sessionController.add(null);
     await _secureStorage.clearAccountSession();
   }
@@ -3052,6 +3081,7 @@ class AccountService implements FeedbackAccount {
   }
 
   void dispose() {
+    CrashReports.detach(this);
     agreements.dispose();
     _sessionController.close();
     _dio.close();

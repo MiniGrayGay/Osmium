@@ -76,6 +76,9 @@ abstract class AppLocalizations {
   String get hardwareKeyFailed;
   String get hardwareKeyAdded;
   String get hardwareKeyNameLimit;
+  String get crashReporting;
+  String get crashReportingHint;
+  String get crashReportingFailed;
   String get factorPassword;
   String get factorOtp;
   String get factorFailed;

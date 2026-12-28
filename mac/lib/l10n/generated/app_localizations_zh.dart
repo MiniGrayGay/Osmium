@@ -91,6 +91,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hardwareKeyNameLimit => '请输入不超过40个字符的密钥名称。';
 
   @override
+  String get crashReporting => '发送错误和崩溃报告';
+
+  @override
+  String get crashReportingHint => '登录后向管理员上报账户UID、登录方式、异常原文、调用栈和运行环境。关闭后清除待发送的报告。';
+
+  @override
+  String get crashReportingFailed => '无法保存上报设置，请检查本地存储权限。';
+
+  @override
   String get factorPassword => '登录密码';
 
   @override

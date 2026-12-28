@@ -5,6 +5,7 @@ import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:osmium_network/crash_reports.dart';
 
 import '../core/strings.dart';
 import '../core/constants/osmium_constants.dart';
@@ -62,6 +63,7 @@ final accountServiceProvider = Provider<AccountService>((ref) {
     ref.read(secureStorageProvider),
     savedSession: ref.read(savedAccountSessionProvider),
   );
+  CrashReports.bind(svc);
   ref.onDispose(svc.dispose);
   return svc;
 });

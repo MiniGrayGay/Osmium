@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:osmium_network/crash_reports.dart';
 import 'package:osmium_network/lan_socket.dart';
 
 import 'package:osmium_mobile/core/constants/osmium_constants.dart';
@@ -44,6 +45,7 @@ final accountServiceProvider = Provider<AccountService>((ref) {
     ref.read(secureStorageProvider),
     savedSession: ref.read(savedAccountSessionProvider),
   );
+  CrashReports.bind(svc);
   ref.onDispose(svc.dispose);
   return svc;
 });

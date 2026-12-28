@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:macos_glass/macos_glass.dart';
+import 'package:osmium_network/crash_reports.dart';
 import 'package:macos_ui/macos_ui.dart';
 import 'package:osmium_network/cloud_providers.dart';
 
@@ -480,6 +481,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           final busy = _changingDesktopOption;
           return _Group(
             children: [
+              _Row(
+                icon: CupertinoIcons.exclamationmark_triangle,
+                title: context.l10n.crashReporting,
+                caption: context.l10n.crashReportingHint,
+                captionMaxLines: null,
+                trailing: _Switch(
+                  label: context.l10n.crashReporting,
+                  value: CrashReports.enabled,
+                  onChanged: (value) {
+                    if (!CrashReports.setEnabled(value)) {
+                      OsmiumToast.show(context, context.l10n.crashReportingFailed);
+                    }
+                    setState(() {});
+                  },
+                ),
+              ),
               _Row(
                 icon: CupertinoIcons.moon_zzz,
                 title: context.l10n.preventSleepWhileStreaming,

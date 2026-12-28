@@ -91,6 +91,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hardwareKeyNameLimit => 'Enter a key name of up to 40 characters.';
 
   @override
+  String get crashReporting => 'Send error and crash reports';
+
+  @override
+  String get crashReportingHint => 'While signed in, share your account UID, sign-in method, exception message, stack trace and environment with administrators. Turning this off clears pending reports.';
+
+  @override
+  String get crashReportingFailed => 'Could not save the reporting preference. Check local storage permissions.';
+
+  @override
   String get factorPassword => 'Sign-in password';
 
   @override

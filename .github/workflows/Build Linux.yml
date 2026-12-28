@@ -135,6 +135,21 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      - name: Install Rust for the HTTP/3 runtime
+        run: |
+          arch=$(uname -m)
+          case "$arch" in
+            x86_64) sha=4acc9acc76d5079515b46346a485974457b5a79893cfb01112423c89aeb5aa10 ;;
+            aarch64) sha=9732d6c5e2a098d3521fca8145d826ae0aaa067ef2385ead08e6feac88fa5792 ;;
+            *) exit 1 ;;
+          esac
+          installer="$RUNNER_TEMP/rustup-init"
+          curl --fail --silent --show-error --retry 3 "https://static.rust-lang.org/rustup/archive/1.29.0/$arch-unknown-linux-gnu/rustup-init" -o "$installer"
+          echo "$sha  $installer" | sha256sum --check -
+          chmod +x "$installer"
+          "$installer" -y --no-modify-path --profile minimal --default-toolchain 1.94.1
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
       - name: Build against Jammy libraries
         run: |
           git clone --depth 1 --branch 3.47.9 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"

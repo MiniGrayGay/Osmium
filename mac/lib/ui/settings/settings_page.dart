@@ -68,7 +68,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       (command, id, [data = const []]) async =>
           connection.receive(TerminalWire.packet(command, id, data)) == true,
       () async => local(),
-    )..requestAdmin = () async => local() && await PosixTerminal.openSystemTerminal();
+    )..requestAdmin = (_, current) async => current() && await PosixTerminal.openSystemTerminal();
     try {
       await openTerminals(context, () => local() ? connection : null, terminalLabels(context), local: true);
     } finally {

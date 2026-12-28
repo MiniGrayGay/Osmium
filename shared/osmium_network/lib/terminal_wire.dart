@@ -191,8 +191,10 @@ class TerminalLink {
   }
 
   Future<void> requestAdmin(int id) async {
-    if (id == 0 || _current?.id != id || _current?.legacy != false)
+    final binding = _current;
+    if (id == 0 || binding == null || binding.id != id || binding.legacy) {
       throw ShellFailure.unavailable;
+    }
     final b = ByteData(4)..setUint32(0, id, Endian.little);
     final response = await _ask(
       TerminalWire.adminRequest,
@@ -201,8 +203,9 @@ class TerminalLink {
       b.buffer.asUint8List(),
       seconds: 70,
     );
-    if (response.length != 1 || _current?.id != id)
+    if (response.length != 1 || binding != _current || binding.closed) {
       throw ShellFailure.unavailable;
+    }
   }
 
   Future<void> terminate(int id) async {
@@ -318,7 +321,14 @@ class TerminalBinding {
   void detach({bool notify = true}) {
     if (closed) return;
     closed = true;
-    if (_owner._current == this) _owner._current = null;
+    if (_owner._current == this) {
+      _owner._current = null;
+      for (final (op, reply) in _owner._pending.values) {
+        if (op == TerminalWire.adminResult && !reply.isCompleted) {
+          reply.complete(Uint8List.fromList([1]));
+        }
+      }
+    }
     if (notify)
       unawaited(
         _owner._post(

@@ -314,8 +314,8 @@ class HostSessionController extends ChangeNotifier {
   Future<bool> Function(IncomingConnectEvent request, bool viewOnly)? confirmIncoming;
   Future<bool> Function(IncomingConnectEvent request, String address, int port)?
   confirmPortMapping;
-  Future<bool> Function(IncomingConnectEvent request)? confirmShell;
-  Future<bool> Function(IncomingConnectEvent request)? confirmSystemTerminal;
+  Future<bool> Function(IncomingConnectEvent request, Future<void> closed)? confirmShell;
+  Future<bool> Function(IncomingConnectEvent request, Future<void> closed)? confirmSystemTerminal;
   String? get sessionId => _attempt?.request.sessionId;
   bool get streaming => _attempt?.streaming == true;
   bool get windowLocked => _attempt?.lockWindow == true;
@@ -1766,19 +1766,18 @@ class HostSessionController extends ChangeNotifier {
         pool: terminals,
         owner: _owner(attempt),
         terminalOnly: lan,
-        requestAdmin: () async {
-          bool valid()=>!_disposed && _enabled && _inputEnabled && attempt.active && attempt.streaming &&
-              _attempt==attempt && !attempt.lockWindow && _settings().hostAllowInputControl;
-          final confirm=confirmSystemTerminal;
-          if(!valid() || confirm==null)return false;
-          return PosixTerminal.confirmLocally(()async{
-            final accepted=await confirm(request).timeout(const Duration(seconds:55),onTimeout:()=>false);
-            if(!accepted || !valid())return false;
+        requestAdmin: (released, current) async {
+          final confirm = confirmSystemTerminal;
+          if (!current() || confirm == null) return false;
+          return PosixTerminal.confirmLocally(() async {
+            final accepted = await confirm(request, released)
+                .timeout(const Duration(seconds: 55), onTimeout: () => false);
+            if (!accepted || !current()) return false;
             return PosixTerminal.openSystemTerminal();
           });
         },
         terminalAllowed: () => !_disposed && _enabled && _inputEnabled && attempt.active && attempt.streaming &&
-            _attempt == attempt && !attempt.lockWindow && _settings().hostAllowInputControl,
+            _attempt == attempt && !attempt.interrupted && !attempt.lockWindow && _settings().hostAllowInputControl,
         approveShell: Platform.isLinux || Platform.isMacOS
             ? () async {
                 final confirm = confirmShell;
@@ -1788,7 +1787,10 @@ class HostSessionController extends ChangeNotifier {
                     !_settings().hostAllowInputControl) {
                   return false;
                 }
-                return await PosixTerminal.confirmLocally(() => confirm(request)) &&
+                return await PosixTerminal.confirmLocally(
+                  () => confirm(request, attempt.cancelled.future)
+                      .timeout(const Duration(seconds: 55), onTimeout: () => false),
+                ) &&
                     attempt.active &&
                     attempt.streaming &&
                     _settings().hostAllowInputControl;

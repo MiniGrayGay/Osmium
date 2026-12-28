@@ -15,7 +15,7 @@ class HostPortMapping {
     HostTerminals? pool,
     TerminalOwner? owner,
     bool Function()? terminalAllowed,
-    Future<bool> Function()? requestAdmin,
+    TerminalAdminRequest? requestAdmin,
     this.terminalOnly = false,
   }) {
     if (pool != null && owner != null && terminalAllowed != null && approveShell != null) {

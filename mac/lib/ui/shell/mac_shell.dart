@@ -377,26 +377,30 @@ class _MacShellState extends ConsumerState<MacShell>
     );
   }
 
-  Future<bool> _confirmSystemTerminal(IncomingConnectEvent request)async{
+  Future<bool> _confirmSystemTerminal(IncomingConnectEvent request, Future<void> closed) async {
+    final dismiss = closed.timeout(const Duration(seconds: 55), onTimeout: () {});
     await ref.read(platformBridgeProvider).showMainWindow();
-    if(!mounted || _host.controllerRequest!=request)return false;
+    if (!mounted || _host.controllerRequest != request) return false;
     return showOsmiumConfirm(
       context,
-      title:appStrings.termAdminHost,
-      message:appStrings.termAdminPrompt,
-      confirmLabel:appStrings.termAdminHost,
-      cancelLabel:appStrings.deny,
+      dismissOn: dismiss,
+      title: appStrings.termAdminHost,
+      message: appStrings.termAdminPrompt,
+      confirmLabel: appStrings.termAdminHost,
+      cancelLabel: appStrings.deny,
     );
   }
 
-  Future<bool> _confirmShell(IncomingConnectEvent request) async {
+  Future<bool> _confirmShell(IncomingConnectEvent request, Future<void> closed) async {
+    final dismiss = closed.timeout(const Duration(seconds: 55), onTimeout: () {});
     await ref.read(platformBridgeProvider).showMainWindow();
-    if (!mounted) return false;
+    if (!mounted || _host.controllerRequest != request) return false;
     final device = request.clientName.isNotEmpty
         ? request.clientName
         : DeviceIdentity.formatDeviceId(request.clientId);
     return showOsmiumConfirm(
       context,
+      dismissOn: dismiss,
       title: appStrings.allowRemoteShellAssistance,
       message: '${appStrings.terminalAccessPrompt(device)}\n\n${appStrings.termAuth}',
       confirmLabel: appStrings.allow,

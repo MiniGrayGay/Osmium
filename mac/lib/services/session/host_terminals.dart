@@ -8,6 +8,10 @@ import 'package:osmium_network/terminal_wire.dart';
 import 'posix_terminal.dart';
 
 typedef TerminalOwner = (String, String?);
+typedef TerminalAdminRequest = Future<bool> Function(
+  Future<void> released,
+  bool Function() current,
+);
 typedef TerminalSender = Future<bool> Function(
   int command,
   int request, [
@@ -172,6 +176,7 @@ class _Lease {
   final _Term term;
   final TerminalPeer owner;
   final int request;
+  final released = Completer<void>();
   final queue = Queue<Uint8List>();
   bool ready = false, writing = false, detached = false;
   Future<void> pending = Future.value();
@@ -239,6 +244,7 @@ class _Lease {
   void detach({bool notify = false}) {
     if (detached) return;
     detached = true;
+    released.complete();
     if (term.lease == this) {
       term.lease = null;
       term.detached
@@ -263,23 +269,24 @@ class TerminalPeer {
   bool closed = false, _approved = false, _busy = false;
   _Lease? _active;
   int _latest = 0, _pending = 0;
-  Future<bool> Function()? requestAdmin;
+  TerminalAdminRequest? requestAdmin;
   final _clock = Stopwatch()..start();
   int _nextAdmin = 0;
 
   Future<void> _admin(int id, _Lease session) async {
+    bool current() => !closed && !session.detached && session == _active && allowed();
     bool ok = false;
     try {
       final request = requestAdmin;
-      if (request != null && allowed() && !closed && session == _active) {
-        ok = await request();
+      if (request != null && current()) {
+        ok = await request(session.released.future, current);
       }
     } catch (_) {
       ok = false;
     } finally {
       _busy = false;
     }
-    if (allowed() && !closed && session == _active) {
+    if (current()) {
       await send(TerminalWire.adminResult, id, [ok ? 0 : 1]);
     }
   }

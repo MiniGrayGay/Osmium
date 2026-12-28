@@ -236,6 +236,7 @@ class _TerminalManagerState extends State<TerminalManager> {
             onDone: () {
               if (!mounted || session != _binding) return;
               setState(() {
+                _opening = false;
                 _detach(reconnect: peer.closed);
                 _error = t('Ended');
               });
@@ -323,7 +324,9 @@ class _TerminalManagerState extends State<TerminalManager> {
             .showSnackBar(SnackBar(content: Text(t('AdminDenied'))));
       }
     } finally {
-      if (mounted && peer == _peer) setState(() => _opening = false);
+      if (mounted && peer == _peer && session == _binding) {
+        setState(() => _opening = false);
+      }
     }
   }
 
@@ -381,7 +384,10 @@ class _TerminalManagerState extends State<TerminalManager> {
       Navigator.of(context).maybePop();
       return;
     }
-    setState(_detach);
+    setState(() {
+      _detach();
+      _opening = false;
+    });
     unawaited(_reload());
   }
 

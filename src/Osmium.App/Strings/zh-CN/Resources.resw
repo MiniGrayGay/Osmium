@@ -1895,4 +1895,25 @@
   <data name="Steam_Account" xml:space="preserve"><value>登录或切换Steam账号</value></data>
   <data name="Steam_Switch" xml:space="preserve"><value>选择账号并启动</value></data>
   <data name="Steam_Guest" xml:space="preserve"><value>会先在目标电脑打开Steam账户选择器，需要时重启空闲的Steam。临时登录请只使用可信电脑，在Steam中选择添加账号，取消记住我，再用Steam手机应用扫码。结束前请在Steam里退出此账号，断开远控不会注销Steam。</value></data>
+  <data name="Ink_Mode" xml:space="preserve"><value>标注</value></data>
+  <data name="Ink_Pencil" xml:space="preserve"><value>铅笔</value></data>
+  <data name="Ink_Watercolor" xml:space="preserve"><value>水彩笔</value></data>
+  <data name="Ink_Crayon" xml:space="preserve"><value>蜡笔</value></data>
+  <data name="Ink_Arrow" xml:space="preserve"><value>箭头</value></data>
+  <data name="Ink_Rectangle" xml:space="preserve"><value>矩形</value></data>
+  <data name="Ink_Oval" xml:space="preserve"><value>椭圆</value></data>
+  <data name="Ink_Erase" xml:space="preserve"><value>橡皮擦</value></data>
+  <data name="Ink_Undo" xml:space="preserve"><value>撤销</value></data>
+  <data name="Ink_Redo" xml:space="preserve"><value>重做</value></data>
+  <data name="Ink_Color" xml:space="preserve"><value>颜色</value></data>
+  <data name="Ink_Width" xml:space="preserve"><value>粗细</value></data>
+  <data name="Ink_Clear" xml:space="preserve"><value>清空标注</value></data>
+  <data name="Ink_Close" xml:space="preserve"><value>结束标注</value></data>
+  <data name="Ink_Shared" xml:space="preserve"><value>被控端可见</value></data>
+  <data name="Ink_Private" xml:space="preserve"><value>仅自己可见</value></data>
+  <data name="Ink_Through" xml:space="preserve"><value>穿透操作</value></data>
+  <data name="Ink_Draw" xml:space="preserve"><value>继续绘制</value></data>
+  <data name="Ink_Move" xml:space="preserve"><value>移动工具栏</value></data>
+  <data name="Ink_Tools" xml:space="preserve"><value>画笔和形状</value></data>
+  <data name="Ink_LocalOnly" xml:space="preserve"><value>标注暂时只在本机显示</value></data>
 </root>

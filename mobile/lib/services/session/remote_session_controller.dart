@@ -1,5 +1,6 @@
 
 import 'dart:async';
+import 'package:osmium_network/remote_ink.dart';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -707,6 +708,11 @@ class RemoteSessionController extends ChangeNotifier {
 
   Pointer<Void>? _transportHandle;
   Pointer<Void>? _sessionHandle;
+  late final inkBoard = InkBoard((bytes) {
+    final handle = _sessionHandle;
+    if (handle == null || _phase != SessionPhase.streaming) return false;
+    return engine.sendAuxData(handle, bytes);
+  });
   NativeKeyPair? _keyPair;
 
   CommunityRelayConnection? _videoCommunityRelay;
@@ -3105,6 +3111,7 @@ class RemoteSessionController extends ChangeNotifier {
                   next.bitrateCeilingKbps != prev.bitrateCeilingKbps ||
                   next.encoderBitrateKbps != prev.encoderBitrateKbps;
               _hostStatus = next;
+              inkBoard.setDisplay(next.activeDisplayIndex);
               if (next.requiresSecureDesktopInput || next.sessionVirtualDisplay?.exclusive == true) {
                 _cancelDisplaySwitch();
               }
@@ -5016,6 +5023,7 @@ class RemoteSessionController extends ChangeNotifier {
     }
     _tapKeyReleases.clear();
     if (_sessionHandle != null) {
+      inkBoard.stop();
       engine.stopSession(_sessionHandle);
       _sessionHandle = null;
     }
@@ -5058,6 +5066,7 @@ class RemoteSessionController extends ChangeNotifier {
 
   @override
   void dispose() {
+    inkBoard.dispose();
     _disposed = true;
     _displaySwitch.dispose();
     unawaited(_defaultNetwork?.cancel());

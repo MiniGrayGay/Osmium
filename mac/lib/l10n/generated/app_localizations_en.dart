@@ -91,6 +91,69 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hardwareKeyNameLimit => 'Enter a key name of up to 40 characters.';
 
   @override
+  String get inkMode => 'Annotate';
+
+  @override
+  String get inkPencil => 'Pencil';
+
+  @override
+  String get inkWatercolor => 'Watercolor';
+
+  @override
+  String get inkCrayon => 'Crayon';
+
+  @override
+  String get inkArrow => 'Arrow';
+
+  @override
+  String get inkRectangle => 'Rectangle';
+
+  @override
+  String get inkOval => 'Ellipse';
+
+  @override
+  String get inkErase => 'Erase stroke';
+
+  @override
+  String get inkUndo => 'Undo';
+
+  @override
+  String get inkRedo => 'Redo';
+
+  @override
+  String get inkColor => 'Color';
+
+  @override
+  String get inkWidth => 'Width';
+
+  @override
+  String get inkClear => 'Clear annotations';
+
+  @override
+  String get inkClose => 'End annotation';
+
+  @override
+  String get inkShared => 'Visible on host';
+
+  @override
+  String get inkPrivate => 'Only visible to me';
+
+  @override
+  String get inkThrough => 'Interact through annotations';
+
+  @override
+  String get inkDraw => 'Resume drawing';
+
+  @override
+  String get inkMove => 'Move toolbar';
+
+  @override
+  String get inkTools => 'Pens and shapes';
+
+  @override
+  String get inkLocalOnly => 'Annotations are temporarily local only';
+
+  @override
   String get steamAccount => 'Sign in or switch Steam account';
 
   @override

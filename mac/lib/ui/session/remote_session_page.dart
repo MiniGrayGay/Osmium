@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:osmium_network/session_hint.dart';
+import 'package:osmium_network/remote_ink.dart';
+import 'ink_labels.dart';
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
@@ -793,7 +795,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   }
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
-    if (!_windowAcceptsInput ||
+    if (_session.inkBoard.draws || !_windowAcceptsInput ||
         !_session.hasReceivedFirstFrame ||
         _session.phase != SessionPhase.streaming ||
         _session.viewOnly) {
@@ -996,7 +998,8 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
                   _session.watchesLocalClipboard,
                 );
               },
-              child: MouseRegion(
+              child: Stack(fit: StackFit.expand, children: [
+                MouseRegion(
                 cursor: _remoteMouseCursor(),
                 child: IgnorePointer(
                   ignoring: switching,
@@ -1026,6 +1029,8 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
                   ),
                 ),
               ),
+              if (!switching) RemoteInkPad(board: _session.inkBoard),
+              ]),
             );
           },
         ),
@@ -1680,6 +1685,14 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
                 () => unawaited(_configureLockPin()),
               ),
             _item(
+              context.l10n.inkMode,
+              streaming ? () async {
+                _releaseInput();
+                if (_session.pointerCaptureActive) await _session.togglePointerCapture();
+                if (mounted && !_closing) _session.inkBoard.start();
+              } : null,
+            ),
+            _item(
               context.l10n.shellAssistance,
               _shellMapping != null ? () => unawaited(_openShellAssistance()) : null,
             ),
@@ -1973,6 +1986,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
                         listenable: _session,
                         builder: (_, _) => _status(),
                       ),
+                      RemoteInkBar(board: _session.inkBoard, labels: inkLabels(context)),
                       Positioned(
                         top: 12,
                         left: 12,

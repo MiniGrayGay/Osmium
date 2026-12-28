@@ -1,5 +1,6 @@
 #include "AdaptiveAudioEncoding.h"
 #import "DisplayIdentity.h"
+#import "AppleInk.h"
 #import <AppKit/AppKit.h>
 #import <Foundation/Foundation.h>
 #import <ScreenCaptureKit/ScreenCaptureKit.h>
@@ -624,6 +625,7 @@ struct Host {
     bool desktopPairPending = false; // sample queue only
     const CaptureConfig config;
     bool followPrimary = config.displayId == kCGNullDirectDisplay && config.displayIndex == 0;
+    OsmiumInkOverlay* annotation = [OsmiumInkOverlay new];
     CGDirectDisplayID display;
     CGRect bounds = CGDisplayBounds(display != kCGNullDirectDisplay ? display : CGMainDisplayID());
     bool reconfigure = false;
@@ -771,6 +773,7 @@ struct Host {
         clientSupportsFec.store((profile.hdr.flags & proto::kPeerCapVideoFec) != 0);
     }
     ~Host() {
+        [annotation stop];
         stop.store(true);
         if (worker.joinable()) worker.join();
         dispatch_sync(samples, ^{});
@@ -1063,13 +1066,15 @@ CaptureResult Host::RunCapture(uint64_t& recoveryDeadline) {
         screenLocked.store(ScreenIsLocked());
         // Remove the local overlays before switching back to an unfiltered stream.
         if (!privacyRequested) HidePrivacyScreen();
+        __block NSInteger inkWindow = -1;
+        dispatch_sync(dispatch_get_main_queue(), ^{ inkWindow = [annotation prepare]; });
         __block SCShareableContent* content = nil;
         SCDisplay* selected = nil;
         if (isExtendedDisplay && targetDisplayId != kCGNullDirectDisplay) {
             for (int attempt = 0; attempt < 30 && !Stopping(); ++attempt) {
                 auto ready = dispatch_semaphore_create(0);
                 __block SCShareableContent* fetched = nil;
-                [SCShareableContent getShareableContentExcludingDesktopWindows:NO onScreenWindowsOnly:YES
+                [SCShareableContent getShareableContentExcludingDesktopWindows:NO onScreenWindowsOnly:NO
                     completionHandler:^(SCShareableContent* result, NSError*) {
                         fetched = result;
                         dispatch_semaphore_signal(ready);
@@ -1095,7 +1100,7 @@ CaptureResult Host::RunCapture(uint64_t& recoveryDeadline) {
         } else {
             auto ready = dispatch_semaphore_create(0);
             __block NSError* contentError = nil;
-            [SCShareableContent getShareableContentExcludingDesktopWindows:NO onScreenWindowsOnly:!privacyRequested
+            [SCShareableContent getShareableContentExcludingDesktopWindows:NO onScreenWindowsOnly:NO
                 completionHandler:^(SCShareableContent* result, NSError* error) {
                     content = result;
                     contentError = error;
@@ -1149,6 +1154,11 @@ CaptureResult Host::RunCapture(uint64_t& recoveryDeadline) {
         const auto targetDisplay = display;
         dispatch_sync(dispatch_get_main_queue(), ^{ displayHdr = DisplaySupportsHdrOnMain(targetDisplay); });
         hostHdrEnabled = displayHdr && !screenLocked.load();
+        auto* inkWindows = [NSMutableArray<SCWindow*> array];
+        for (SCWindow* window in content.windows) {
+            if (window.windowID == inkWindow && window.owningApplication.processID == getpid())
+                [inkWindows addObject:window];
+        }
         SCContentFilter* filter = nil;
         if (selected && privacyRequested) {
             const auto pid = NSProcessInfo.processInfo.processIdentifier;
@@ -1160,7 +1170,7 @@ CaptureResult Host::RunCapture(uint64_t& recoveryDeadline) {
                 auto* exceptions = [NSMutableArray<SCWindow*> array];
                 NSSet<NSNumber*>* overlayIDs = privacyScreen.windowIDs;
                 for (SCWindow* window in content.windows) {
-                    if (window.owningApplication.processID == pid && ![overlayIDs containsObject:@(window.windowID)]) {
+                    if (window.owningApplication.processID == pid && window.windowID != inkWindow && ![overlayIDs containsObject:@(window.windowID)]) {
                         [exceptions addObject:window];
                     }
                 }
@@ -1214,7 +1224,7 @@ CaptureResult Host::RunCapture(uint64_t& recoveryDeadline) {
         // Up to maxEncodesInFlight (2) surfaces in VideoToolbox + 1 latest in lastImage + 1 free for WindowServer.
         config.queueDepth = maxEncodesInFlight + 2;
         config.showsCursor = showCursor && !paired;
-        if (!filter) filter = [[SCContentFilter alloc] initWithDisplay:selected excludingWindows:@[]];
+        if (!filter) filter = [[SCContentFilter alloc] initWithDisplay:selected excludingWindows:inkWindows];
         auto* output = [OsmiumCaptureOutput new];
         output.host = this;
         output.desktopPairIndex = paired ? 0 : -1;
@@ -1285,7 +1295,7 @@ CaptureResult Host::RunCapture(uint64_t& recoveryDeadline) {
             secondaryOutput.desktopPairIndex = 1;
             secondaryOutput.pairedOutput = output;
             output.pairedOutput = secondaryOutput;
-            auto* secondaryFilter = [[SCContentFilter alloc] initWithDisplay:secondary excludingWindows:@[]];
+            auto* secondaryFilter = [[SCContentFilter alloc] initWithDisplay:secondary excludingWindows:inkWindows];
             secondaryStream = [[SCStream alloc] initWithFilter:secondaryFilter configuration:secondaryConfig delegate:secondaryOutput];
             captureOK = NO;
             if ([secondaryStream addStreamOutput:secondaryOutput type:SCStreamOutputTypeScreen sampleHandlerQueue:samples error:&outputError]) {
@@ -2374,6 +2384,9 @@ void Host::Process(const std::vector<uint8_t>& packet, uint64_t wireSequence) {
         reconfigure = visible != showCursor;
         showCursor = visible;
         lastSentCursorShape = 0xFFFF;
+    } else if (type == Type::AuxData && osmium::ink::Envelope(data + sizeof(*hdr), len - sizeof(*hdr))) {
+        if (!screenLocked.load())
+            [annotation receive:data + sizeof(*hdr) length:len - sizeof(*hdr) display:display];
     } else if (type == Type::AuxData && !viewOnly && len > sizeof(*hdr) && len <= sizeof(*hdr) + auxCapacity) {
         std::lock_guard lock(auxMutex);
         if (auxPackets.size() < maxQueuedAuxPackets) {

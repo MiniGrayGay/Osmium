@@ -19,6 +19,7 @@
 #include "DisplayRecovery.h"
 #include "HostDisplayMirror.h"
 #include "HostSystemAgent.h"
+#include "HostInk.h"
 #include "HostCapture.h"
 #include "WindowsCursor.h"
 #include "HostDisplaySettings.h"
@@ -433,6 +434,7 @@ namespace
 
         HostCapture capture;
         HostPrivacyScreen privacyScreen;
+        ink::HostInk annotation;
         HostEncodeWorker primaryWorker;
         std::array<std::unique_ptr<HostEncodeWorker>, 2> recoveryWorkers;
         std::atomic<HostEncodeWorker*> activeWorker{&primaryWorker};
@@ -676,6 +678,7 @@ namespace
 
     void SelectSessionDisplay(HostSessionContext* ctx, int32_t index, const std::wstring& name)
     {
+        ctx->annotation.Clear();
         ctx->activeDisplayIndex = index;
         ctx->sessionDisplayName = name;
         ctx->captureFpsLimit = 0;
@@ -4089,6 +4092,7 @@ namespace
                     if (curLocked != ctx->sessionLocked || curSecure != ctx->secureDesktopActive)
                     {
                         const bool wasRestricted = ctx->sessionLocked || ctx->secureDesktopActive;
+                        if (curLocked) ctx->annotation.Clear();
                         ctx->sessionLocked = curLocked;
                         ctx->secureDesktopActive = curSecure;
                         if (!curLocked || !curSecure) ctx->lockPinReadyAt.store(0);
@@ -5171,7 +5175,19 @@ namespace
                 }
                 else if (type == proto::AppPacketType::AuxData && plain.size() > sizeof(proto::AppPacketHeader))
                 {
-                    if (ctx->callbacks.onAuxData)
+                    auto data = plain.data() + sizeof(proto::AppPacketHeader);
+                    auto bytes = plain.size() - sizeof(proto::AppPacketHeader);
+                    if (ink::Envelope(data, bytes))
+                    {
+                        if (ink::Valid(data, bytes))
+                        {
+                            std::lock_guard lock(ctx->cfgMutex);
+                            if (!ctx->secureDesktopActive && !ctx->sessionLocked)
+                                ctx->annotation.Receive(data, bytes, ctx->injector.GetTargetDisplayRect());
+                        }
+                        continue;
+                    }
+                    if (ctx->config.allowInputControl && ctx->callbacks.onAuxData)
                     {
                         ctx->callbacks.onAuxData(
                             plain.data() + sizeof(proto::AppPacketHeader),
@@ -9476,7 +9492,8 @@ OSMIUM_API int32_t Osmium_ClientSendAuxData(void* clientHandle, const uint8_t* d
     }
 
     auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-    if (ctx->viewOnly || !ctx->transport || ctx->stopFlag.load(std::memory_order_acquire) ||
+    if ((ctx->viewOnly && !ink::Valid(data, static_cast<size_t>(length))) ||
+        !ctx->transport || ctx->stopFlag.load(std::memory_order_acquire) ||
         ctx->remoteEnded.load(std::memory_order_acquire))
     {
         return 0;

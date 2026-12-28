@@ -3,6 +3,7 @@
 #include "MobileTransport.h"
 #include "PulseStream.h"
 #include "LinuxDesktop.h"
+#include "LinuxInk.h"
 #include "VideoControlOrder.h"
 #include "VideoStreamLimits.h"
 #include "VideoStage.h"
@@ -483,6 +484,7 @@ private:
     Clock::time_point nextMouseMove_{};
     uint64_t newestMouseSequence_ = 0;
     uint64_t newestAbsoluteMouseSequence_ = 0;
+    LinuxInk annotation_;
     std::mutex auxMutex_;
     std::deque<std::vector<uint8_t>> auxPackets_;
     PulseStream monitor_;
@@ -1124,6 +1126,17 @@ void Host::Process(const std::vector<uint8_t>& packet, uint64_t wireSequence) {
         ProcessAudio(transport, packet);
         return;
     default: break;
+    }
+    if (type == Type::AuxData && packet.size() >= sizeof(proto::AppPacketHeader)) {
+        constexpr auto header = sizeof(proto::AppPacketHeader);
+        const auto* data = packet.data() + header;
+        const auto size = packet.size() - header;
+        if (osmium::ink::Envelope(data, size)) {
+            std::lock_guard lock(videoSettingsMutex_);
+            if (displayIndex_ >= 0 && static_cast<size_t>(displayIndex_) < displays_.size())
+                annotation_.Receive(data, size, displays_[displayIndex_]);
+            return;
+        }
     }
     if (viewOnly) return;
     if (type == Type::AuxData) {

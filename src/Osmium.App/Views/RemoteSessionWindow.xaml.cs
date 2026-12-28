@@ -658,6 +658,7 @@ public sealed partial class RemoteSessionWindow : Window
             FileTransferMenuItem.Text = LocalizationService.GetString("Session_FileTransferHeader");
             UpdateTransferStatusHintUi();
 
+            InkMenuItem.Text = InkText("Mode");
             MenuSubTools.Text = LocalizationService.GetString("Session_MenuTools");
             SyncPrivacyScreenMenu();
             HostLockedPill.Text = LocalizationService.GetString("Session_ScreenLocked");

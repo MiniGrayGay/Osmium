@@ -330,6 +330,7 @@ public sealed partial class RemoteSessionWindow : Window
     private void RemoteSessionWindow_Closed(object sender, WindowEventArgs args)
     {
         if (_isClosed) return;
+        StopInk(true);
         _isClosed = true;
         App.Engine.SettingsService.SessionClipboardPolicyChanged -= OnSessionClipboardPolicyChanged;
         _remoteSessionEnded = true;

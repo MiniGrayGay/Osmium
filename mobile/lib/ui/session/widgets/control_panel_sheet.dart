@@ -565,6 +565,18 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
       SizedBox(
         width: 72,
         child: SessionQuickTile(
+          icon: Icons.draw_outlined,
+          label: context.l10n.inkMode,
+          active: ctrl.inkBoard.active,
+          onTap: () {
+            widget.onClose();
+            ctrl.inkBoard.start();
+          },
+        ),
+      ),
+      SizedBox(
+        width: 72,
+        child: SessionQuickTile(
           icon: Icons.refresh_rounded,
           label: context.l10n.refreshPicture,
           onTap: () {

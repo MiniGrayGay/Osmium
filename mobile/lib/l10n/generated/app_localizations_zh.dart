@@ -130,6 +130,69 @@ class AppLocalizationsZh extends AppLocalizations {
   String get hardwareKeyNameLimit => '请输入不超过40个字符的密钥名称。';
 
   @override
+  String get inkMode => '标注';
+
+  @override
+  String get inkPencil => '铅笔';
+
+  @override
+  String get inkWatercolor => '水彩笔';
+
+  @override
+  String get inkCrayon => '蜡笔';
+
+  @override
+  String get inkArrow => '箭头';
+
+  @override
+  String get inkRectangle => '矩形';
+
+  @override
+  String get inkOval => '椭圆';
+
+  @override
+  String get inkErase => '橡皮擦';
+
+  @override
+  String get inkUndo => '撤销';
+
+  @override
+  String get inkRedo => '重做';
+
+  @override
+  String get inkColor => '颜色';
+
+  @override
+  String get inkWidth => '粗细';
+
+  @override
+  String get inkClear => '清空标注';
+
+  @override
+  String get inkClose => '结束标注';
+
+  @override
+  String get inkShared => '被控端可见';
+
+  @override
+  String get inkPrivate => '仅自己可见';
+
+  @override
+  String get inkThrough => '穿透操作';
+
+  @override
+  String get inkDraw => '继续绘制';
+
+  @override
+  String get inkMove => '移动工具栏';
+
+  @override
+  String get inkTools => '画笔和形状';
+
+  @override
+  String get inkLocalOnly => '标注暂时只在本机显示';
+
+  @override
   String get steamAccount => '登录或切换Steam账号';
 
   @override

@@ -922,7 +922,7 @@ public sealed partial class RemoteSessionWindow : Window
     private bool IsVirtualMouseEngagedNow => _mouseMode == 1;
 
     private bool CanUseRemoteCursor
-        => !IsViewOnly && _isWindowFocused &&
+        => !_inkDrawing && !IsViewOnly && _isWindowFocused &&
            !_desktopPairRequested &&
            !DisplayTransitionBlocksPointer &&
            !_isClosed &&
@@ -1119,6 +1119,7 @@ public sealed partial class RemoteSessionWindow : Window
     private void HandleRemoteSessionEnded(string? msg)
     {
         if (_isClosed || _remoteSessionEnded) return;
+        StopInk(true);
         _remoteSessionEnded = true;
         string reason = BuildSessionEndedText(msg);
         App.Engine.Logging.Info(reason);

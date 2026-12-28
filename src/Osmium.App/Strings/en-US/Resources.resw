@@ -1895,4 +1895,25 @@
   <data name="Steam_Account" xml:space="preserve"><value>Sign in or switch Steam account</value></data>
   <data name="Steam_Switch" xml:space="preserve"><value>Choose account and launch</value></data>
   <data name="Steam_Guest" xml:space="preserve"><value>This opens the Steam account chooser on the target PC and may restart an idle Steam client. Only use a trusted PC. For a temporary login, add an account, turn off Remember me and scan the QR code with Steam Mobile. Sign out in Steam before leaving. Disconnecting does not sign you out.</value></data>
+  <data name="Ink_Mode" xml:space="preserve"><value>Annotate</value></data>
+  <data name="Ink_Pencil" xml:space="preserve"><value>Pencil</value></data>
+  <data name="Ink_Watercolor" xml:space="preserve"><value>Watercolor</value></data>
+  <data name="Ink_Crayon" xml:space="preserve"><value>Crayon</value></data>
+  <data name="Ink_Arrow" xml:space="preserve"><value>Arrow</value></data>
+  <data name="Ink_Rectangle" xml:space="preserve"><value>Rectangle</value></data>
+  <data name="Ink_Oval" xml:space="preserve"><value>Ellipse</value></data>
+  <data name="Ink_Erase" xml:space="preserve"><value>Erase stroke</value></data>
+  <data name="Ink_Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Ink_Redo" xml:space="preserve"><value>Redo</value></data>
+  <data name="Ink_Color" xml:space="preserve"><value>Color</value></data>
+  <data name="Ink_Width" xml:space="preserve"><value>Width</value></data>
+  <data name="Ink_Clear" xml:space="preserve"><value>Clear annotations</value></data>
+  <data name="Ink_Close" xml:space="preserve"><value>End annotation</value></data>
+  <data name="Ink_Shared" xml:space="preserve"><value>Visible on host</value></data>
+  <data name="Ink_Private" xml:space="preserve"><value>Only visible to me</value></data>
+  <data name="Ink_Through" xml:space="preserve"><value>Interact through annotations</value></data>
+  <data name="Ink_Draw" xml:space="preserve"><value>Resume drawing</value></data>
+  <data name="Ink_Move" xml:space="preserve"><value>Move toolbar</value></data>
+  <data name="Ink_Tools" xml:space="preserve"><value>Pens and shapes</value></data>
+  <data name="Ink_LocalOnly" xml:space="preserve"><value>Annotations are temporarily local only</value></data>
 </root>

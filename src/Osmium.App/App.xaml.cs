@@ -464,8 +464,9 @@ public partial class App : Application
     private void OnAppUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
     {
         e.Handled = true;
-        Program.ReportFatalError("WinUI.UnhandledException", e.Exception, showDialog: true,
-            startup: MainWindowInstance == null);
+        string? message = e.Message;
+        Program.ReportFatalError("WinUI.UnhandledException", e.Exception ?? new Exception(message), showDialog: true,
+            startup: MainWindowInstance == null, platformMessage: message);
         Environment.Exit(-1);
     }
 }

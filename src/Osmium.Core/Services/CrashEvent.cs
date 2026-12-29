@@ -12,11 +12,37 @@ internal static class CrashEvent
 {
     private static readonly Regex PrivateText = new(
         """-----BEGIN [^\r\n]{0,60}PRIVATE KEY-----[\s\S]*|(?:authorization|set-cookie|cookie|x-ltoken|x-stoken|x-feedback-ticket|password|passwd|pwd|[ls]?token|(?:access|refresh|id)[_-]?token|api[_-]?key|client[_-]?secret|secret|otp|验证码|密码)["'\s]*[:=][^\r\n]*|\b(?:bearer|basic)\s+\S+|(?:gh[pousr]|github_pat|sk_live|sk_test)_[\w-]+|[a-zA-Z0-9_+/=-]{32,}|\b(?:https?|wss?|ftp|file)://[^\s<>"']*|[^\s@<>"']+@[^\s@<>"']+|(?:[a-z]:[\\/]|\\\\|/(?:home|Users|data|private|var|tmp|storage|mnt|root|etc|opt|Volumes)/)[^"'\r\n]*|(?:\d{1,3}\.){3}\d{1,3}|(?:[a-f0-9]{0,4}:){2,7}[a-f0-9]{0,4}|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069]""",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(80));
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(80));
     private static readonly Regex PrivateSymbol = new(
         @"[0-9a-f]{24,}|[0-9]{9,}|(?:[0-9]+\.){3}[0-9]+|(?:gh[pousr]|github_pat|sk_live|sk_test)_",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly JsonSerializerOptions Options = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    internal static string ProcessArchitecture => RuntimeInformation.ProcessArchitecture switch
+    {
+        Architecture.X64 => "x64", Architecture.X86 => "x86", Architecture.Arm64 => "arm64",
+        Architecture.Arm => "arm", _ => "unknown"
+    };
+
+    private static string ExceptionMessage(Exception error, string? platformMessage)
+    {
+        var text = new StringBuilder();
+        void Add(string? message)
+        {
+            if (string.IsNullOrWhiteSpace(message) || text.Length >= 4096) return;
+            if (text.Length != 0) text.Append('\n');
+            text.Append(message.AsSpan(0, Math.Min(message.Length, 4096 - text.Length)));
+        }
+
+        Add(error.Message);
+        if (!string.Equals(error.Message, platformMessage, StringComparison.Ordinal)) Add(platformMessage);
+        int depth = 0;
+        for (var inner = error.InnerException; inner != null && depth++ < 4; inner = inner.InnerException)
+        {
+            if (!string.IsNullOrWhiteSpace(inner.Message)) Add($"{inner.GetType().Name}: {inner.Message}");
+        }
+        return CleanMessage(text.ToString());
+    }
 
     private static string CleanMessage(string input)
     {
@@ -81,13 +107,14 @@ internal static class CrashEvent
             level = "fatal",
             stage = "native",
             code = $"0x{fault.Code:X8}",
-            message = "",
+            message = CleanMessage(fault.Message),
+            arch = fault.Architecture ?? "unknown",
             frames = new[] { Symbol(fault.Module + suffix, true) },
             os = $"{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}"
         }, Options);
     }
 
-    internal static byte[] Encode(string origin, Exception error, bool startup)
+    internal static byte[] Encode(string origin, Exception error, bool startup, string? platformMessage)
     {
         string stage = origin switch
         {
@@ -111,15 +138,11 @@ internal static class CrashEvent
             level = stage == "task" ? "error" : "fatal",
             stage,
             code = $"0x{error.HResult:X8}",
-            message = CleanMessage(error.Message),
+            message = ExceptionMessage(error, platformMessage),
             frames = Frames(error),
             causes,
             os = $"{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}",
-            arch = RuntimeInformation.ProcessArchitecture switch
-            {
-                Architecture.X64 => "x64", Architecture.X86 => "x86", Architecture.Arm64 => "arm64",
-                Architecture.Arm => "arm", _ => "unknown"
-            },
+            arch = ProcessArchitecture,
             memory = Math.Clamp(Environment.WorkingSet / (1024 * 1024), 0, 1048576)
         }, Options);
     }

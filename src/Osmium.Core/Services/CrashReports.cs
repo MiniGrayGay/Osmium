@@ -155,7 +155,7 @@ public static class CrashReports
         return value.All(char.IsAsciiHexDigitLower) ? value : null;
     }
 
-    public static void Capture(string stage, Exception exception, bool startup)
+    public static void Capture(string stage, Exception exception, bool startup, string? platformMessage = null)
     {
         if (!Enabled || !Monitor.TryEnter(Gate, 30)) return;
         try
@@ -164,7 +164,7 @@ public static class CrashReports
             long minute = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60;
             if (_minute != minute) { _minute = minute; _count = 0; }
             if (stage == "TaskScheduler.UnobservedTaskException" && ++_count > 5) return;
-            Save(owner, CrashEvent.Encode(stage, exception, startup));
+            Save(owner, CrashEvent.Encode(stage, exception, startup, platformMessage));
             if (stage != "TaskScheduler.UnobservedTaskException") EndLaunch();
         }
         catch {}

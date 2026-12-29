@@ -454,10 +454,10 @@ public static class Program
         }
     }
 
-    internal static void ReportFatalError(string stage, Exception ex, bool showDialog, bool startup)
+    internal static void ReportFatalError(string stage, Exception ex, bool showDialog, bool startup, string? platformMessage = null)
     {
         if (Interlocked.Exchange(ref _reportedFatalError, 1) != 0) return;
-        string? logPath = WriteCrashLog(stage, ex, startup);
+        string? logPath = WriteCrashLog(stage, ex, startup, platformMessage);
 
         if (!showDialog) return;
 
@@ -467,6 +467,8 @@ public static class Program
             sb.AppendLine(Services.LocalizationService.Format(startup ? "Startup_ErrorTitleFmt" : "Crash_ErrorTitleFmt", stage));
             sb.AppendLine();
             sb.AppendLine($"{ex.GetType().Name}: {ex.Message}");
+            if (!string.IsNullOrWhiteSpace(platformMessage) && platformMessage != ex.Message)
+                sb.AppendLine(platformMessage);
             if (ex.InnerException != null)
             {
                 sb.AppendLine(Services.LocalizationService.Format("Crash_InnerExceptionFmt",
@@ -488,9 +490,9 @@ public static class Program
         }
     }
 
-    private static string? WriteCrashLog(string stage, Exception ex, bool startup)
+    private static string? WriteCrashLog(string stage, Exception ex, bool startup, string? platformMessage = null)
     {
-        try { CrashReports.Capture(stage, ex, startup); }
+        try { CrashReports.Capture(stage, ex, startup, platformMessage); }
         catch {}
         try
         {
@@ -510,6 +512,8 @@ public static class Program
                 $"Framework={RuntimeInformation.FrameworkDescription}\n" +
                 $"BaseDir={AppContext.BaseDirectory}\n" +
                 $"Exception={ex}\n" +
+                (!string.IsNullOrWhiteSpace(platformMessage) && platformMessage != ex.Message
+                    ? $"PlatformMessage={platformMessage}\n" : string.Empty) +
                 new string('-', 80) + "\n";
             File.AppendAllText(logPath, content, new UTF8Encoding(false));
             return logPath;

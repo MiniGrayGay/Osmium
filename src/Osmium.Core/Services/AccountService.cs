@@ -1095,10 +1095,19 @@ public sealed partial class AccountService : IDisposable
         return result;
     }
 
-    public Task<AccountApiResult<AccountDeviceUpdateResultData>> RequestDeviceUpdateAsync(string deviceId)
+    public Task<AccountApiResult<AccountDeviceUpdateResultData>> CheckDeviceUpdateAsync(string deviceId)
         => SendAuthenticatedJsonAsync<AccountDeviceUpdateResultData>(HttpMethod.Post,
-            "/api/account/devices/update", new { device_id = DeviceIdentity.NormalizeDeviceId(deviceId) },
+            "/api/account/devices/update/check", new { device_id = DeviceIdentity.NormalizeDeviceId(deviceId) },
             retryOnTransient: false);
+
+    public Task<AccountApiResult<AccountDeviceUpdateResultData>> RequestDeviceUpdateAsync(string deviceId, string? expectedVersion = null)
+    {
+        string target = DeviceIdentity.NormalizeDeviceId(deviceId);
+        return SendAuthenticatedJsonAsync<AccountDeviceUpdateResultData>(HttpMethod.Post,
+            "/api/account/devices/update", expectedVersion == null
+                ? new { device_id = target }
+                : new { device_id = target, expected_version = expectedVersion }, retryOnTransient: false);
+    }
 
     public Task<AccountApiResult<AccountDevicePowerResultData>> SendDevicePowerCommandAsync(string deviceId,
         string action)

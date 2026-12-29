@@ -437,8 +437,11 @@ public sealed partial class SignalingClient : IDisposable
                     PowerWolRelayReceived?.Invoke(args);
                     break;
                 }
+                case "remote_update_check_req":
+                    ReceiveRemoteUpdate(socket, root, checkOnly: true);
+                    break;
                 case "remote_update_req":
-                    ReceiveRemoteUpdate(socket, root);
+                    ReceiveRemoteUpdate(socket, root, checkOnly: false);
                     break;
                 case "quick_launch_steam_req":
                     ReceiveSteamLibrary(socket, root);

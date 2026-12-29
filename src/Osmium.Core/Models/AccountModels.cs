@@ -927,6 +927,15 @@ public sealed class AccountDeviceUpdateResultData
 {
     [JsonPropertyName("status")]
     public string Status { get; init; } = string.Empty;
+
+    [JsonPropertyName("current_version")]
+    public string? CurrentVersion { get; init; }
+
+    [JsonPropertyName("latest_version")]
+    public string? LatestVersion { get; init; }
+
+    [JsonPropertyName("server_estimate")]
+    public bool ServerEstimate { get; init; }
 }
 
 public sealed class AccountDevicesListData

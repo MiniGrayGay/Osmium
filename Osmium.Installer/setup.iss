@@ -166,6 +166,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
 Filename: "{app}\{#AppExe}"; Parameters: "--install-service"; StatusMsg: "{cm:InstallingService}"; Flags: runhidden waituntilterminated; BeforeInstall: ReleaseInstallLock
 Filename: "{app}\{#AppExe}"; Parameters: "--install-drivers"; StatusMsg: "{cm:InstallingDrivers}"; Flags: runhidden waituntilterminated; Tasks: installdrivers
 Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Description: "{cm:LaunchOsmium}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent runasoriginaluser; Check: IsRemoteUpdate
 
 [UninstallRun]
 Filename: "{app}\{#AppExe}"; Parameters: "--restore-wol"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "RestoreOsmiumWol"
@@ -559,6 +560,11 @@ begin
   if C is TWinControl then
     for I := 0 to TWinControl(C).ControlCount - 1 do
       ApplyCustomFontToControl(TWinControl(C).Controls[I]);
+end;
+
+function IsRemoteUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:OSMIUMREMOTEUPDATE|0}') = '1';
 end;
 
 procedure InitializeWizard;

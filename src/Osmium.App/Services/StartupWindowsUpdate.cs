@@ -85,7 +85,7 @@ internal static partial class StartupWindowsUpdate
     }
 
     internal static async Task<(WindowsUpdatePlan? Plan, UpdateRelease? Manual)> GetOfferAsync(
-        Uri origin, string? language, CancellationToken token)
+        Uri origin, string? language, CancellationToken token, bool inspectOnly = false)
     {
         if (origin.Scheme != Uri.UriSchemeHttps || origin.UserInfo.Length != 0) throw new NotSupportedException();
         string arch = ArchitectureName;
@@ -108,7 +108,7 @@ internal static partial class StartupWindowsUpdate
             catch (Exception error) when (error is HttpRequestException or IOException or CryptographicException
                 or JsonException or FormatException or InvalidDataException) { }
         }
-        else if (!release.ChunkUpdates && ReleaseIndex.IsConfigured)
+        else if (!inspectOnly && !release.ChunkUpdates && ReleaseIndex.IsConfigured)
         {
             await DiscardPendingOfferAsync(origin, arch).ConfigureAwait(false);
         }
@@ -120,10 +120,11 @@ internal static partial class StartupWindowsUpdate
     }
 
     internal static async Task<RemoteUpdateStatus> HandoffAsync(WindowsUpdatePlan plan, bool atStartup,
-        Func<bool, RemoteUpdateStatus?>? getBlockedStatus, IProgress<UpdateProgress>? progress, CancellationToken token)
+        Func<bool, RemoteUpdateStatus?>? getBlockedStatus, IProgress<UpdateProgress>? progress, CancellationToken token,
+        Func<Task<bool>>? beginRemoteDownload = null)
     {
         if (plan.Installer is { } installer)
-            return await LaunchInstallerAsync(installer, getBlockedStatus, progress, token);
+            return await LaunchInstallerAsync(installer, getBlockedStatus, progress, token, beginRemoteDownload);
         var offer = plan.Chunks ?? throw new InvalidDataException();
         var release = ReleaseIndex.Verify(offer.Envelope, ArchitectureName);
         if (WindowsUpdateLocation.IsInstalling(Root)) return RemoteUpdateStatus.Busy;

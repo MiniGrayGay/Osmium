@@ -1713,8 +1713,19 @@
   <data name="FastUpdate_InstallNow" xml:space="preserve"><value>立即更新</value></data>
   <data name="FastUpdate_Help" xml:space="preserve"><value>Osmium.Updater.exe [--launch] [--startup] [--quiet]&#10;恢复未完成的更新后启动Osmium。更新和安装由主程序调用。</value></data>
   <data name="Peer_RemoteUpdate" xml:space="preserve"><value>远程更新</value></data>
-  <data name="Peer_RemoteUpdateConfirm" xml:space="preserve"><value>让{0}检查并安装最新可用版本？更新期间，该设备会暂时离线。</value></data>
-  <data name="Peer_RemoteUpdateStarted" xml:space="preserve"><value>目标设备已启动更新。</value></data>
+  <data name="Peer_RemoteUpdateCheck" xml:space="preserve"><value>检查软件更新</value></data>
+  <data name="Peer_RemoteUpdateInstall" xml:space="preserve"><value>下载并安装更新</value></data>
+  <data name="Peer_RemoteUpdateSending" xml:space="preserve"><value>正在向目标设备发送更新请求…</value></data>
+  <data name="Peer_RemoteUpdateVersion" xml:space="preserve"><value>{0}的当前版本为{1}。</value></data>
+  <data name="Peer_RemoteUpdateAvailable" xml:space="preserve"><value>{0}可从{1}更新到{2}。</value></data>
+  <data name="Peer_RemoteUpdateEstimate" xml:space="preserve"><value>旧版设备的检查结果来自服务器，安装前会由设备再次核实。</value></data>
+  <data name="Peer_RemoteUpdateUnknownArch" xml:space="preserve"><value>该设备未报告处理器架构，当前有多个版本可选。请在目标设备上检查更新。</value></data>
+  <data name="Peer_RemoteUpdateManual" xml:space="preserve"><value>该版本需要在目标设备上手动安装。</value></data>
+  <data name="Peer_RemoteUpdateChanged" xml:space="preserve"><value>可用版本已发生变化，请重新检查更新。</value></data>
+  <data name="Peer_RemoteUpdateDisconnect" xml:space="preserve"><value>确认后会先断开你与这台设备的远控连接。</value></data>
+  <data name="Peer_RemoteUpdateNotice" xml:space="preserve"><value>安装时设备会暂时离线，Windows可能要求在目标设备上确认权限。</value></data>
+  <data name="Peer_RemoteUpdateConfirm" xml:space="preserve"><value>让{0}检查、下载并安装最新可用版本？</value></data>
+  <data name="Peer_RemoteUpdateStarted" xml:space="preserve"><value>目标设备已接受更新请求。下载并校验通过后将启动安装。</value></data>
   <data name="Peer_RemoteUpdateCurrent" xml:space="preserve"><value>目标设备已是最新可用版本。</value></data>
   <data name="Peer_RemoteUpdateBusy" xml:space="preserve"><value>目标设备正在使用中，请等设备空闲后重试。</value></data>
   <data name="Peer_RemoteUpdateUnavailable" xml:space="preserve"><value>目标设备已离线或暂不支持远程更新。</value></data>

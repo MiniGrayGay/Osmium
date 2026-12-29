@@ -1115,7 +1115,12 @@ public sealed partial class SignalingClient : IDisposable
             allowRemote = _allowRemote,
             allowStandaloneFiles = standaloneFiles,
             allowQuickLaunch = _allowQuickLaunch,
-            capabilities = new { remoteUpdate = CanReceiveRemoteUpdate, steamLibrary = CanReadSteamLibrary },
+            capabilities = new
+            {
+                remoteUpdate = CanReceiveRemoteUpdate,
+                remoteUpdateCheck = CanReceiveRemoteUpdate,
+                steamLibrary = CanReadSteamLibrary
+            },
             clientVersion = AppVersionInfo.Current,
             osVersion = Environment.OSVersion.VersionString,
             ltoken = reqLtoken,

@@ -130,7 +130,8 @@ internal static partial class StartupWindowsUpdate
     }
 
     private static async Task<RemoteUpdateStatus> LaunchInstallerAsync(InnoPackage package,
-        Func<bool, RemoteUpdateStatus?>? blocked, IProgress<UpdateProgress>? progress, CancellationToken token)
+        Func<bool, RemoteUpdateStatus?>? blocked, IProgress<UpdateProgress>? progress, CancellationToken token,
+        Func<Task<bool>>? beginRemoteDownload)
     {
         if (WindowsUpdateLocation.IsInstalling(Root) || WindowsUpdateLocation.RequiresRecovery(Root))
             return RemoteUpdateStatus.Busy;
@@ -146,6 +147,7 @@ internal static partial class StartupWindowsUpdate
         catch (IOException) { return RemoteUpdateStatus.Busy; }
         using (lease)
         {
+            if (beginRemoteDownload != null && !await beginRemoteDownload()) return RemoteUpdateStatus.Unavailable;
             CleanOldInstallers(directory);
             string path = Path.Combine(directory, $"Osmium_Setup_{Guid.NewGuid():N}.exe");
             bool launched = false;
@@ -164,6 +166,7 @@ internal static partial class StartupWindowsUpdate
                 using var setup = Process.Start(new ProcessStartInfo(path)
                 {
                     WorkingDirectory = Environment.SystemDirectory,
+                    Arguments = beginRemoteDownload == null ? string.Empty : "/SP- /SILENT /NORESTART /OSMIUMREMOTEUPDATE=1",
                     UseShellExecute = true
                 }) ?? throw new IOException();
                 launched = true;

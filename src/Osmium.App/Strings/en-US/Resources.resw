@@ -1713,8 +1713,19 @@
   <data name="FastUpdate_InstallNow" xml:space="preserve"><value>Update now</value></data>
   <data name="FastUpdate_Help" xml:space="preserve"><value>Osmium.Updater.exe [--launch] [--startup] [--quiet]&#10;Recover an interrupted update and start Osmium. The main app starts updates and installation.</value></data>
   <data name="Peer_RemoteUpdate" xml:space="preserve"><value>Update remotely</value></data>
-  <data name="Peer_RemoteUpdateConfirm" xml:space="preserve"><value>Check for and install the latest available version on {0}? The device will go offline during the update.</value></data>
-  <data name="Peer_RemoteUpdateStarted" xml:space="preserve"><value>The device has started updating.</value></data>
+  <data name="Peer_RemoteUpdateCheck" xml:space="preserve"><value>Check for software updates</value></data>
+  <data name="Peer_RemoteUpdateInstall" xml:space="preserve"><value>Download and install update</value></data>
+  <data name="Peer_RemoteUpdateSending" xml:space="preserve"><value>Sending the update request to the device…</value></data>
+  <data name="Peer_RemoteUpdateVersion" xml:space="preserve"><value>{0} is running version {1}.</value></data>
+  <data name="Peer_RemoteUpdateAvailable" xml:space="preserve"><value>{0} can be updated from {1} to {2}.</value></data>
+  <data name="Peer_RemoteUpdateEstimate" xml:space="preserve"><value>The server checked this older client’s version. The device will check again before installation.</value></data>
+  <data name="Peer_RemoteUpdateUnknownArch" xml:space="preserve"><value>The device did not report its architecture and the available versions differ. Check for updates on that device.</value></data>
+  <data name="Peer_RemoteUpdateManual" xml:space="preserve"><value>This release must be installed manually on the target device.</value></data>
+  <data name="Peer_RemoteUpdateChanged" xml:space="preserve"><value>The available version has changed. Check for updates again.</value></data>
+  <data name="Peer_RemoteUpdateDisconnect" xml:space="preserve"><value>Continuing will disconnect your current remote session with this device.</value></data>
+  <data name="Peer_RemoteUpdateNotice" xml:space="preserve"><value>The device will go offline briefly. Windows may require approval on the target device.</value></data>
+  <data name="Peer_RemoteUpdateConfirm" xml:space="preserve"><value>Check for, download, and install the latest available version on {0}?</value></data>
+  <data name="Peer_RemoteUpdateStarted" xml:space="preserve"><value>The device accepted the update. Installation will start after download and verification.</value></data>
   <data name="Peer_RemoteUpdateCurrent" xml:space="preserve"><value>The device is already running the latest available version.</value></data>
   <data name="Peer_RemoteUpdateBusy" xml:space="preserve"><value>The device is busy. Try again when it is idle.</value></data>
   <data name="Peer_RemoteUpdateUnavailable" xml:space="preserve"><value>The device is offline or does not support remote updates.</value></data>

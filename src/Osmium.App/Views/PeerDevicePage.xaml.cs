@@ -171,7 +171,8 @@ public sealed partial class PeerDevicePage : Page
         MenuDeviceAnnotationsItem.Text = LocalizationService.GetString("DeviceAnnotation_Edit");
         MenuCopyIdItem.Text = LocalizationService.GetString("Peer_CopyIdAction");
         MenuRefreshItem.Text = LocalizationService.GetString("Gamepad_RefreshBtn");
-        MenuRemoteUpdateItem.Text = FlyoutRemoteUpdate.Text = LocalizationService.GetString("Peer_RemoteUpdate");
+        MenuRemoteUpdateCheckItem.Text = FlyoutRemoteUpdateCheck.Text = LocalizationService.GetString("Peer_RemoteUpdateCheck");
+        MenuRemoteUpdateItem.Text = FlyoutRemoteUpdate.Text = LocalizationService.GetString("Peer_RemoteUpdateInstall");
 
         BannerDisconnectBtn.Content = LocalizationService.GetString("Home_DisconnectBtn");
         BannerDisconnectDisplayBtn.Content = LocalizationService.GetString("ExtDisplay_DisconnectAction");

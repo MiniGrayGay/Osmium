@@ -228,6 +228,8 @@ jobs:
               "Osmium.exe",
               "Osmium-cli.exe",
               "OsmiumEngine.dll",
+              "Microsoft.WindowsAppRuntime.dll",
+              "Microsoft.WindowsAppRuntime.Insights.Resource.dll",
               "SDL3.dll",
               "avcodec-62.dll",
               "avutil-60.dll",
@@ -272,7 +274,7 @@ jobs:
         run: |
           & .\scripts\prepare-windows-update.ps1 -AppDirectory $env:APP_OUTPUT -Runtime $env:TARGET_RID -Version $env:APP_VERSION -BuildId $env:APP_BUILD_ID -Configuration $env:BUILD_CONFIGURATION
 
-      - name: Verify Windows app and updater executables
+      - name: Verify Windows executables and app runtime libraries
         shell: pwsh
         env:
           APP_OUTPUT: ${{ steps.locate.outputs.output_dir }}
@@ -280,7 +282,14 @@ jobs:
           $expectedMachine = if ($env:TARGET_ARCH -eq "arm64") { "Arm64" } else { "Amd64" }
           $extendedDllCharacteristics = 20
           $cetCompat = 1
-          foreach ($relative in "Osmium.exe", "Osmium-cli.exe", "updater\Osmium.Updater.exe") {
+          $binaries = @(
+              "Osmium.exe",
+              "Osmium-cli.exe",
+              "updater\Osmium.Updater.exe",
+              "Microsoft.WindowsAppRuntime.dll",
+              "Microsoft.WindowsAppRuntime.Insights.Resource.dll"
+          )
+          foreach ($relative in $binaries) {
               $path = Join-Path $env:APP_OUTPUT $relative
               $pe = [System.Reflection.PortableExecutable.PEReader]::new([System.IO.File]::OpenRead($path))
               try {
@@ -290,7 +299,7 @@ jobs:
                   if ($relative -eq "updater\Osmium.Updater.exe" -and $pe.PEHeaders.PEHeader.Subsystem -ne [System.Reflection.PortableExecutable.Subsystem]::WindowsCui) {
                       throw "The Windows updater must be a console application."
                   }
-                  if ($env:TARGET_ARCH -eq "x64") {
+                  if ($relative -like "*.exe" -and $env:TARGET_ARCH -eq "x64") {
                       foreach ($entry in $pe.ReadDebugDirectory()) {
                           if ([int]$entry.Type -ne $extendedDllCharacteristics) { continue }
                           $flags = $pe.GetEntireImage().GetContent($entry.DataPointer, 1)[0]

@@ -2746,6 +2746,7 @@ namespace
         uint64_t lastBitrateReopenMs = 0;
         uint64_t lastDrainSkipMs = 0;
         uint64_t lastIdleEncodeMs = 0;
+        video::LanDesktopRefresh desktopRefresh;
         int activeWanProfile = video::kWanFullProfile;
         video::VideoMode h264RecoveryLimit{};
         int32_t drainSkipFrames = 0;
@@ -2956,7 +2957,9 @@ namespace
             }
             else
             {
-                openBitrateKbps = std::min(settings.bitrateKbps, effectiveBitrateKbps);
+                openBitrateKbps = video::UpdateBitrateLimit(effectiveBitrateKbps, configuredBitrateKbps,
+                    settings.bitrateKbps, !isWanOrRelay && ctx->congestionLevel.load(std::memory_order_relaxed) == 0);
+                if (openBitrateKbps != effectiveBitrateKbps) bitrateProbe.Reset(NowMillis());
                 preserveCongestion = true;
             }
             openBitrateKbps = std::min(openBitrateKbps, settings.bitrateKbps);
@@ -3145,6 +3148,7 @@ namespace
                              ctx->Encoder().GetOutWidth(), ctx->Encoder().GetOutHeight(), mode.fps, openBitrateKbps);
             }
             activeWanProfile = nextWanProfile;
+            desktopRefresh = {};
             requestedFps = std::min(settings.fps, refreshLimit.value_or(settings.fps));
             lastRequestedEncoderFps = outFps;
             activeFps = mode.fps;
@@ -3605,7 +3609,7 @@ namespace
                 }
                 else if (lanRoute && lanChanged)
                 {
-                    effectiveBitrateKbps = video::StartLanBitrateKbps(configuredBitrateKbps);
+                    effectiveBitrateKbps = configuredBitrateKbps;
                     OSM_LOG_INFO("LAN direct path: restarting bitrate at %d kbps (configured %d kbps)",
                                  effectiveBitrateKbps, configuredBitrateKbps);
                 }
@@ -3669,13 +3673,16 @@ namespace
 
             if (ctx->bitrateLimitChanged.exchange(false))
             {
+                const auto previousLimit = configuredBitrateKbps;
                 {
                     std::lock_guard lock(ctx->cfgMutex);
                     configuredBitrateKbps = ctx->videoSettings.bitrateKbps;
                 }
-                if (configuredBitrateKbps < effectiveBitrateKbps)
+                const auto newRate = video::UpdateBitrateLimit(effectiveBitrateKbps, previousLimit,
+                    configuredBitrateKbps, lanRoute && ctx->congestionLevel.load(std::memory_order_relaxed) == 0);
+                if (newRate != effectiveBitrateKbps)
                 {
-                    effectiveBitrateKbps = configuredBitrateKbps;
+                    effectiveBitrateKbps = newRate;
                     bitrateProbe.Reset(nowMs);
                     pipeline.UpdateBitrate(effectiveBitrateKbps);
                 }
@@ -4032,7 +4039,12 @@ namespace
                     }
                 }
             }
-            ctx->encoderBitrateKbps.store(ctx->Encoder().GetActiveBitrateKbps(), std::memory_order_relaxed);
+            const auto appliedKbps = ctx->Encoder().GetActiveBitrateKbps();
+            if (ctx->encoderBitrateKbps.load(std::memory_order_relaxed) != appliedKbps)
+            {
+                ctx->encoderBitrateKbps.store(appliedKbps, std::memory_order_relaxed);
+                NotifyHostStatusDirty(ctx);
+            }
 
             if (nowMs - lastMonitorTickMs >= 200)
             {
@@ -4365,7 +4377,19 @@ namespace
                     skipForQueueDrain = true;
                     if (capFrame.updated && (sendPressure || recentHeavyLoss)) RecordBandwidthDrop(ctx);
                 }
-                if (!skipForQueueDrain && !fixedFrameRate && !capFrame.updated &&
+                video::LanDesktopRefresh::Decision refresh;
+                const auto idleNowMs = NowMillis();
+                if (lanRoute && !fixedFrameRate && !skipForQueueDrain && !sendPressure &&
+                    !secureDesktop && !privacyActive && !ctx->congestionLevel.load(std::memory_order_relaxed) &&
+                    lastFeedbackMs && idleNowMs >= lastFeedbackMs && idleNowMs - lastFeedbackMs < 1300 &&
+                    currentLossPermille <= 6 && !ctx->idrRecoveryPending.load(std::memory_order_relaxed))
+                {
+                    refresh = desktopRefresh.Observe(idleNowMs, capFrame.updated, ctx->injector.LastDesktopInputMs(),
+                        ctx->lastKeyFrameEmitMs.load(std::memory_order_relaxed));
+                    if (refresh.keyFrame) ctx->Encoder().ForceKeyFrame();
+                }
+                else desktopRefresh = {};
+                if (!skipForQueueDrain && !fixedFrameRate && !capFrame.updated && !refresh.encode &&
                     !ctx->Encoder().HasPendingForceKeyFrame() &&
                     !ctx->idrRecoveryPending.load(std::memory_order_relaxed))
                 {
@@ -4374,7 +4398,6 @@ namespace
                         (lanRoute || relayRoute)
                             ? 250ULL
                             : ((congForIdle >= 2) ? 250ULL : (congForIdle == 1 ? 125ULL : 80ULL));
-                    const uint64_t idleNowMs = NowMillis();
                     if (lastIdleEncodeMs != 0 && idleNowMs >= lastIdleEncodeMs &&
                         (idleNowMs - lastIdleEncodeMs) < idleKeepaliveMs)
                     {

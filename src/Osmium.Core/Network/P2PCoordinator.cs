@@ -215,6 +215,9 @@ public sealed class HostSessionStatusDto
         set;
     }
 
+    [JsonPropertyName("encoderBitrateKbps")]
+    public int EncoderBitrateKbps { get; set; }
+
     [JsonPropertyName("hostHdrEnabled")]
     public bool HostHdrEnabled
     {

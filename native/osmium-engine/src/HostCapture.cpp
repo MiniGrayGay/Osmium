@@ -2546,6 +2546,12 @@ float2 Chroma(float4 pos : SV_POSITION) : SV_TARGET {
         const bool captureCursor = m_CaptureCursor.load(std::memory_order_relaxed);
         m_ReadbackTimedOut = false;
         const auto privacyActive = [&] { return privacyScreenActive && privacyScreenActive->load(); };
+        const bool useLogicalCursor = privacyActive();
+        if (useLogicalCursor)
+        {
+            m_DxgiPointerSeen = m_DxgiPointerVisible = m_DxgiPointerHasShape = false;
+            m_DxgiPointerShapeBytes = 0;
+        }
         const auto captureGdi = [&](bool refreshBounds)
         {
             // Only the duplication path is used while the excluded overlay is visible.
@@ -2824,7 +2830,7 @@ float2 Chroma(float4 pos : SV_POSITION) : SV_TARGET {
 
             // Capture native DWM pointer updates (handles .ani frames & Accessibility oversized pointers)
             // while the DXGI duplication frame is held, even for pointer-only updates.
-            UpdateDxgiPointer(frameInfo);
+            if (!useLogicalCursor) UpdateDxgiPointer(frameInfo);
             if (m_MonitorCapture.Active() && !frameInfo.LastPresentTime.QuadPart)
             {
                 desktopRes.Reset();

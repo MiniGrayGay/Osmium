@@ -810,6 +810,8 @@ public sealed partial class RemoteSessionWindow : Window
                 SyncLocalMicState();
                 _lastStatsSampleTime = sampleTime;
                 int previousRoute = _latestStats.TransportRoute;
+                if (copy.ReceivedFrames != _latestStats.ReceivedFrames)
+                    Continuation?.Recovery.ObserveVideoRoute(copy.TransportRoute);
                 bool cursorGeometryChanged = _latestStats.VideoWidth != copy.VideoWidth ||
                     _latestStats.VideoHeight != copy.VideoHeight || _latestStats.NativeWidth != copy.NativeWidth ||
                     _latestStats.NativeHeight != copy.NativeHeight;

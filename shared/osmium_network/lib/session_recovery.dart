@@ -7,6 +7,8 @@ import 'lan_channel.dart';
 import 'lan_native.dart';
 import 'lan_network.dart';
 
+enum SessionRouteSelection { automatic, direct, relay }
+
 class SessionRecovery {
   static const _budget = Duration(minutes: 3);
   static const _offlineLimit = Duration(minutes: 15);
@@ -31,7 +33,22 @@ class SessionRecovery {
   Timer? _watch;
   Timer? _elapsed;
   Completer<void>? _wake;
-  bool relayPinned = false;
+  SessionRouteSelection routeSelection = SessionRouteSelection.automatic;
+  bool get routePinned => routeSelection != SessionRouteSelection.automatic;
+  String? _lanInterfaces;
+  bool get recoveringLan {
+    final lan = _lanInterfaces;
+    return active && lan != null && (lan.isEmpty || (_interfaces?.isEmpty ?? true) || lan == _interfaces);
+  }
+
+  void observeVideoRoute(int route) {
+    if (route == 1) {
+      _lanInterfaces = _interfaces ?? '';
+    } else if (route >= 2 && route <= 4) {
+      _lanInterfaces = null;
+    }
+  }
+
   bool get active => _attempt != 0;
   bool get resumingStream => _canResume != null;
   bool get visible => _visible;
@@ -127,6 +144,7 @@ class SessionRecovery {
     final now = _time.elapsedMilliseconds;
     final health = LanNative.pollRecovery?.call(session, _visible ? 1 : 0) ?? 0;
     final silent = LanNative.silenceMs?.call(session) ?? 0;
+    if (firstFrame && silent < 500) observeVideoRoute(route);
     final age = now - _mediaStart;
     if (health & 24 != 0 && !switching) return true;
     if (!firstFrame && _visible && age >= 15000 && !switching) return true;
@@ -187,7 +205,8 @@ class SessionRecovery {
     _ready = true;
     _changedAt = -30000;
     if (_wake?.isCompleted == false) _wake!.complete();
-    relayPinned = false;
+    routeSelection = SessionRouteSelection.automatic;
+    _lanInterfaces = null;
     _clearBudget();
   }
 

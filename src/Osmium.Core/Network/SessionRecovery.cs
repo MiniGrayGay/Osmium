@@ -4,6 +4,8 @@ using System.Net.Sockets;
 
 namespace Osmium.Core.Network;
 
+public enum SessionRouteSelection { Automatic, Direct, Relay }
+
 public sealed class SessionRecovery : IDisposable
 {
     private readonly SemaphoreSlim _changed = new(0, 1);
@@ -14,6 +16,7 @@ public sealed class SessionRecovery : IDisposable
     private long _lastChange;
     private int _revision;
     private int _lanFailures;
+    private string? _lanSignature;
     private int _sampling;
     private string? _signature;
     private volatile bool _connected = true;
@@ -32,7 +35,23 @@ public sealed class SessionRecovery : IDisposable
     public int ElapsedSeconds => Active ? (int)((Environment.TickCount64 - _started) / 1000) : 0;
     public bool Expired => _online.Elapsed.TotalMinutes >= 3 ||
         (Active && Environment.TickCount64 - _started - _offline.ElapsedMilliseconds >= 900_000);
-    public bool RelayPinned { get; set; }
+    public SessionRouteSelection RouteSelection { get; set; }
+    public bool RelayPinned => RouteSelection == SessionRouteSelection.Relay;
+    public bool RecoveringLan
+    {
+        get
+        {
+            var lan = Volatile.Read(ref _lanSignature);
+            var current = Volatile.Read(ref _signature);
+            return Active && lan != null && (lan.Length == 0 || string.IsNullOrEmpty(current) || lan == current);
+        }
+    }
+
+    public void ObserveVideoRoute(int route)
+    {
+        if (route == 1) Volatile.Write(ref _lanSignature, Volatile.Read(ref _signature) ?? string.Empty);
+        else if (route is 2 or 3 or 4) Volatile.Write(ref _lanSignature, null);
+    }
 
     public void Begin()
     {

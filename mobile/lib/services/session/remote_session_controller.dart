@@ -1010,7 +1010,7 @@ class RemoteSessionController extends ChangeNotifier {
     });
     if (!connected) {
       final error = signaling.registrationError;
-      if (error != null) {
+      if (error != null && (!_recovery.resumingStream || signaling.registrationStopped)) {
         _fail(error < 0 ? OsmiumI18n.current.signalingIsnTAvailableTryAgainShortly :
             formatConnectReject(ConnectRejectEvent(sessionId: '', code: '$error', reason: '')));
         return;
@@ -3726,7 +3726,13 @@ class RemoteSessionController extends ChangeNotifier {
     if (_disposed || _cancelling || req == null) return false;
     final paired = req.lanPeer != null;
     if (paired && !_sessionEstablished && !_recovery.active) return false;
-    final wait = _recovery.nextDelay(cooldownMs: cooldownMs, paired: paired);
+    final wait = _recovery.nextDelay(
+      cooldownMs: cooldownMs,
+      paired: paired,
+      canResume: !paired && _sessionEstablished && _hasReceivedFirstFrame
+          ? () => signaling.canRequestRelay || signaling.registrationStopped
+          : null,
+    );
     if (wait == null) return false;
     _sessionDebugLog?.record('network_retry', {
       'phase': _phase.name, 'waitForSignaling': waitForSignaling,

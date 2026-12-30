@@ -4,6 +4,7 @@ import 'package:osmium_network/apple_authorization.dart';
 import 'package:osmium_network/hardware_keys.dart';
 import 'package:osmium_network/login_email.dart';
 import 'package:osmium_mobile/services/account/account_service.dart';
+import 'package:osmium_mobile/ui/auth/account_picker.dart';
 import 'package:osmium_mobile/ui/auth/factor_dialogs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_miuix/miuix.dart';
@@ -32,6 +33,8 @@ class LoginPage extends ConsumerStatefulWidget {
 }
 
 class _LoginPageState extends ConsumerState<LoginPage> {
+  late final _hasSavedAccounts = ref.read(appControllerProvider)
+      .accountService.accounts.list().then((rows) => rows.any((row) => !row.current));
   bool _isRegister = false;
   bool _registrationVerifyEmail = true;
   bool _submitting = false;
@@ -1540,6 +1543,36 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                     ),
                   );
                 },
+              ),
+              Positioned(
+                top: pad.top + 6,
+                right: 12,
+                child: FutureBuilder<bool>(
+                  future: _hasSavedAccounts,
+                  builder: (context, saved) {
+                    if (saved.data != true || _oauthBusy || _submitting ||
+                        _sendingCode || _twoFaVisible || _loginKeyVisible) {
+                      return const SizedBox.shrink();
+                    }
+                    return MiuixIconButton(
+                      minWidth: 44,
+                      minHeight: 40,
+                      onPressed: () async {
+                        final app = ref.read(appControllerProvider);
+                        final signedIn = await showAccountPicker(context, app);
+                        if (signedIn && context.mounted && Navigator.canPop(context)) {
+                          Navigator.pop(context, true);
+                        }
+                      },
+                      child: Icon(
+                        Icons.switch_account_outlined,
+                        size: 22,
+                        semanticLabel: context.l10n.accountPickerTitle,
+                        color: colors.onSurface,
+                      ),
+                    );
+                  },
+                ),
               ),
               if (Navigator.of(context).canPop())
                 Positioned(

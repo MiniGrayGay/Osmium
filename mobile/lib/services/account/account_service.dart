@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:osmium_legal/osmium_legal.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
+import 'package:osmium_network/account_vault.dart';
 import 'package:osmium_network/apple_authorization.dart';
 import 'package:osmium_network/crash_reports.dart';
 import 'package:osmium_network/feedback.dart';
@@ -62,6 +63,11 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     }
     if (trimmed.isEmpty) {
       trimmed = OsmiumConstants.defaultApiBaseUrl;
+    }
+    final origin = _session?.serviceUrl ?? '';
+    if (origin.isNotEmpty && origin != trimmed) {
+      _session = null;
+      _rotateInFlight = null;
     }
     if (trimmed == _apiBaseUrl) return;
     _apiBaseUrl = trimmed;
@@ -173,6 +179,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   /// refreshes it with [rotateLtoken] in the background.
   Future<AccountSessionData?> initialize() async {
     _session ??= await _secureStorage.loadAccountSession();
+    final origin = _session?.serviceUrl ?? '';
+    if (origin.isNotEmpty && origin != _apiBaseUrl) _session = null;
     CrashReports.changed(this);
     _sessionController.add(_session);
     return _session;
@@ -892,7 +900,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       final resp = await _dio.post<dynamic>(
         '/api/auth/ltoken',
         data: const <String, dynamic>{},
-        options: Options(headers: {'X-SToken': cur.stoken}),
+        options: Options(headers: {'X-SToken': cur.stoken}, followRedirects: false),
       );
       final status = resp.statusCode ?? 0;
       if (status == 403) {
@@ -963,7 +971,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
                     ? serverDeviceId
                     : latest.assignedDeviceId,
           );
-          await _setSession(updated);
+          await accounts.save(updated, refresh: true);
           return AccountApiResult(ok: true, httpStatusCode: 200, data: updated);
         }
       }
@@ -984,6 +992,20 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     return res.ok && currentLtoken.isNotEmpty;
   }
 
+  void Function() _requestGuard(String path) {
+    final requestToken = _session?.stoken;
+    final requestServer = _apiBaseUrl;
+    return () {
+      if (_session?.stoken != requestToken || _apiBaseUrl != requestServer) {
+        throw DioException(
+          requestOptions: RequestOptions(path: path),
+          type: DioExceptionType.cancel,
+          error: 'Account changed',
+        );
+      }
+    };
+  }
+
   Future<Response<dynamic>> _sendAuthed(
     String method,
     String path, {
@@ -995,14 +1017,17 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     if (scope != null && scope != requestScope) {
       throw StateError('Account changed');
     }
+    final checkOwner = _requestGuard(path);
     await ensureAuthenticated();
+    checkOwner();
     final requestOwner = requestScope;
     final factor = path.startsWith('/api/account/passkeys/') || path.startsWith('/api/account/2fa/');
-    Future<Response<dynamic>> sendOnce() {
+    Future<Response<dynamic>> sendOnce() async {
+      checkOwner();
       if (scope != null && scope != requestScope) {
         throw StateError('Account changed');
       }
-      return _dio.request<dynamic>(
+      final result = await _dio.request<dynamic>(
         path,
         data: body,
         options: Options(
@@ -1017,6 +1042,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
           },
         ),
       );
+      checkOwner();
+      return result;
     }
 
     var resp = await sendOnce();
@@ -1037,6 +1064,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         resp = await sendOnce();
       }
     }
+    checkOwner();
     return resp;
   }
 
@@ -1542,7 +1570,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
               ? d['two_fa_enabled'] == true
               : latest.twoFaEnabled,
         );
-        await _setSession(updated);
+        await accounts.save(updated, refresh: true);
         return AccountApiResult(
           ok: true,
           httpStatusCode: parsed.httpStatusCode,
@@ -1624,7 +1652,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
           avatarData: nextAvatar,
           clearAvatar: shouldClear,
         );
-        await _setSession(updated);
+        await accounts.save(updated, refresh: true);
         return AccountApiResult(
           ok: true,
           httpStatusCode: parsed.httpStatusCode,
@@ -1947,7 +1975,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
               ? d['has_password'] == true
               : latest.hasPassword,
         );
-        await _setSession(updated);
+        await accounts.save(updated, refresh: true);
         return AccountApiResult(
           ok: true,
           httpStatusCode: parsed.httpStatusCode,
@@ -2060,7 +2088,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
           recoveryEmail: (d['recovery_email'] ?? '').toString().trim(),
           hasRecoveryEmail: d['has_recovery_email'] == true,
         );
-        await _setSession(updated);
+        await accounts.save(updated, refresh: true);
         return AccountApiResult(
           ok: true,
           httpStatusCode: parsed.httpStatusCode,
@@ -2168,7 +2196,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
           recoveryEmail: '',
           hasRecoveryEmail: false,
         );
-        await _setSession(updated);
+        await accounts.save(updated, refresh: true);
         return AccountApiResult(
           ok: true,
           httpStatusCode: parsed.httpStatusCode,
@@ -2275,7 +2303,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
               ? d['has_password'] == true
               : true,
         );
-        await _setSession(updated);
+        await accounts.save(updated, refresh: true);
         return AccountApiResult(
           ok: true,
           httpStatusCode: parsed.httpStatusCode,
@@ -2872,6 +2900,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     required String deviceId,
     bool revokeAll = false,
   }) async {
+    final signingOut = _session?.stoken;
     if (currentLtoken.isNotEmpty) {
       try {
         await _sendAuthed(
@@ -2881,7 +2910,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         );
       } catch (_) {}
     }
-    await clearSession();
+    if (_session?.stoken == signingOut) await clearSession();
   }
 
   /// Persists the session carried by a successful sign-in envelope. A success
@@ -2908,19 +2937,34 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     return parsed;
   }
 
-  Future<void> _setSession(AccountSessionData sess) async {
-    _session = sess;
-    CrashReports.changed(this);
-    await _secureStorage.saveAccountSession(sess);
-    _sessionController.add(_session);
-  }
+  late final accounts = AccountSwitcher<AccountSessionData>(
+    vault: _secureStorage.sessions,
+    endpoint: () => _apiBaseUrl,
+    current: () => _session,
+    encode: (session) => session.toJson(),
+    decode: AccountSessionData.fromStoredJson,
+    publish: (session) {
+      if (_session?.stoken != session?.stoken) _rotateInFlight = null;
+      _session = session?.copyWith(serviceUrl: _apiBaseUrl);
+      CrashReports.changed(this);
+      _sessionController.add(_session);
+    },
+    validate: (server, token) async {
+      final reply = await _dio.post<dynamic>(
+        '$server/api/auth/ltoken',
+        data: const <String, dynamic>{},
+        options: Options(
+          headers: {'X-SToken': token},
+          followRedirects: false,
+        ),
+      );
+      return (reply.statusCode ?? 0, reply.data);
+    },
+  );
 
-  Future<void> clearSession() async {
-    _session = null;
-    CrashReports.changed(this);
-    _sessionController.add(null);
-    await _secureStorage.clearAccountSession();
-  }
+  Future<void> _setSession(AccountSessionData sess) => accounts.save(sess);
+
+  Future<void> clearSession() => accounts.clear();
 
   void dispose() {
     CrashReports.detach(this);

@@ -196,6 +196,17 @@ abstract class AppLocalizations {
   String get steamDisabled;
   String get steamBusy;
   String get steamRestart;
+  String get accountPickerTitle;
+  String get accountPickerAdd;
+  String get accountPickerCurrent;
+  String get accountPickerSwitch;
+  String get accountPickerRemove;
+  String get accountPickerForget;
+  String get accountPickerFailed;
+  String get accountPickerBusy;
+  String get accountPickerExpired;
+  String get accountPickerNoEmail;
+  String get accountPickerEmpty;
   String get terminalCommandEditor;
   String get terminalSelectText;
   String get terminalSelectEverything;

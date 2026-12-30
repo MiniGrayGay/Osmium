@@ -490,6 +490,39 @@ class AppLocalizationsZh extends AppLocalizations {
   String get steamRestart => '无法安全切换Steam模式，请在目标电脑上正常退出Steam后重试。';
 
   @override
+  String get accountPickerTitle => "切换账号";
+
+  @override
+  String get accountPickerAdd => "添加账号";
+
+  @override
+  String get accountPickerCurrent => "当前账号";
+
+  @override
+  String get accountPickerSwitch => "切换";
+
+  @override
+  String get accountPickerRemove => "从本机移除";
+
+  @override
+  String get accountPickerForget => "移除后需重新登录此账号，不会注销账号或删除云端数据。";
+
+  @override
+  String get accountPickerFailed => "无法验证账号或保存登录信息，请稍后重试。";
+
+  @override
+  String get accountPickerBusy => "请先结束远控或正在进行的账号操作。";
+
+  @override
+  String get accountPickerExpired => "登录已失效，请重新登录。";
+
+  @override
+  String get accountPickerNoEmail => "未绑定邮箱";
+
+  @override
+  String get accountPickerEmpty => "本机没有保存其他账号。";
+
+  @override
   String get terminalCommandEditor => "编辑命令";
 
   @override

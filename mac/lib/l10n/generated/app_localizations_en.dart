@@ -451,6 +451,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get steamRestart => 'Steam could not switch modes safely. Exit Steam normally on the target PC and try again.';
 
   @override
+  String get accountPickerTitle => "Switch accounts";
+
+  @override
+  String get accountPickerAdd => "Add account";
+
+  @override
+  String get accountPickerCurrent => "Current account";
+
+  @override
+  String get accountPickerSwitch => "Switch";
+
+  @override
+  String get accountPickerRemove => "Remove from device";
+
+  @override
+  String get accountPickerForget => "You will need to sign in again on this device. Your account and cloud data will be kept.";
+
+  @override
+  String get accountPickerFailed => "Could not verify the account or save the session. Try again later.";
+
+  @override
+  String get accountPickerBusy => "Finish the remote session or account operation first.";
+
+  @override
+  String get accountPickerExpired => "Session expired. Sign in again.";
+
+  @override
+  String get accountPickerNoEmail => "No linked email";
+
+  @override
+  String get accountPickerEmpty => "No other accounts saved on this device.";
+
+  @override
   String get steamOfflineUnavailable => "Steam did not confirm offline mode. Sign in on the target PC and finish updating the game first.";
 
   @override

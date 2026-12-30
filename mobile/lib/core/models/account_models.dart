@@ -73,6 +73,7 @@ class AccountSessionData {
     this.hasPassword = true,
     this.twoFaEnabled = false,
     this.assignedDeviceId,
+    this.serviceUrl = '',
   });
 
   final String userId;
@@ -92,6 +93,7 @@ class AccountSessionData {
   final bool hasPassword;
   final bool twoFaEnabled;
   final String? assignedDeviceId;
+  final String serviceUrl;
 
   bool get isProfileComplete => hasEmail && hasPassword;
 
@@ -135,6 +137,7 @@ class AccountSessionData {
     bool? hasPassword,
     bool? twoFaEnabled,
     String? assignedDeviceId,
+    String? serviceUrl,
   }) {
     return AccountSessionData(
       userId: userId ?? this.userId,
@@ -154,6 +157,7 @@ class AccountSessionData {
       hasPassword: hasPassword ?? this.hasPassword,
       twoFaEnabled: twoFaEnabled ?? this.twoFaEnabled,
       assignedDeviceId: assignedDeviceId ?? this.assignedDeviceId,
+      serviceUrl: serviceUrl ?? this.serviceUrl,
     );
   }
 
@@ -167,6 +171,7 @@ class AccountSessionData {
     'avatar_review': avatarReview.toJson(),
     'stoken': stoken,
     'stoken_expires_at': stokenExpiresAtUnix,
+    if (serviceUrl.isNotEmpty) '_account_service': serviceUrl,
     'ltoken': ltoken,
     'ltoken_expires_at': ltokenExpiresAtUnix,
     'account_status': accountStatus,
@@ -194,6 +199,7 @@ class AccountSessionData {
       avatarReview: AvatarReview.parse(json['avatar_review']),
       stoken: (json['stoken'] ?? '').toString(),
       stokenExpiresAtUnix: (json['stoken_expires_at'] as num?)?.toInt() ?? 0,
+      serviceUrl: json['_account_service'] as String? ?? '',
       ltoken: (json['ltoken'] ?? '').toString(),
       ltokenExpiresAtUnix: (json['ltoken_expires_at'] as num?)?.toInt() ?? 0,
       accountStatus: (json['account_status'] ?? 'active').toString(),

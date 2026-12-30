@@ -421,6 +421,10 @@ class MainActivity : FlutterActivity() {
                     }
                     result.success(null)
                 }
+                "setFeedbackVisible" -> {
+                    sessionRefreshRate.setFeedbackVisible(call.argument<Boolean>("visible") == true)
+                    result.success(null)
+                }
                 "setImmersiveMode" -> {
                     val enabled = call.argument<Boolean>("enabled") ?: false
                     setImmersiveSystemBars(enabled)

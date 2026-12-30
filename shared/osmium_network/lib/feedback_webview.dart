@@ -111,6 +111,7 @@ class FeedbackWebView extends StatefulWidget {
     required this.accountChanged,
     required this.saveAttachment,
     this.configurePortal,
+    this.viewBuilder,
   });
 
   final FeedbackEntry entry;
@@ -122,6 +123,7 @@ class FeedbackWebView extends StatefulWidget {
   final Stream<void> accountChanged;
   final Future<void> Function(String, Uint8List) saveAttachment;
   final Future<void> Function(WebViewController view)? configurePortal;
+  final Widget Function(WebViewController view)? viewBuilder;
 
   @override
   State<FeedbackWebView> createState() => _FeedbackWebViewState();
@@ -371,7 +373,8 @@ class _FeedbackWebViewState extends State<FeedbackWebView> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (!_failed) WebViewWidget(controller: _portal),
+                    if (!_failed)
+                      widget.viewBuilder?.call(_portal) ?? WebViewWidget(controller: _portal),
                     if (_loading && !_failed)
                       const Center(child: CupertinoActivityIndicator()),
                     if (_failed)
@@ -384,7 +387,7 @@ class _FeedbackWebViewState extends State<FeedbackWebView> {
                     if (popup != null)
                       ColoredBox(
                         color: widget.background,
-                        child: WebViewWidget(
+                        child: widget.viewBuilder?.call(popup) ?? WebViewWidget(
                           key: ObjectKey(popup),
                           controller: popup,
                         ),

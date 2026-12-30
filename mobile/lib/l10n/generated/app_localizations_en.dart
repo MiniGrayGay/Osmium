@@ -10,6 +10,24 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get remoteFloatWindow => "Mini window";
+
+  @override
+  String get remoteFloatPermission => "Allow the remote window";
+
+  @override
+  String get remoteFloatPermissionHint => "Allow Osmium to display over other apps in system settings. Tap, drag, hold to right-click or scroll with two fingers. Use the top-right button to return to full screen.";
+
+  @override
+  String get remoteFloatOpenSettings => "Open settings";
+
+  @override
+  String get remoteFloatDenied => "Permission was not granted. The session will stay in full screen.";
+
+  @override
+  String get remoteFloatFailed => "Unable to open the mini window. The session will stay in full screen.";
+
+  @override
   String get sessionSignOut => "Sign out after control ends";
 
   @override

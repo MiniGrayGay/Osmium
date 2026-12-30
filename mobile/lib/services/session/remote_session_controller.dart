@@ -538,6 +538,9 @@ class RemoteSessionController extends ChangeNotifier {
   int? get textureId => _textureId;
 
   int _surfaceHandleId = 0;
+  bool _floatingActive = false;
+  bool _activityVisible = true;
+  bool _floatingDrag = false;
 
   SessionStatsSnapshot _stats = const SessionStatsSnapshot();
   SessionStatsSnapshot get stats => _stats;
@@ -3488,9 +3491,74 @@ class RemoteSessionController extends ChangeNotifier {
     });
   }
 
+  bool get canOpenFloatingWindow =>
+      Platform.isAndroid && !_disposed && !_cancelling && !_floatingActive &&
+      _phase == SessionPhase.streaming && _hasReceivedFirstFrame &&
+      _sessionHandle != null && _textureId != null && !_terminalVisible &&
+      (_stats.videoWidth > 0 || _hostStatus.streamWidth > 0) &&
+      (_stats.videoHeight > 0 || _hostStatus.streamHeight > 0);
+
+  Future<bool> openFloatingWindow(int textureId, int width, int height) async {
+    if (!canOpenFloatingWindow || textureId != _textureId) return false;
+    cancelLockPin();
+    _releasePhysicalKeys();
+    _releaseMouseButtons();
+    if (_pointerCaptureActive) await platformBridge.setPointerCapture(false);
+    if (!canOpenFloatingWindow || textureId != _textureId) return false;
+    return platformBridge.showFloatingSession(textureId, width, height);
+  }
+
+  void _floatingInput(NativeFloatingInputEvent event) {
+    if (_disposed || _cancelling || event.textureId != _textureId || !Platform.isAndroid) return;
+    if (event.action == 'opened' || event.action == 'closed') {
+      _floatingActive = event.action == 'opened';
+      if (_floatingDrag) {
+        _floatingDrag = false;
+        _releaseMouseButtons();
+      }
+      setSessionVisible(_activityVisible);
+      notifyListeners();
+      return;
+    }
+    if (!_floatingActive || _viewOnly || viewOnlyLocked ||
+        _phase != SessionPhase.streaming || !_hasReceivedFirstFrame) {
+      if (_floatingDrag) {
+        _floatingDrag = false;
+        _releaseMouseButtons();
+      }
+      return;
+    }
+    final x = event.x.clamp(0.0, 1.0);
+    final y = event.y.clamp(0.0, 1.0);
+    switch (event.action) {
+      case 'tap':
+        sendMouseClick(1, x: x, y: y);
+      case 'right':
+        sendMouseClick(3, x: x, y: y);
+      case 'down':
+        sendAbsoluteMouse(x, y);
+        sendMouseButton(1, true);
+        _floatingDrag = true;
+      case 'move':
+        if (_floatingDrag) sendAbsoluteMouse(x, y);
+      case 'up':
+        if (_floatingDrag) {
+          sendAbsoluteMouse(x, y);
+          sendMouseButton(1, false);
+          _floatingDrag = false;
+        }
+      case 'wheel':
+        sendAbsoluteMouse(x, y);
+        sendExternalMouseWheel(dx: 0, dy: event.wheel);
+    }
+  }
+
   void _handleNativeInput(NativeInputEvent event) {
     if (_sessionHandle == null) return;
     switch (event) {
+      case NativeFloatingInputEvent():
+        _floatingInput(event);
+        break;
       case NativeRemoteDisconnectRequestedEvent(:final sessionId):
         if (sessionId == _sessionId && !_cancelling && !_disposed) {
           unawaited(onDisconnectRequested?.call() ?? disconnect());
@@ -3729,9 +3797,11 @@ class RemoteSessionController extends ChangeNotifier {
   }
 
   void setSessionVisible(bool visible) {
-    if (_disposed || _recovery.visible == visible) return;
-    _recovery.setVisible(visible, networkChanged: false);
-    if (!visible) {
+    _activityVisible = visible;
+    final watching = visible || _floatingActive;
+    if (_disposed || _recovery.visible == watching) return;
+    _recovery.setVisible(watching, networkChanged: false);
+    if (!watching) {
       _releasePhysicalKeys();
       _releaseMouseButtons();
       return;
@@ -5014,6 +5084,8 @@ class RemoteSessionController extends ChangeNotifier {
   }
 
   Future<void> _releaseNative() async {
+    _floatingActive = false;
+    _floatingDrag = false;
     _lanChannel?.close();
     _lanChannel = null;
     _stopMic();

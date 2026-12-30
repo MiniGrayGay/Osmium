@@ -1,5 +1,11 @@
 {
   "@@locale": "en",
+  "remoteFloatWindow": "Mini window",
+  "remoteFloatPermission": "Allow the remote window",
+  "remoteFloatPermissionHint": "Allow Osmium to display over other apps in system settings. Tap, drag, hold to right-click or scroll with two fingers. Use the top-right button to return to full screen.",
+  "remoteFloatOpenSettings": "Open settings",
+  "remoteFloatDenied": "Permission was not granted. The session will stay in full screen.",
+  "remoteFloatFailed": "Unable to open the mini window. The session will stay in full screen.",
   "sessionSignOut": "Sign out after control ends",
   "sessionSignOutConfirm": "This will request a system sign-out and close apps when this and future control sessions on this computer end. Save your work first. You can turn this off at any time.",
   "sessionSignOutUnavailable": "Sign-out unavailable on this connection",

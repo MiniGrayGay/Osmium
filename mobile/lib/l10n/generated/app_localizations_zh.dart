@@ -10,6 +10,24 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get remoteFloatWindow => "小窗模式";
+
+  @override
+  String get remoteFloatPermission => "允许显示远控小窗";
+
+  @override
+  String get remoteFloatPermissionHint => "请在系统设置中允许Osmium显示在其他应用上层。小窗支持点按、拖动、长按右键和双指滚动，点击右上角可返回全屏。";
+
+  @override
+  String get remoteFloatOpenSettings => "前往设置";
+
+  @override
+  String get remoteFloatDenied => "未获得悬浮窗权限，已保留全屏远控。";
+
+  @override
+  String get remoteFloatFailed => "暂时无法打开小窗，已保留全屏远控。";
+
+  @override
   String get sessionSignOut => "结束后注销系统账户";
 
   @override

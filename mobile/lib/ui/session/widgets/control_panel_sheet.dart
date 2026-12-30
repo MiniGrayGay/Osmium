@@ -93,6 +93,7 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
   double _dragExtent = 0;
 
   _PendingPower? _confirm;
+  bool _openingFloatingWindow = false;
   bool _volumeOpen = false;
   _PanelPage _page = _PanelPage.main;
   _PanelPage _networkDetailOrigin = _PanelPage.more;
@@ -527,6 +528,18 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
           onTap: widget.onDisconnect,
         ),
       ),
+      if (Platform.isAndroid)
+        SizedBox(
+          width: 72,
+          child: SessionQuickTile(
+            icon: Icons.picture_in_picture_alt_rounded,
+            label: context.l10n.remoteFloatWindow,
+            active: _openingFloatingWindow,
+            onTap: ctrl.canOpenFloatingWindow && !_openingFloatingWindow
+                ? _openFloatingWindow
+                : null,
+          ),
+        ),
       SizedBox(
         width: 72,
         child: SessionQuickTile(
@@ -1275,6 +1288,44 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
         ),
       ],
     );
+  }
+
+  Future<void> _openFloatingWindow() async {
+    final ctrl = widget.controller;
+    final texture = ctrl.textureId;
+    if (_openingFloatingWindow || texture == null || !ctrl.canOpenFloatingWindow) return;
+    bool current() => mounted && widget.visible && ctrl == widget.controller &&
+        ctrl.textureId == texture && ctrl.canOpenFloatingWindow;
+    setState(() => _openingFloatingWindow = true);
+    try {
+      final bridge = ctrl.platformBridge;
+      if (!await bridge.floatingPermission()) {
+        if (!mounted || !current()) return;
+        final allow = await showMiuixConfirmDialog(
+          context: context,
+          title: context.l10n.remoteFloatPermission,
+          message: context.l10n.remoteFloatPermissionHint,
+          confirmLabel: context.l10n.remoteFloatOpenSettings,
+          cancelLabel: context.l10n.actionCancel,
+        );
+        if (!allow || !current()) return;
+        if (!await bridge.floatingPermission(request: true)) {
+          if (mounted && current()) showMiuixToast(context, context.l10n.remoteFloatDenied);
+          return;
+        }
+      }
+      if (!current()) return;
+      final size = widget.signals.video.value.size;
+      final opened = await ctrl.openFloatingWindow(texture, size.width.round(), size.height.round());
+      if (!mounted || ctrl != widget.controller || ctrl.textureId != texture) return;
+      if (opened) {
+        widget.onClose();
+      } else {
+        showMiuixToast(context, context.l10n.remoteFloatFailed);
+      }
+    } finally {
+      if (mounted) setState(() => _openingFloatingWindow = false);
+    }
   }
 
   Future<void> _changeSignOut(bool value) async {

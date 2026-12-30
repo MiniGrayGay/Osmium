@@ -94,19 +94,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get termAdmin => '申请管理员权限';
 
   @override
-  String get termAdminHost => '在本机打开管理员终端';
+  String get termAdminHost => "在当前终端申请管理员权限";
 
   @override
-  String get termAdminPrompt => '主控端请求在这台电脑上打开独立的系统管理员终端。请只在信任对方时允许。系统可能要求你在本机确认或输入密码。关闭管理员终端可结束这次授权。';
+  String get termAdminPrompt => "主控端请求在当前终端使用管理员权限。只在信任对方时允许。仍须通过系统授权，输入exit可返回普通终端。";
 
   @override
-  String get termAdminInfo => '请在被控电脑的系统窗口完成授权。Osmium不会保存或代填系统密码。重新连接时，仅能继续使用仍然打开且授权有效的系统窗口。';
+  String get termAdminInfo => "授权后将继续使用当前终端。Windows需在被控电脑上确认系统授权，macOS及Linux按终端提示操作。输入exit可返回普通终端。";
 
   @override
   String get termAdminDenied => '未获得系统授权或对方设备不支持此操作。';
 
   @override
-  String get termAdminRequested => '已请求系统授权，请在系统终端中继续。';
+  String get termAdminRequested => "已发起授权，请按系统提示操作。";
 
   @override
   String get termLeftKey => '←';
@@ -283,7 +283,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get termQuick => '常用按键';
 
   @override
-  String get termAuth => '仅允许在本次加密远控中创建、重新连接和终止终端。断开后进程将保留至闲置超时，重新接入时需再次确认。';
+  String get termAuth => "允许在本次加密远控中管理终端。断开后进程保留至闲置超时，只有身份已核实的同账号连接可免重复确认。";
 
   @override
   String get termLocalInfo => '管理当前电脑保留的终端。主动终止会结束其中运行的任务。';

@@ -133,19 +133,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termAdmin => 'Request administrator access';
 
   @override
-  String get termAdminHost => 'Open an administrator terminal here';
+  String get termAdminHost => "Request administrator access here";
 
   @override
-  String get termAdminPrompt => 'The controller requests an administrator terminal on this computer. Allow only if you trust the user. The system may ask you to confirm or enter a password locally. Close the administrator terminal to end this access.';
+  String get termAdminPrompt => "The controller is requesting administrator access in this terminal. Allow only a trusted controller. System authorization is still required. Enter exit to return to the regular shell.";
 
   @override
-  String get termAdminInfo => 'Authorize in the system window on the remote computer. Osmium never stores or fills in your system password. After reconnecting, you can continue in the same system window while it remains open and authorized.';
+  String get termAdminInfo => "Stay in this terminal after approval. Confirm the Windows authorization prompt on the host, or follow the prompt here for macOS and Linux. Enter exit to return to the regular shell.";
 
   @override
   String get termAdminDenied => 'Authorization was denied or unavailable on this computer.';
 
   @override
-  String get termAdminRequested => 'System authorization requested. Continue in the system terminal.';
+  String get termAdminRequested => "Authorization requested. Follow the system prompt.";
 
   @override
   String get termLeftKey => '←';
@@ -322,7 +322,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termQuick => 'Quick keys';
 
   @override
-  String get termAuth => 'Allow creating, resuming and stopping terminals during this encrypted session. Detached processes remain until the idle timeout. A new connection requires fresh approval.';
+  String get termAuth => "Allow terminal management during this encrypted session. Detached processes remain until the idle timeout. Only verified same-account connections skip repeated approval.";
 
   @override
   String get termLocalInfo => 'Manage terminals kept on this computer. Terminating a session ends its running tasks.';

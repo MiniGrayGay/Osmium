@@ -148,7 +148,25 @@ internal sealed class WindowsPseudoConsole(nint console, SafeFileHandle job, Fil
         return Create(kind);
     }
 
-    private static WindowsPseudoConsole Create(TerminalKind kind)
+    internal static WindowsPseudoConsole OpenAdministrator(TerminalKind preferred)
+    {
+        if (!CanStart()) throw new InvalidOperationException();
+        var helper = Path.Combine(AppContext.BaseDirectory, "tools", "terminal", "gsudo.exe");
+        string expected = RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.X64 => "80429DBAF959263030C87FC610C2F1052B08C63575E1DAD56CAC5E502EECB414",
+            Architecture.Arm64 => "CE3C046B52A8A9C244BB4A7C9714C51AAD8CF98E9C638C35E9B4A2A8FC874833",
+            _ => throw new PlatformNotSupportedException()
+        };
+        if ((File.GetAttributes(helper) & FileAttributes.ReparsePoint) != 0) throw new InvalidDataException();
+        using var file = new FileStream(helper, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (file.Length > 5242880 || Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(file)) != expected)
+            throw new InvalidDataException();
+        var kind = preferred == TerminalKind.Cmd || !File.Exists(PowerShell) ? TerminalKind.Cmd : TerminalKind.PowerShell;
+        return Create(kind, helper);
+    }
+
+    private static WindowsPseudoConsole Create(TerminalKind kind, string? elevation = null)
     {
         if (!CreatePipe(out var consoleInput, out var terminalInput, 0, 0)) throw new Win32Exception();
         using (consoleInput)
@@ -164,7 +182,7 @@ internal sealed class WindowsPseudoConsole(nint console, SafeFileHandle job, Fil
                 using (consoleOutput)
                 {
                     Marshal.ThrowExceptionForHR(CreatePseudoConsole(new Coord(80, 24), consoleInput, consoleOutput, 0, out handle));
-                    childJob = CreateShellProcess(handle, kind);
+                    childJob = CreateShellProcess(handle, kind, elevation);
                 }
                 consoleInput.Dispose();
                 inputStream = new FileStream(terminalInput, FileAccess.Write, 4096, isAsync: false);
@@ -184,7 +202,7 @@ internal sealed class WindowsPseudoConsole(nint console, SafeFileHandle job, Fil
         }
     }
 
-    private static SafeFileHandle CreateShellProcess(nint handle, TerminalKind kind)
+    private static SafeFileHandle CreateShellProcess(nint handle, TerminalKind kind, string? elevation)
     {
         nuint length = 0;
         InitializeProcThreadAttributeList(0, 1, 0, ref length);
@@ -197,7 +215,7 @@ internal sealed class WindowsPseudoConsole(nint console, SafeFileHandle job, Fil
             if (!initialized || !UpdateProcThreadAttribute(attributes, 0, PseudoConsoleAttribute, handle,
                 (nuint)IntPtr.Size, 0, 0)) throw new Win32Exception();
 
-            string? git = GitRoot();
+            string? git = elevation == null ? GitRoot() : null;
             var (executable, arguments) = kind switch
             {
                 TerminalKind.PowerShell => (PowerShell, "-NoLogo -NoProfile"),
@@ -205,6 +223,11 @@ internal sealed class WindowsPseudoConsole(nint console, SafeFileHandle job, Fil
                 TerminalKind.Git when git != null => (Path.Combine(git, "usr", "bin", "bash.exe"), "--login -i"),
                 _ => throw new InvalidOperationException()
             };
+            if (elevation != null)
+            {
+                var request = new StringBuilder($"\"{elevation}\" --inline --direct \"{executable}\" {arguments}");
+                return WindowsProcessJob.Start(elevation, request, Environment.SystemDirectory, attributes, standardUser: true);
+            }
             var command = new StringBuilder($"\"{executable}\" {arguments}");
             string directory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             return WindowsProcessJob.Start(executable, command, directory.Length == 0 ? null : directory, attributes,

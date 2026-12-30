@@ -1774,8 +1774,7 @@ class HostSessionController extends ChangeNotifier {
           return PosixTerminal.confirmLocally(() async {
             final accepted = await confirm(request, released)
                 .timeout(const Duration(seconds: 55), onTimeout: () => false);
-            if (!accepted || !current()) return false;
-            return PosixTerminal.openSystemTerminal();
+            return accepted && current();
           });
         },
         terminalAllowed: () => !_disposed && _enabled && _inputEnabled && attempt.active && attempt.streaming &&

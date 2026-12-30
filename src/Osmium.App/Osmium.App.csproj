@@ -39,6 +39,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="gsudo" Version="[2.6.1]" GeneratePathProperty="true" PrivateAssets="all" ExcludeAssets="all" />
         <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.371">
           <PrivateAssets>all</PrivateAssets>
           <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
@@ -60,6 +61,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Content Include="$(Pkggsudo)\runtimes\$(RuntimeIdentifier)\native\gsudo.exe" Link="tools\terminal\gsudo.exe"
+                 CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+        <Content Include="..\..\assets\licenses\gsudo-LICENSE.txt" Link="licenses\gsudo-LICENSE.txt"
+                 CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
         <Content Include="Assets\Shell\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
         <Content Include="..\..\LICENSE;..\..\NOTICE"
                  Link="licenses\Osmium\%(Filename).txt"

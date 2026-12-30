@@ -1980,7 +1980,7 @@
   <data name="Term_Expired" xml:space="preserve"><value>This terminal has ended. Refresh the list.</value></data>
   <data name="Term_DefaultInfo" xml:space="preserve"><value>Prefer PowerShell and fall back to cmd.</value></data>
   <data name="Term_Quick" xml:space="preserve"><value>Quick keys</value></data>
-  <data name="Term_Auth" xml:space="preserve"><value>Allow creating, resuming and stopping terminals during this encrypted session. Detached processes remain until the idle timeout. A new connection requires fresh approval.</value></data>
+  <data name="Term_Auth" xml:space="preserve"><value>Allow terminal management during this encrypted session. Detached processes remain until the idle timeout. Only verified same-account connections skip repeated approval.</value></data>
   <data name="Term_LocalInfo" xml:space="preserve"><value>Manage terminals kept on this computer. Terminating a session ends its running tasks.</value></data>
   <data name="Term_More" xml:space="preserve"><value>More actions</value></data>
   <data name="Term_Ctrl" xml:space="preserve"><value>Ctrl</value></data>
@@ -1995,11 +1995,11 @@
   <data name="Term_Session" xml:space="preserve"><value>Session</value></data>
   <data name="Term_LocalOnly" xml:space="preserve"><value>Host terminals can only be managed locally.</value></data>
   <data name="Term_Admin" xml:space="preserve"><value>Request administrator access</value></data>
-  <data name="Term_AdminHost" xml:space="preserve"><value>Open an administrator terminal here</value></data>
-  <data name="Term_AdminPrompt" xml:space="preserve"><value>The controller requests an administrator terminal on this computer. Allow only if you trust the user. The system may ask you to confirm or enter a password locally. Close the administrator terminal to end this access.</value></data>
-  <data name="Term_AdminInfo" xml:space="preserve"><value>Authorize in the system window on the remote computer. Osmium never stores or fills in your system password. After reconnecting, you can continue in the same system window while it remains open and authorized.</value></data>
+  <data name="Term_AdminHost" xml:space="preserve"><value>Request administrator access here</value></data>
+  <data name="Term_AdminPrompt" xml:space="preserve"><value>The controller is requesting administrator access in this terminal. Allow only a trusted controller. System authorization is still required. Enter exit to return to the regular shell.</value></data>
+  <data name="Term_AdminInfo" xml:space="preserve"><value>Stay in this terminal after approval. Confirm the Windows authorization prompt on the host, or follow the prompt here for macOS and Linux. Enter exit to return to the regular shell.</value></data>
   <data name="Term_AdminDenied" xml:space="preserve"><value>Authorization was denied or unavailable on this computer.</value></data>
-  <data name="Term_AdminRequested" xml:space="preserve"><value>System authorization requested. Continue in the system terminal.</value></data>
+  <data name="Term_AdminRequested" xml:space="preserve"><value>Authorization requested. Follow the system prompt.</value></data>
   <data name="Term_LeftKey" xml:space="preserve"><value>←</value></data>
   <data name="Term_RightKey" xml:space="preserve"><value>→</value></data>
   <data name="Term_UpKey" xml:space="preserve"><value>↑</value></data>

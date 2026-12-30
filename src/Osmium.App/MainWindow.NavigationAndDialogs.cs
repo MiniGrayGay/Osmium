@@ -263,7 +263,7 @@ public sealed partial class MainWindow : Window
                 using var registration = cancellation.Register(() => DispatcherQueue.TryEnqueue(() => dialog.Hide()));
                 if (await dialog.ShowAsync() != ContentDialogResult.Primary ||
                     cancellation.IsCancellationRequested || !App.Engine.Coordinator.IsHostStreaming) return;
-                response.TrySetResult(ShellAssistanceWindow.OpenSystemTerminal());
+                response.TrySetResult(true);
             }
             catch { }
             finally

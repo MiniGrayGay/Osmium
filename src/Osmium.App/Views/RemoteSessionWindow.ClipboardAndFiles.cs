@@ -286,13 +286,6 @@ public sealed partial class RemoteSessionWindow : Window
         }
         var window = new ShellAssistanceWindow(mapping, _launchArgs.TargetDeviceId, resume);
         _shellAssistance = window;
-        window.SystemTerminalOpened += () =>
-        {
-            if (_isClosed || _remoteSessionEnded || _shellAssistance != window) return;
-            bool focus = !_hiddenByBossKey && IsShellWindowForeground();
-            window.Close();
-            if (focus && AppWindow.IsVisible) Activate();
-        };
         window.Closed += (_, _) => Interlocked.CompareExchange(ref _shellAssistance, null, window);
         window.Activate();
     }

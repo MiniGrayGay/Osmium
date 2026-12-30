@@ -13,7 +13,6 @@ import 'package:osmium_network/cloud_providers.dart';
 import 'package:osmium_network/terminal_manager.dart';
 import 'package:osmium_network/terminal_wire.dart';
 import '../../services/session/host_terminals.dart';
-import '../../services/session/posix_terminal.dart';
 import '../session/terminal_labels.dart';
 
 import '../quick_launch/steam_controls.dart';
@@ -68,7 +67,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       (command, id, [data = const []]) async =>
           connection.receive(TerminalWire.packet(command, id, data)) == true,
       () async => local(),
-    )..requestAdmin = (_, current) async => current() && await PosixTerminal.openSystemTerminal();
+    )..requestAdmin = (_, current) async => current();
     try {
       await openTerminals(context, () => local() ? connection : null, terminalLabels(context), local: true);
     } finally {

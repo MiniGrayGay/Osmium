@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:osmium_network/crash_reports.dart';
 
 import 'package:osmium_mobile/core/constants/osmium_constants.dart';
 import 'package:osmium_mobile/core/constants/osmium_strings.dart';
@@ -149,6 +150,7 @@ class _TouchKeyOverlayState extends State<TouchKeyOverlay>
   @override
   void initState() {
     super.initState();
+    CrashReports.track(CrashActivity.touchOverlayMounted);
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -169,6 +171,7 @@ class _TouchKeyOverlayState extends State<TouchKeyOverlay>
         controllerChanged ||
         oldWidget.input != widget.input ||
         layoutChanged) {
+      CrashReports.track(CrashActivity.touchOverlayReconfigured);
       _releaseInputs(oldWidget.input, oldWidget.controller);
     } else if (oldWidget.tapAsTouch != widget.tapAsTouch) {
       _endAim(oldWidget.input, oldWidget.controller);
@@ -185,12 +188,14 @@ class _TouchKeyOverlayState extends State<TouchKeyOverlay>
   @override
   void didChangeMetrics() {
     if (!mounted) return;
+    CrashReports.track(CrashActivity.touchOverlayResized);
     setState(() => _releaseInputs(widget.input, widget.controller));
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    CrashReports.track(CrashActivity.touchOverlayDisposed);
     _releaseInputs(widget.input, widget.controller);
     super.dispose();
   }

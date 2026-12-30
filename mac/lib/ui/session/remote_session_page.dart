@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:osmium_network/crash_reports.dart';
 import 'package:osmium_network/session_hint.dart';
 import 'package:osmium_network/remote_ink.dart';
 import 'ink_labels.dart';
@@ -205,6 +206,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   @override
   void initState() {
     super.initState();
+    CrashReports.track(CrashActivity.sessionOpening);
     final window = widget.window;
     final app = _app;
     final settings = widget.windowSettings ?? app!.settings;
@@ -776,6 +778,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
 
   @override
   void dispose() {
+    CrashReports.track(CrashActivity.sessionClosing);
     _launchFailureExit?.cancel();
     _releaseQuickLaunch();
     _geometryRetry?.cancel();

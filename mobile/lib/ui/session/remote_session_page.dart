@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:osmium_mobile/ui/session/mobile_terminal.dart';
 
+import 'package:osmium_network/crash_reports.dart';
 import 'package:osmium_network/session_hint.dart';
 import 'dart:convert';
 
@@ -86,6 +87,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   @override
   void initState() {
     super.initState();
+    CrashReports.track(CrashActivity.sessionOpening);
     final app = _appController = ref.read(appControllerProvider);
     _touchAccountService = app.accountService;
     _hintScope = SessionHint.scope(app.accountService.session?.userId, app.accountService.apiBaseUrl);
@@ -370,6 +372,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
 
   @override
   void dispose() {
+    CrashReports.track(CrashActivity.sessionClosing);
     _launchFailureExit?.cancel();
     _releaseQuickLaunch();
     _session.removeListener(_onSessionEnded);

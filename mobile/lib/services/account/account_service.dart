@@ -2340,6 +2340,62 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     }
   }
 
+  Future<AccountApiResult<QuickLaunchAppDto>> addQuickLaunchApp({
+    required String deviceId,
+    required String name,
+    required String exePath,
+    String? iconData,
+  }) async {
+    try {
+      final icon = iconData?.trim() ?? '';
+      final owner = requestScope;
+      if (owner == null || steamUserId == null) return const AccountApiResult(ok: false, httpStatusCode: 401);
+      final resp = await _sendAuthed(
+        'POST',
+        '/api/account/quick-launch/apps',
+        scope: owner,
+        body: {
+          'device_id': DeviceIdentity.normalizeDeviceId(deviceId),
+          'name': name.trim(),
+          'exe_path': exePath.trim(),
+          'icon_data': icon.isEmpty ? null : icon,
+        },
+      );
+      if (owner != requestScope) return const AccountApiResult(ok: false, httpStatusCode: 401);
+      return _parseEnvelope<QuickLaunchAppDto>(resp, (m) {
+        final app = m['app'];
+        return app is Map<String, dynamic>
+            ? QuickLaunchAppDto.fromJson(app)
+            : const QuickLaunchAppDto(
+                id: '',
+                deviceId: '',
+                deviceName: '',
+                name: '',
+                exePath: '',
+              );
+      });
+    } catch (e) {
+      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+    }
+  }
+
+  Future<AccountApiResult<void>> deleteQuickLaunchApp(String appId) async {
+    try {
+      final owner = requestScope;
+      if (owner == null || steamUserId == null) return const AccountApiResult(ok: false, httpStatusCode: 401);
+      final resp = await _sendAuthed(
+        'POST',
+        '/api/account/quick-launch/apps/delete',
+        scope: owner,
+        body: {'id': appId.trim()},
+      );
+      if (owner != requestScope) return const AccountApiResult(ok: false, httpStatusCode: 401);
+      return _parseEnvelope<void>(resp, null);
+    } catch (e) {
+      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+    }
+  }
+
   Future<AccountApiResult<List<QuickLaunchAppDto>>> fetchQuickLaunchApps() async {
     if (!isLoggedIn) {
       return AccountApiResult(

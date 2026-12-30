@@ -490,6 +490,63 @@ class AppLocalizationsZh extends AppLocalizations {
   String get steamRestart => '无法安全切换Steam模式，请在目标电脑上正常退出Steam后重试。';
 
   @override
+  String get quickAppNew => "添加应用";
+
+  @override
+  String get quickAppHint => "在同账号的在线电脑上选择程序。长按已添加的图标可以删除快捷方式。";
+
+  @override
+  String get quickAppPickDevice => "选择目标电脑";
+
+  @override
+  String get quickAppNoDevices => "没有可用的电脑，请在同账号的电脑上开启快捷启动并保持在线。";
+
+  @override
+  String get quickAppBrowser => "选择启动程序";
+
+  @override
+  String get quickAppPath => "输入文件或文件夹路径";
+
+  @override
+  String get quickAppVerify => "验证路径";
+
+  @override
+  String get quickAppRoot => "全部位置";
+
+  @override
+  String get quickAppUp => "上一级";
+
+  @override
+  String get quickAppNoFiles => "这里没有可选的应用";
+
+  @override
+  String get quickAppLabel => "快捷方式名称";
+
+  @override
+  String get quickAppLabelLimit => "请填写1至80个字符";
+
+  @override
+  String get quickAppFailed => "无法读取目标应用，请检查路径和设备权限。";
+
+  @override
+  String get quickAppSaveFailed => "保存失败，请检查是否已添加该应用。";
+
+  @override
+  String get quickAppRemoveTitle => "删除快捷方式";
+
+  @override
+  String get quickAppRemoveNote => "只删除账号中的快捷方式，电脑上的应用将会保留。";
+
+  @override
+  String get quickAppRemoved => "已删除快捷方式";
+
+  @override
+  String get quickAppDeleteError => "无法删除快捷方式，请稍后重试。";
+
+  @override
+  String get quickAppSaved => "已添加快捷方式";
+
+  @override
   String get steamOfflineUnavailable => "未确认Steam已进入离线模式。请先在目标电脑上登录并完成游戏更新。";
 
   @override

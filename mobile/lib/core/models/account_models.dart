@@ -6,6 +6,8 @@ import 'package:osmium_message_center/osmium_message_center.dart';
 import 'package:osmium_mobile/core/constants/osmium_constants.dart';
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
 
+export 'package:osmium_network/quick_launch.dart';
+
 /// Decodes a server-returned `data:image/(jpeg|png|webp);base64,...` URI into
 /// raw image bytes. Returns `null` when absent or malformed.
 Uint8List? decodeAvatarDataUri(String? dataUri) {

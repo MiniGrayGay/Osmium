@@ -490,6 +490,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get steamRestart => 'Steam could not switch modes safely. Exit Steam normally on the target PC and try again.';
 
   @override
+  String get quickAppNew => "Add app";
+
+  @override
+  String get quickAppHint => "Choose an app on an online computer in this account. Hold a shortcut to remove it.";
+
+  @override
+  String get quickAppPickDevice => "Select a computer";
+
+  @override
+  String get quickAppNoDevices => "No computers available. Enable Quick Launch on a computer in this account and keep it online.";
+
+  @override
+  String get quickAppBrowser => "Choose an application";
+
+  @override
+  String get quickAppPath => "File or folder path";
+
+  @override
+  String get quickAppVerify => "Check path";
+
+  @override
+  String get quickAppRoot => "All locations";
+
+  @override
+  String get quickAppUp => "Parent folder";
+
+  @override
+  String get quickAppNoFiles => "No applications here";
+
+  @override
+  String get quickAppLabel => "Shortcut name";
+
+  @override
+  String get quickAppLabelLimit => "Enter 1 to 80 characters";
+
+  @override
+  String get quickAppFailed => "Cannot read this application. Check the path and device permissions.";
+
+  @override
+  String get quickAppSaveFailed => "Could not save the shortcut. Check whether it was already added.";
+
+  @override
+  String get quickAppRemoveTitle => "Remove shortcut";
+
+  @override
+  String get quickAppRemoveNote => "Only the shortcut is removed. The application stays on the computer.";
+
+  @override
+  String get quickAppRemoved => "Shortcut removed";
+
+  @override
+  String get quickAppDeleteError => "Could not remove the shortcut. Try again later.";
+
+  @override
+  String get quickAppSaved => "Shortcut added";
+
+  @override
   String get steamOfflineUnavailable => "Steam did not confirm offline mode. Sign in on the target PC and finish updating the game first.";
 
   @override

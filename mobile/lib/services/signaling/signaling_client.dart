@@ -1410,6 +1410,16 @@ class SignalingClient {
         _quickLaunchSyncCtrl.add(null);
         break;
 
+      case 'quick_launch_browse_res':
+        _quickLaunchBrowseResCtrl.add(QuickLaunchBrowseResult.fromJson(root));
+        break;
+
+      case 'quick_launch_validate_res':
+        _quickLaunchValidateResCtrl.add(
+          QuickLaunchValidateResult.fromJson(root),
+        );
+        break;
+
       case 'quick_launch_start_res':
         _quickLaunchStartResCtrl.add(
           QuickLaunchStartResponseEvent(
@@ -1875,6 +1885,44 @@ class SignalingClient {
     });
   }
 
+  final _quickLaunchBrowseResCtrl =
+      StreamController<QuickLaunchBrowseResult>.broadcast();
+  final _quickLaunchValidateResCtrl =
+      StreamController<QuickLaunchValidateResult>.broadcast();
+
+  Stream<QuickLaunchBrowseResult> get quickLaunchBrowseResponseStream =>
+      _quickLaunchBrowseResCtrl.stream;
+  Stream<QuickLaunchValidateResult> get quickLaunchValidateResponseStream =>
+      _quickLaunchValidateResCtrl.stream;
+
+  bool sendQuickLaunchBrowseRequest({
+    required String requestId,
+    required String targetDeviceId,
+    required String path,
+  }) {
+    if (!isAccountAuthenticated) return false;
+    return sendJson({
+      'type': 'quick_launch_browse_req',
+      'requestId': requestId,
+      'targetDeviceId': DeviceIdentity.normalizeDeviceId(targetDeviceId),
+      'path': path,
+    });
+  }
+
+  bool sendQuickLaunchValidateRequest({
+    required String requestId,
+    required String targetDeviceId,
+    required String path,
+  }) {
+    if (!isAccountAuthenticated) return false;
+    return sendJson({
+      'type': 'quick_launch_validate_req',
+      'requestId': requestId,
+      'targetDeviceId': DeviceIdentity.normalizeDeviceId(targetDeviceId),
+      'path': path,
+    });
+  }
+
   void dispose() {
     stop();
     for (final commit in _relaySwitchCommits.values) {
@@ -1898,6 +1946,8 @@ class SignalingClient {
     _unreachableCtrl.close();
     _quickLaunchSyncCtrl.close();
     _quickLaunchStartResCtrl.close();
+    _quickLaunchBrowseResCtrl.close();
+    _quickLaunchValidateResCtrl.close();
     _extendedDisplayInviteCtrl.close();
     _deviceIdReassignedCtrl.close();
     _accountAuthCtrl.close();

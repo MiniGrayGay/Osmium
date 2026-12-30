@@ -109,6 +109,7 @@ class AppController extends ChangeNotifier {
   List<QuickLaunchAppDto> get quickLaunchApps => _quickLaunchApps;
 
   int _accountGeneration = 0;
+  int get accountGeneration => _accountGeneration;
 
   DeviceListOwner? get _deviceListOwner {
     final userId = accountService.session?.userId;

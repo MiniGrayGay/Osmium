@@ -208,6 +208,12 @@ class PlatformBridge {
     return (res == null || res.isEmpty) ? null : res;
   }
 
+  Future<bool> openAgreementWebView(Uri document, String title) async =>
+      await _invoke<bool>('openAgreementWebView', {
+        'url': document.toString(),
+        'title': title,
+      }) ?? false;
+
   Future<bool> openFeedbackWebView(FeedbackEntry entry, String title) async =>
       await _invoke<bool>('openFeedbackWebView', {
         'title': title,

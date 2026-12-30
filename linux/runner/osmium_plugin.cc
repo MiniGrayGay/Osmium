@@ -1,4 +1,5 @@
 #include "osmium_plugin.h"
+#include "agreement_window.h"
 #include "feedback_window.h"
 #include "session_clipboard.h"
 
@@ -429,6 +430,8 @@ void Methods(FlMethodChannel*, FlMethodCall* call, gpointer data) {
       }
     }
     Respond(call);
+  } else if (method == "openAgreementWebView") {
+    RespondBool(call, OpenAgreementWindow(bridge.window, StringArg(call, "title"), StringArg(call, "url")));
   } else if (method == "openFeedbackWebView") {
     if (!OpenFeedbackWindow(bridge.window, call, StringArg(call, "title"), StringArg(call, "ticket"),
                             StringArg(call, "target"), Argument(call, "payload"))) RespondBool(call, false);

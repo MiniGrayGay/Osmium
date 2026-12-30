@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:osmium_network/apple_authorization.dart';
 import 'package:osmium_network/hardware_keys.dart';
 import 'package:osmium_network/login_email.dart';
 import 'package:osmium_mobile/services/account/account_service.dart';
@@ -214,6 +213,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final sess = _oauthSession;
     _oauthSession = null;
     if (cancelRemote && sess != null) {
+      unawaited(ref.read(accountServiceProvider).cancelNativeGoogle(sess));
       unawaited(
         ref
             .read(accountServiceProvider)
@@ -266,17 +266,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     _stopOAuthPolling(cancelRemote: false);
     _oauthSession = session;
 
-    if (session.usesNativeApple) {
-      final outcome = await accountSvc.authorizeNativeApple(
-        session,
-        stillActive: () => mounted && _oauthSession == session,
-      );
-      if (!mounted || _oauthSession != session) return;
-      if (outcome != AppleAuthorizationResult.submitted) {
+    final outcome = await accountSvc.authorizeNative(
+      session,
+      stillActive: () => mounted && _oauthSession == session,
+    );
+    if (!mounted || _oauthSession != session) return;
+    if (outcome != NativeOAuthResult.browser) {
+      if (outcome != NativeOAuthResult.submitted) {
         _stopOAuthPolling(cancelRemote: true);
         setState(() {
           _oauthBusy = false;
-          if (outcome == AppleAuthorizationResult.failed) {
+          if (outcome == NativeOAuthResult.failed) {
             _error = context.l10n.signInAuthorizationWasnTCompletedPleaseTryAgain;
           }
         });

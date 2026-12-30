@@ -301,6 +301,7 @@ class OAuthStartData {
     required this.pollSecret,
     required this.authorizeUrl,
     this.appleNonce = '',
+    this.googleNonce = '',
     required this.pollUrl,
     required this.expiresIn,
     required this.pollIntervalMs,
@@ -311,6 +312,7 @@ class OAuthStartData {
   final String pollSecret;
   final String authorizeUrl;
   final String appleNonce;
+  final String googleNonce;
 
   bool get usesNativeApple => provider == 'apple' && appleNonce.isNotEmpty;
   final String pollUrl;
@@ -324,6 +326,7 @@ class OAuthStartData {
       pollSecret: (json['poll_secret'] ?? '').toString(),
       authorizeUrl: (json['authorize_url'] ?? '').toString(),
       appleNonce: (json['apple_nonce'] ?? '').toString(),
+      googleNonce: (json['google_nonce'] ?? '').toString(),
       pollUrl: (json['poll_url'] ?? '').toString(),
       expiresIn: (json['expires_in'] as num?)?.toInt() ?? 300,
       pollIntervalMs: (json['poll_interval_ms'] as num?)?.toInt() ?? 1200,

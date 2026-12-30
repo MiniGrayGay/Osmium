@@ -48,6 +48,7 @@ class MainActivity : FlutterActivity() {
     private var crashDiagnostics: NativeCrashDiagnostics? = null
     private val messageNotifications = MessageNotifications(this)
     private val deviceKey = DeviceKey(this)
+    private val googleLogin = GoogleLogin(this)
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
@@ -262,6 +263,11 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "deviceKeyCreate", "deviceKeySign", "deviceKeyRemove" -> deviceKey.handle(call, result)
+                "googleSignIn" -> googleLogin.start(call, result)
+                "googleSignInCancel" -> {
+                    googleLogin.cancel(call.argument<String>("nonce"))
+                    result.success(null)
+                }
                 "clipboardRevision" -> result.success(sessionClipboard.revision())
                 "readLocalClipboardContent" -> sessionClipboard.read(call, result)
                 "writeRemoteClipboardContent" -> sessionClipboard.write(call, result)
@@ -743,6 +749,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        googleLogin.cancel()
         deviceKey.close()
         getSystemService(InputManager::class.java)?.unregisterInputDeviceListener(inputBridge)
         inputBridge.setPhysicalKeyboardFocused(false)

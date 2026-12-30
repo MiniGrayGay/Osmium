@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:osmium_legal/osmium_legal.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
 import 'package:osmium_network/account_vault.dart';
@@ -21,6 +22,7 @@ import 'package:osmium_mobile/services/storage/secure_storage_service.dart';
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
 
 part 'account_factors.dart';
+part 'native_oauth.dart';
 
 typedef AccountRequestScope = ({String userId, String baseUrl});
 
@@ -690,10 +692,21 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     required String pollSecret,
   }) async {
     try {
+      final endpoint = resolveUri(pollUrl);
+      final base = Uri.parse(_apiBaseUrl);
+      if (!endpoint.isScheme('https') || endpoint.origin != base.origin ||
+          endpoint.userInfo.isNotEmpty || endpoint.hasFragment) {
+        return const AccountApiResult(ok: false, httpStatusCode: 400);
+      }
+      final checkOwner = _requestGuard(endpoint.path);
       final resp = await _dio.getUri<dynamic>(
-        resolveUri(pollUrl),
-        options: Options(headers: {'X-OAuth-Secret': pollSecret}),
+        endpoint,
+        options: Options(
+          headers: {'X-OAuth-Secret': pollSecret},
+          followRedirects: false,
+        ),
       );
+      checkOwner();
       final parsed = _parseEnvelope<OAuthStatusData>(
         resp,
         OAuthStatusData.fromJson,
@@ -737,7 +750,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       await _dio.post<dynamic>(
         '/api/auth/oauth/cancel',
         data: {'state': state},
-        options: Options(headers: {'X-OAuth-Secret': pollSecret}),
+        options: Options(headers: {'X-OAuth-Secret': pollSecret}, followRedirects: false),
       );
     } catch (_) {}
   }

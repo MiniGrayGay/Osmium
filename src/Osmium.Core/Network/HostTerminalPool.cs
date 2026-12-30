@@ -253,7 +253,7 @@ internal sealed class HostTerminal(ShellOwner owner, uint id, WindowsPseudoConso
                     if (_closed) break;
                     _history.Enqueue(bytes);
                     _size += length;
-                    if (Kind != TerminalKind.Git || _size > 16) _prompt.TrySetResult();
+                    _prompt.TrySetResult();
                     while (_size > HistoryLimit || _history.Count > 1024) _size -= _history.Dequeue().Length;
                     if (_current is { } lease && !lease.Output.Writer.TryWrite(bytes)) Detach(lease);
                 }

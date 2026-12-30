@@ -202,6 +202,8 @@ class AppController extends ChangeNotifier {
     platformBridge,
     () => _settings,
     feedbackJournal: () => accountService.openFeedbackJournal(host: true),
+    terminalAccount: () => accountService.isLoggedIn && accountService.session?.locked == false
+        ? accountService.session?.userId : null,
     persistCode: (code) async {
       await secureStorage.saveTemporaryCode(code);
       if (!unattendedMode.isLoginWindow) {

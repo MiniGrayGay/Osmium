@@ -87,6 +87,7 @@ class HostSessionController extends ChangeNotifier {
     this._settings, {
     this._persistCode,
     this.feedbackJournal,
+    this.terminalAccount,
     List<String> Function()? standaloneFileRoots,
     Future<(int, String)?> Function(String? stun, int port)? createTransport,
     Future<(int, String)?> Function()? createLocalTransport,
@@ -219,6 +220,7 @@ class HostSessionController extends ChangeNotifier {
 
   final Future<void> Function(String)? _persistCode;
   final FeedbackJournal? Function()? feedbackJournal;
+  final String? Function()? terminalAccount;
   Future<void> _codeWrite = Future.value();
 
   void initializeTemporaryCode(String saved) {
@@ -1780,13 +1782,19 @@ class HostSessionController extends ChangeNotifier {
             _attempt == attempt && !attempt.interrupted && !attempt.lockWindow && _settings().hostAllowInputControl,
         approveShell: Platform.isLinux || Platform.isMacOS
             ? () async {
-                final confirm = confirmShell;
-                if (confirm == null ||
-                    !attempt.active ||
-                    !attempt.streaming ||
-                    !_settings().hostAllowInputControl) {
+                if (!attempt.active || !attempt.streaming || _attempt != attempt ||
+                    !_settings().hostAllowInputControl || !_inputEnabled || attempt.lockWindow) {
                   return false;
                 }
+                if (!lan && !request.webRtc && !request.viewOnly && request.encrypted &&
+                    request.sameAccountVerified && _signaling.isAccountAuthenticated &&
+                    request.sameAccountSecret?.trim().isNotEmpty == true &&
+                    request.controllerUserId?.isNotEmpty == true &&
+                    request.controllerUserId == terminalAccount?.call()) {
+                  return true;
+                }
+                final confirm = confirmShell;
+                if (confirm == null) return false;
                 return await PosixTerminal.confirmLocally(
                   () => confirm(request, attempt.cancelled.future)
                       .timeout(const Duration(seconds: 55), onTimeout: () => false),

@@ -1153,21 +1153,29 @@ public sealed partial class P2PCoordinator : IDisposable
                         ? DeviceIdentity.FormatDeviceId(args.ClientDeviceId)
                         : args.ClientName;
                     var confirmShell = ConfirmShellAsync;
+                    var loginGeneration = _account.LoginGeneration;
+                    bool VerifiedTerminalOwner() =>
+                        !isWebClient && args.SameAccountVerified && !string.IsNullOrWhiteSpace(args.SameAccountAuthSecret) &&
+                        !string.IsNullOrWhiteSpace(args.ControllerUserId) && _signaling.IsAccountAuthenticated &&
+                        _account.IsLoggedIn && _account.LoginGeneration == loginGeneration &&
+                        string.Equals(args.ControllerUserId, _account.CurrentUserId, StringComparison.Ordinal);
                     auxChannel.EnablePortMappingHost((address, port, cancellation) =>
                         confirmMapping(peer, address, port, cancellation), confirmShell == null ? null :
                         async (direct, cancellation) =>
                         {
                             if (direct && !IsCurrentShellHostSession()) return false;
+                            if (direct && VerifiedTerminalOwner() && !cancellation.IsCancellationRequested) return true;
                             return await confirmShell(peer, direct, cancellation).ConfigureAwait(false) &&
                                 (!direct || IsCurrentShellHostSession());
                         }, new TerminalAccess(_terminals,
-                            new ShellOwner(args.ClientDeviceId, args.ControllerUserId ?? "", _account.LoginGeneration),
+                            new ShellOwner(args.ClientDeviceId, args.ControllerUserId ?? "", loginGeneration),
                             IsCurrentShellHostSession, RequestAdminTerminalAsync));
                     bool IsCurrentShellHostSession()
                     {
                         lock (_hostLock)
                             return _activeHostSessionId == args.SessionId && _hostSessionEstablished &&
-                                !_account.IsLocked && EffectiveAllowInputControl && !_settings.IsServiceHostMode;
+                                !_account.IsLocked && _account.LoginGeneration == loginGeneration &&
+                                EffectiveAllowInputControl && !_settings.IsServiceHostMode;
                     }
                 }
 

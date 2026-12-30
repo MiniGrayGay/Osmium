@@ -15,6 +15,7 @@ using Microsoft.UI.Xaml.Media.Animation;
 using ShapesPath = Microsoft.UI.Xaml.Shapes.Path;
 using Osmium.App.Helpers;
 using Osmium.App.Services;
+using Osmium.Core.Services;
 using Osmium.Core.Interop;
 using Osmium.Core.Models;
 using Osmium.Core.Network;
@@ -278,6 +279,7 @@ public sealed partial class RemoteSessionWindow : Window
 
     private RemoteSessionWindow()
     {
+        CrashReports.TrackView(typeof(RemoteSessionWindow), CrashUiAction.Creating);
         InitializeComponent();
 
         _uiTimer = DispatcherQueue.CreateTimer();
@@ -473,7 +475,7 @@ public sealed partial class RemoteSessionWindow : Window
             }
         };
 
-        SetSessionWindowIcon(_appWindow);
+        WindowManagerHelper.TrySetAppIcon(this);
 
         var pref = App.Engine.SettingsService.Settings.UiTheme;
         RootSessionGrid.RequestedTheme = pref switch

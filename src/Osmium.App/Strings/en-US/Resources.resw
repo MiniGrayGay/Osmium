@@ -489,6 +489,7 @@
   <data name="Crash_ErrorCaption" xml:space="preserve"><value>Osmium Error</value></data>
   <data name="Crash_ErrorTitleFmt" xml:space="preserve"><value>Osmium encountered an error ({0})</value></data>
   <data name="Crash_InnerExceptionFmt" xml:space="preserve"><value>Inner error: {0}: {1}</value></data>
+  <data name="Crash_PageResourceMissing" xml:space="preserve"><value>A file needed to open this page is missing. You can still use other pages. If the problem persists, reinstall Osmium from the official installer.</value></data>
   <data name="Update_WindowTitle" xml:space="preserve"><value>What's new</value></data>
   <data name="Update_TitleFmt" xml:space="preserve"><value>Osmium {0} is available</value></data>
   <data name="Update_NoNotes" xml:space="preserve"><value>A new version is available.</value></data>

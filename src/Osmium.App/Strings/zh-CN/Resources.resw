@@ -489,6 +489,7 @@
   <data name="Crash_ErrorCaption" xml:space="preserve"><value>Osmium运行错误</value></data>
   <data name="Crash_ErrorTitleFmt" xml:space="preserve"><value>Osmium遇到错误（{0}）</value></data>
   <data name="Crash_InnerExceptionFmt" xml:space="preserve"><value>内部错误：{0}：{1}</value></data>
+  <data name="Crash_PageResourceMissing" xml:space="preserve"><value>缺少打开此页面所需的文件。你仍可使用其他页面。如果问题持续，请使用官方安装包重新安装Osmium。</value></data>
   <data name="Update_WindowTitle" xml:space="preserve"><value>更新公告</value></data>
   <data name="Update_TitleFmt" xml:space="preserve"><value>Osmium {0}已发布</value></data>
   <data name="Update_NoNotes" xml:space="preserve"><value>有新版本可用。</value></data>

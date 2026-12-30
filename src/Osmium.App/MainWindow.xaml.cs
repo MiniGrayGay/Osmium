@@ -10,6 +10,7 @@ using Osmium.App.Services;
 using Osmium.App.Views;
 using Osmium.Core.Models;
 using Osmium.Core.Network;
+using Osmium.Core.Services;
 using Windows.UI.ViewManagement;
 
 namespace Osmium.App;
@@ -139,9 +140,18 @@ public sealed partial class MainWindow : Window
     {
         if (!new UISettings().AnimationsEnabled) return;
 
-        var splash = new LaunchSplashControl();
-        splash.Completed += LaunchSplash_Completed;
-        LaunchSplashHost.Child = splash;
+        CrashReports.TrackView(typeof(LaunchSplashControl), CrashUiAction.LoadingSplash);
+        try
+        {
+            var splash = new LaunchSplashControl();
+            splash.Completed += LaunchSplash_Completed;
+            LaunchSplashHost.Child = splash;
+        }
+        catch (Exception error) when (WindowManagerHelper.IsMissingResource(error))
+        {
+            LaunchSplashHost.Child = null;
+            WindowManagerHelper.ReportResourceFailure(typeof(LaunchSplashControl), error);
+        }
     }
 
     private void LaunchSplash_Completed(object? sender, EventArgs e)
@@ -493,11 +503,7 @@ public sealed partial class MainWindow : Window
                 op.PreferredMinimumHeight = 600;
             }
 
-            string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "osmium.ico");
-            if (File.Exists(iconPath))
-            {
-                appWindow.SetIcon(iconPath);
-            }
+            WindowManagerHelper.TrySetAppIcon(this);
 
             switch (App.Engine.SettingsService.Settings.UiDisplayMode)
             {

@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.Web.WebView2.Core;
 using Osmium.App.Helpers;
 using Osmium.App.Services;
+using Osmium.Core.Services;
 
 namespace Osmium.App.Views;
 
@@ -15,6 +16,7 @@ public sealed partial class AgreementWindow : Window
     private AgreementWindow(Uri document, string title)
     {
         _document = document;
+        CrashReports.TrackView(typeof(AgreementWindow), CrashUiAction.Creating);
         InitializeComponent();
         Title = WindowHeaderText.Text = title;
         Retry.Content = LocalizationService.GetString("Acc_AgreementsRetry");

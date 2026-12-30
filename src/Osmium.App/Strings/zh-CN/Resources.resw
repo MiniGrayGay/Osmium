@@ -2007,4 +2007,15 @@
   <data name="Steam_OfflineUnavailable" xml:space="preserve"><value>未确认Steam已进入离线模式。请先在目标电脑上登录并完成游戏更新。</value></data>
   <data name="Gamepad_AxisConflict" xml:space="preserve"><value>多个摇杆或扳机占用了相同的输入轴，请检查轴编号。</value></data>
   <data name="Gamepad_MappingDeviceMismatch" xml:space="preserve"><value>映射与当前手柄不匹配，请确认所选设备和GUID。</value></data>
+  <data name="Acc_PickerTitle" xml:space="preserve"><value>切换账号</value></data>
+  <data name="Acc_PickerAdd" xml:space="preserve"><value>添加账号</value></data>
+  <data name="Acc_PickerCurrent" xml:space="preserve"><value>当前账号</value></data>
+  <data name="Acc_PickerSwitch" xml:space="preserve"><value>切换</value></data>
+  <data name="Acc_PickerRemove" xml:space="preserve"><value>从本机移除</value></data>
+  <data name="Acc_PickerForget" xml:space="preserve"><value>移除后需重新登录此账号，不会注销账号或删除云端数据。</value></data>
+  <data name="Acc_PickerFailed" xml:space="preserve"><value>无法验证账号或保存登录信息，请稍后重试。</value></data>
+  <data name="Acc_PickerBusy" xml:space="preserve"><value>请先结束远控或正在进行的账号操作。</value></data>
+  <data name="Acc_PickerExpired" xml:space="preserve"><value>登录已失效，请重新登录。</value></data>
+  <data name="Acc_PickerNoEmail" xml:space="preserve"><value>未绑定邮箱</value></data>
+  <data name="Acc_PickerEmpty" xml:space="preserve"><value>本机没有保存其他账号。</value></data>
 </root>

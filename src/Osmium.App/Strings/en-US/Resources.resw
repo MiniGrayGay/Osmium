@@ -2007,4 +2007,15 @@
   <data name="Steam_OfflineUnavailable" xml:space="preserve"><value>Steam did not confirm offline mode. Sign in on the target PC and finish updating the game first.</value></data>
   <data name="Gamepad_AxisConflict" xml:space="preserve"><value>Multiple sticks or triggers use the same input axis. Check the axis numbers.</value></data>
   <data name="Gamepad_MappingDeviceMismatch" xml:space="preserve"><value>This mapping does not match the selected gamepad. Check the device and GUID.</value></data>
+  <data name="Acc_PickerTitle" xml:space="preserve"><value>Switch accounts</value></data>
+  <data name="Acc_PickerAdd" xml:space="preserve"><value>Add account</value></data>
+  <data name="Acc_PickerCurrent" xml:space="preserve"><value>Current account</value></data>
+  <data name="Acc_PickerSwitch" xml:space="preserve"><value>Switch</value></data>
+  <data name="Acc_PickerRemove" xml:space="preserve"><value>Remove from device</value></data>
+  <data name="Acc_PickerForget" xml:space="preserve"><value>You will need to sign in again on this device. Your account and cloud data will be kept.</value></data>
+  <data name="Acc_PickerFailed" xml:space="preserve"><value>Could not verify the account or save the session. Try again later.</value></data>
+  <data name="Acc_PickerBusy" xml:space="preserve"><value>Finish the remote session or account operation first.</value></data>
+  <data name="Acc_PickerExpired" xml:space="preserve"><value>Session expired. Sign in again.</value></data>
+  <data name="Acc_PickerNoEmail" xml:space="preserve"><value>No linked email</value></data>
+  <data name="Acc_PickerEmpty" xml:space="preserve"><value>No other accounts saved on this device.</value></data>
 </root>

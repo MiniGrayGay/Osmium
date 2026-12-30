@@ -292,6 +292,7 @@ public sealed partial class AccountService : IDisposable
     {
         string? jsonPayload = payload == null ? null : JsonSerializer.Serialize(payload);
         bool shouldRetry = retryOnTransient ?? (method == HttpMethod.Get);
+        var destination = ResolveServiceUri(path);
 
         long generation = LoginGeneration;
         if (!await EnsureAuthenticatedAsync())
@@ -311,7 +312,8 @@ public sealed partial class AccountService : IDisposable
             }
             var raw = await SendWithTransientRetryAsync(() =>
             {
-                var req = CreateJsonRequest(method, path, jsonPayload);
+                var req = new HttpRequestMessage(method, destination);
+                if (jsonPayload != null) req.Content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
                 req.Headers.Add("X-LToken", usedLtoken);
                 return req;
             }, shouldRetry);
@@ -541,7 +543,7 @@ public sealed partial class AccountService : IDisposable
         SameAccountDevicesChanged?.Invoke([]);
     }
 
-    private void ResetLoginState(bool clearEmail)
+    private void ResetLoginState(bool clearEmail, bool save = true)
     {
         _userId = string.Empty;
         if (clearEmail)
@@ -567,7 +569,7 @@ public sealed partial class AccountService : IDisposable
         _twoFaEnabled = false;
 
         _sameAccountDevices = [];
-        SavePersistedSession();
+        if (save) SavePersistedSession();
     }
 
     private void LoadPersistedSession()
@@ -595,7 +597,10 @@ public sealed partial class AccountService : IDisposable
 
             var session = JsonSerializer.Deserialize<AccountPersistedSession>(json, JsonOptions);
             if (session == null) return;
-
+            if (!_settings.IsServiceHostMode) _savedAccounts = session.SavedAccounts ?? [];
+            if (!string.IsNullOrEmpty(session.ServiceUrl) && session.ServiceUrl != GetServiceBaseUri().AbsoluteUri)
+                return;
+            _boundDeviceId = session.DeviceId ?? string.Empty;
             _userId = session.UserId ?? string.Empty;
             _hasEmail = session.HasEmail ?? true;
             _hasRecoveryEmail = session.HasRecoveryEmail ?? false;
@@ -620,81 +625,98 @@ public sealed partial class AccountService : IDisposable
         }
     }
 
-    private void SavePersistedSession()
+    private AccountPersistedSession AccountSnapshot() => new()
     {
+        ServiceUrl = GetServiceBaseUri().AbsoluteUri,
+        DeviceId = _boundDeviceId,
+        UserId = _userId,
+        Email = _email,
+        RecoveryEmail = _recoveryEmail,
+        HasRecoveryEmail = _hasRecoveryEmail,
+        Username = _username,
+        AvatarData = _avatarData,
+        Stoken = _stoken,
+        StokenExpiresAtUnix = _stokenExpiresAtUnix,
+        HasEmail = _hasEmail,
+        HasPassword = _hasPassword,
+        TwoFaEnabled = _twoFaEnabled
+    };
+
+    private static byte[] ProtectSession(AccountPersistedSession session, bool service)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(session);
         try
         {
+            return ProtectBytes(bytes, service ? ServiceEntropyBytes : EntropyBytes, localMachineScope: service)
+                ?? throw new CryptographicException();
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(bytes);
+        }
+    }
+
+    private void PersistAccounts(AccountPersistedSession active, List<SavedAccountLogin> saved)
+    {
+        bool service = _settings.IsServiceHostMode;
+        bool remember = !service && saved.Count != 0;
+        if (!remember && string.IsNullOrWhiteSpace(active.Email) && string.IsNullOrWhiteSpace(active.Stoken))
+        {
+            if (File.Exists(_sessionFilePath)) File.Delete(_sessionFilePath);
+        }
+        else
+        {
             Directory.CreateDirectory(_settings.DataDirectory);
-            if (string.IsNullOrWhiteSpace(_email) && string.IsNullOrWhiteSpace(_stoken))
-            {
-                if (File.Exists(_sessionFilePath)) File.Delete(_sessionFilePath);
-                if (!_settings.IsServiceHostMode)
-                {
-                    ServiceAutoStartHelper.RemoveServiceSessionFile();
-                }
-
-                return;
-            }
-
-            var session = new AccountPersistedSession
-            {
-                UserId = _userId,
-                Email = _email,
-                RecoveryEmail = _recoveryEmail,
-                HasRecoveryEmail = _hasRecoveryEmail,
-                Username = _username,
-                AvatarData = _avatarData,
-                Stoken = _stoken,
-                StokenExpiresAtUnix = _stokenExpiresAtUnix,
-                HasEmail = _hasEmail,
-                HasPassword = _hasPassword,
-                TwoFaEnabled = _twoFaEnabled
-            };
-
-            byte[] plain = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(session));
+            active.SavedAccounts = remember ? saved : null;
+            byte[] cipher = ProtectSession(active, service);
+            active.SavedAccounts = null;
+            string pending = _sessionFilePath + "." + Guid.NewGuid().ToString("N");
             try
             {
-                if (_settings.IsServiceHostMode)
+                using (var stream = new FileStream(pending, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
-                    byte[]? svcCipher = ProtectBytes(plain, ServiceEntropyBytes, localMachineScope: true);
-                    if (svcCipher != null)
-                    {
-                        File.WriteAllBytes(_sessionFilePath, svcCipher);
-                    }
+                    stream.Write(cipher);
+                    stream.Flush(true);
                 }
-                else
-                {
-                    byte[]? cipher = ProtectBytes(plain, EntropyBytes, localMachineScope: false);
-                    if (cipher != null)
-                    {
-                        File.WriteAllBytes(_sessionFilePath, cipher);
-                    }
-
-                    if (ServiceAutoStartHelper.IsServiceAutoStartEnabled())
-                    {
-                        if (!string.IsNullOrWhiteSpace(_stoken))
-                        {
-                            byte[]? svcCipher = ProtectBytes(plain, ServiceEntropyBytes, localMachineScope: true);
-                            if (svcCipher != null)
-                            {
-                                ServiceAutoStartHelper.WriteServiceSessionBytes(svcCipher);
-                            }
-                        }
-                        else
-                        {
-                            ServiceAutoStartHelper.RemoveServiceSessionFile();
-                        }
-                    }
-                }
+                File.Move(pending, _sessionFilePath, overwrite: true);
             }
             finally
             {
-                CryptographicOperations.ZeroMemory(plain);
+                if (File.Exists(pending)) File.Delete(pending);
+            }
+        }
+        if (service) return;
+        try
+        {
+            if (string.IsNullOrWhiteSpace(active.Stoken))
+            {
+                ServiceAutoStartHelper.RemoveServiceSessionFile();
+            }
+            else if (ServiceAutoStartHelper.IsServiceAutoStartEnabled())
+            {
+                ServiceAutoStartHelper.WriteServiceSessionBytes(ProtectSession(active, service: true));
             }
         }
         catch (Exception ex)
         {
-            _log.Warn($"Failed to save persisted account session: {ex.Message}");
+            _log.Warn($"Cannot refresh service account: {ex.GetType().Name}");
+            try { ServiceAutoStartHelper.RemoveServiceSessionFile(); }
+            catch (Exception cleanup) { _log.Warn($"Cannot clear service account: {cleanup.GetType().Name}"); }
+        }
+    }
+
+    private void SavePersistedSession()
+    {
+        try
+        {
+            lock (_sessionLock)
+            {
+                PersistAccounts(AccountSnapshot(), _savedAccounts);
+            }
+        }
+        catch (Exception ex)
+        {
+            _log.Warn($"Failed to save persisted account session: {ex.GetType().Name}");
         }
     }
 
@@ -715,20 +737,7 @@ public sealed partial class AccountService : IDisposable
             return;
         }
 
-        var session = new AccountPersistedSession
-        {
-            UserId = _userId,
-            Email = _email,
-            RecoveryEmail = _recoveryEmail,
-            HasRecoveryEmail = _hasRecoveryEmail,
-            Username = _username,
-            AvatarData = _avatarData,
-            Stoken = _stoken,
-            StokenExpiresAtUnix = _stokenExpiresAtUnix,
-            HasEmail = _hasEmail,
-            HasPassword = _hasPassword,
-            TwoFaEnabled = _twoFaEnabled
-        };
+        var session = AccountSnapshot();
 
         byte[] plain = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(session));
         try

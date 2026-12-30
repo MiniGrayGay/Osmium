@@ -282,6 +282,7 @@ class QuickLaunchAppTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final iconBytes = decodeAvatarDataUri(app.iconData);
+    final iconSize = steamId(app.exePath) == null ? 40.0 : 32.0;
     final isCacheLost = !isOnline && !isCached;
     final ready = isOnline && isEnabled && allowRemote && !isBusy;
 
@@ -299,8 +300,9 @@ class QuickLaunchAppTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(12),
             child: Image.memory(
               iconBytes,
-              width: 40,
-              height: 40,
+              width: iconSize,
+              height: iconSize,
+              filterQuality: FilterQuality.high,
               fit: BoxFit.contain,
               gaplessPlayback: true,
               errorBuilder: (_, _, _) => Icon(

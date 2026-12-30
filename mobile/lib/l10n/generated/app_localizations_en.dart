@@ -490,6 +490,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get steamRestart => 'Steam could not switch modes safely. Exit Steam normally on the target PC and try again.';
 
   @override
+  String get steamOfflineUnavailable => "Steam did not confirm offline mode. Sign in on the target PC and finish updating the game first.";
+
+  @override
   String get steamInvalidClient => 'The Steam client could not be verified as signed by Valve. Launch cancelled.';
 
   @override

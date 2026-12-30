@@ -134,6 +134,7 @@
   "steamDisabled": "请在目标Windows电脑上开启快捷启动，并确认登录了相同账户。",
   "steamBusy": "Steam中已有程序运行或正在更新，请先在目标电脑上处理，再切换模式。",
   "steamRestart": "无法安全切换Steam模式，请在目标电脑上正常退出Steam后重试。",
+  "steamOfflineUnavailable": "未确认Steam已进入离线模式。请先在目标电脑上登录并完成游戏更新。",
   "steamInvalidClient": "未能验证Steam客户端的Valve签名，已取消启动。",
   "steamTitle": "Steam启动方式",
   "steamGlobal": "全局启动方式",

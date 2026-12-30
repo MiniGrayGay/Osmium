@@ -490,6 +490,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get steamRestart => '无法安全切换Steam模式，请在目标电脑上正常退出Steam后重试。';
 
   @override
+  String get steamOfflineUnavailable => "未确认Steam已进入离线模式。请先在目标电脑上登录并完成游戏更新。";
+
+  @override
   String get steamInvalidClient => '未能验证Steam客户端的Valve签名，已取消启动。';
 
   @override

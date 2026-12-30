@@ -2004,4 +2004,5 @@
   <data name="Term_RightKey" xml:space="preserve"><value>→</value></data>
   <data name="Term_UpKey" xml:space="preserve"><value>↑</value></data>
   <data name="Term_DownKey" xml:space="preserve"><value>↓</value></data>
+  <data name="Steam_OfflineUnavailable" xml:space="preserve"><value>Steam did not confirm offline mode. Sign in on the target PC and finish updating the game first.</value></data>
 </root>

@@ -2004,4 +2004,5 @@
   <data name="Term_RightKey" xml:space="preserve"><value>→</value></data>
   <data name="Term_UpKey" xml:space="preserve"><value>↑</value></data>
   <data name="Term_DownKey" xml:space="preserve"><value>↓</value></data>
+  <data name="Steam_OfflineUnavailable" xml:space="preserve"><value>未确认Steam已进入离线模式。请先在目标电脑上登录并完成游戏更新。</value></data>
 </root>

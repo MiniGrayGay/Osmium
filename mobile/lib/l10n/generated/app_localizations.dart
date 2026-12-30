@@ -196,6 +196,7 @@ abstract class AppLocalizations {
   String get steamDisabled;
   String get steamBusy;
   String get steamRestart;
+  String get steamOfflineUnavailable;
   String get steamInvalidClient;
   String get steamTitle;
   String get steamGlobal;

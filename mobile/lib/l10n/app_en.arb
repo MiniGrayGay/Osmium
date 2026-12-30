@@ -134,6 +134,7 @@
   "steamDisabled": "Enable Quick Launch on the Windows PC and sign in with the same account.",
   "steamBusy": "An app or update is active in Steam. Finish it on the target PC before switching modes.",
   "steamRestart": "Steam could not switch modes safely. Exit Steam normally on the target PC and try again.",
+  "steamOfflineUnavailable": "Steam did not confirm offline mode. Sign in on the target PC and finish updating the game first.",
   "steamInvalidClient": "The Steam client could not be verified as signed by Valve. Launch cancelled.",
   "steamTitle": "Steam launch mode",
   "steamGlobal": "Default for all Steam apps",

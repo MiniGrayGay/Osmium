@@ -1417,6 +1417,8 @@ class AppController extends ChangeNotifier {
         return appStrings.steamInvalidClient;
       case 'STEAM_RESTART_REQUIRED':
         return appStrings.steamRestart;
+      case 'STEAM_OFFLINE_UNAVAILABLE':
+        return appStrings.steamOfflineUnavailable;
       case 'STEAM_MODE_REQUIRED':
         return appStrings.steamChoose;
       case 'DIRECTORY_NOT_FOUND':

@@ -761,6 +761,8 @@ class AppController extends ChangeNotifier {
         return OsmiumI18n.current.steamInvalidClient;
       case 'STEAM_RESTART_REQUIRED':
         return OsmiumI18n.current.steamRestart;
+      case 'STEAM_OFFLINE_UNAVAILABLE':
+        return OsmiumI18n.current.steamOfflineUnavailable;
       case 'STEAM_MODE_REQUIRED':
         return OsmiumI18n.current.steamChoose;
       case 'DIRECTORY_NOT_FOUND':

@@ -1024,6 +1024,7 @@
   "codesAreBeingRequestedTooOftenTryAgainLater": "验证码发送过于频繁，请稍后再试",
   "thisServerHasnTConfiguredEmailDeliveryYet": "服务器暂未配置验证码邮件服务",
   "couldnTSendTheCodeEmailTryAgainLater": "验证码邮件发送失败，请稍后重试",
+  "mailRejected": "邮件被收件服务器拒收，请核对邮箱地址或更换验证方式。",
   "theMailServerTimedOutTryAgainLater": "等待邮件服务器响应超时，请稍后重试",
   "tooManyRequestsTryAgainLater": "请求过于频繁，请稍后再试",
   "theServiceIsTemporarilyUnavailableTryAgainLater": "服务暂不可用，请稍后重试",

@@ -4486,6 +4486,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get mailRejected => 'The recipient’s mail server rejected the email. Check the address or use another verification method.';
+
+  @override
   String get verificationEmailFailed =>
       'Failed to send verification email; please try again later';
 

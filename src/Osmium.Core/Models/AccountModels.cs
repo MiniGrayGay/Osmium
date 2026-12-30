@@ -136,6 +136,7 @@ public static class OsmiumErrorCode
     public const int SmtpSendFailed = 5005;
     public const int SmtpTimeout = 5006;
     public const int OAuthNotConfigured = 5007;
+    public const int SmtpRecipientRejected = 5008;
 }
 
 public sealed class AccountApiEnvelope

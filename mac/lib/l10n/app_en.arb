@@ -2017,6 +2017,7 @@
     }
   },
   "verificationEmailFailed": "Failed to send verification email; please try again later",
+  "mailRejected": "The recipient’s mail server rejected the email. Check the address or use another verification method.",
   "verificationExpired": "Verification expired",
   "verificationExpiredPleaseTryAgain": "Verification expired. Please try again.",
   "verificationFailed": "Verification failed",

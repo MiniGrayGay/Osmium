@@ -3278,6 +3278,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'This server hasn\'t configured email delivery yet';
 
   @override
+  String get mailRejected => 'The recipient’s mail server rejected the email. Check the address or use another verification method.';
+
+  @override
   String get couldnTSendTheCodeEmailTryAgainLater =>
       'Couldn\'t send the code email. Try again later.';
 

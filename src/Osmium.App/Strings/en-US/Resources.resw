@@ -795,6 +795,8 @@
   <data name="Acc_WizardCurrentEmail" xml:space="preserve"><value>Current Email</value></data>
   <data name="Acc_WizardNewEmail" xml:space="preserve"><value>New Email</value></data>
   <data name="Acc_ErrSmtpSendFailed" xml:space="preserve"><value>Failed to send verification email; please try again later</value></data>
+  <data name="Acc_ErrSmtpRejected" xml:space="preserve"><value>The recipient’s mail server rejected the email. Check the address or use another verification method.</value></data>
+  <data name="Acc_MailRejectedTitle" xml:space="preserve"><value>Verification email rejected</value></data>
   <data name="Acc_ErrServiceBusy" xml:space="preserve"><value>Cloud service is temporarily unavailable; please try again later</value></data>
   <data name="Acc_ErrNetwork" xml:space="preserve"><value>Network connection failed; please check your connection</value></data>
   <data name="Conn_TargetOffline" xml:space="preserve"><value>Target device is currently offline</value></data>

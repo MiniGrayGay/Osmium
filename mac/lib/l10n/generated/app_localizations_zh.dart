@@ -4213,6 +4213,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get mailRejected => '邮件被收件服务器拒收，请核对邮箱地址或更换验证方式。';
+
+  @override
   String get verificationEmailFailed => '验证码邮件发送失败，请稍后重试';
 
   @override

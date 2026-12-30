@@ -3190,6 +3190,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get thisServerHasnTConfiguredEmailDeliveryYet => '服务器暂未配置验证码邮件服务';
 
   @override
+  String get mailRejected => '邮件被收件服务器拒收，请核对邮箱地址或更换验证方式。';
+
+  @override
   String get couldnTSendTheCodeEmailTryAgainLater => '验证码邮件发送失败，请稍后重试';
 
   @override

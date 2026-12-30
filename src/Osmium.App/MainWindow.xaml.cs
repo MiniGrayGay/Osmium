@@ -105,6 +105,7 @@ public sealed partial class MainWindow : Window
         });
         App.Engine.AccountService.SameAccountDevicesChanged += _ =>
             DispatcherQueue.TryEnqueue(SyncSameAccountPeerNavItems);
+        App.Engine.AccountService.MailDeliveryRejected += OnMailDeliveryRejected;
         App.Engine.Signaling.StateChanged += OnDevicePresenceChanged;
         Closed += (_, _) => App.Engine.Signaling.StateChanged -= OnDevicePresenceChanged;
         LocalizationService.LanguageChanged += () => DispatcherQueue.TryEnqueue(() =>
@@ -114,6 +115,7 @@ public sealed partial class MainWindow : Window
         });
         Closed += (_, _) =>
         {
+            App.Engine.AccountService.MailDeliveryRejected -= OnMailDeliveryRejected;
             if (_appWindow != null) _appWindow.Changed -= MainWindow_AppWindowChanged;
             SetPresentationPaused(true);
             ReleaseBackground();

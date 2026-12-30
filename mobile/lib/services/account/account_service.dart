@@ -10,6 +10,7 @@ import 'package:osmium_network/apple_authorization.dart';
 import 'package:osmium_network/crash_reports.dart';
 import 'package:osmium_network/feedback.dart';
 import 'package:osmium_network/hardware_keys.dart';
+import 'package:osmium_network/mail_delivery.dart';
 import 'package:osmium_network/steam_library.dart';
 
 import 'package:osmium_mobile/core/constants/osmium_constants.dart';
@@ -54,6 +55,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
 
   final SecureStorageService _secureStorage;
   late final Dio _dio;
+  final mailDelivery = MailDeliveryMonitor();
   String _apiBaseUrl = OsmiumConstants.defaultApiBaseUrl;
 
   String get apiBaseUrl => _apiBaseUrl;
@@ -72,6 +74,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       _rotateInFlight = null;
     }
     if (trimmed == _apiBaseUrl) return;
+    mailDelivery.cancel();
     _apiBaseUrl = trimmed;
     _dio.options.baseUrl = trimmed;
     agreements.changeServer();
@@ -222,6 +225,32 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
 
     T? mappedData;
     final rawData = map['data'];
+    if (okFlag && rawData is Map && rawData['delivery'] is Map) {
+      final server = _apiBaseUrl;
+      final address = resolveUri('/api/auth/email/delivery');
+      final account = _session?.userId;
+      final source = resp.requestOptions.uri;
+      if (source.origin == address.origin &&
+          (source.path.endsWith('/send-code') ||
+              source.path.endsWith('/auth/challenge/status') ||
+              source.path.endsWith('/auth/result'))) {
+        mailDelivery.watch(
+          rawData['delivery'],
+          current: () => server == _apiBaseUrl && account == _session?.userId,
+          query: (token) async {
+            final result = await _dio.postUri<dynamic>(
+              address,
+              data: {'token': token},
+              options: Options(followRedirects: false),
+            );
+            final body = result.data;
+            if (result.statusCode != 200 || body is! Map || body['ok'] != true) return null;
+            final data = body['data'];
+            return data is Map ? data['state'] as String? : null;
+          },
+        );
+      }
+    }
     int? retryAfterSec = int.tryParse(resp.headers.value('retry-after') ?? '');
     if ((retryAfterSec == null || retryAfterSec <= 0) &&
         rawData is Map<String, dynamic>) {
@@ -342,6 +371,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         return OsmiumI18n.current.codesAreBeingRequestedTooOftenTryAgainLater;
       case OsmiumErrorCode.smtpNotConfigured:
         return OsmiumI18n.current.thisServerHasnTConfiguredEmailDeliveryYet;
+      case OsmiumErrorCode.smtpRecipientRejected:
+        return OsmiumI18n.current.mailRejected;
       case OsmiumErrorCode.smtpSendFailed:
         return OsmiumI18n.current.couldnTSendTheCodeEmailTryAgainLater;
       case OsmiumErrorCode.smtpTimeout:
@@ -2958,6 +2989,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     decode: AccountSessionData.fromStoredJson,
     publish: (session) {
       if (_session?.stoken != session?.stoken) _rotateInFlight = null;
+      if (_session?.userId != session?.userId) mailDelivery.cancel();
       _session = session?.copyWith(serviceUrl: _apiBaseUrl);
       CrashReports.changed(this);
       _sessionController.add(_session);
@@ -2980,6 +3012,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   Future<void> clearSession() => accounts.clear();
 
   void dispose() {
+    mailDelivery.cancel();
+    mailDelivery.onRejected = null;
     CrashReports.detach(this);
     agreements.dispose();
     _sessionController.close();

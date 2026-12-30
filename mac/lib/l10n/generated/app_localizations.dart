@@ -6851,6 +6851,8 @@ abstract class AppLocalizations {
   /// **'Failed to send verification email; please try again later'**
   String get verificationEmailFailed;
 
+  String get mailRejected;
+
   /// No description provided for @verificationExpired.
   ///
   /// In en, this message translates to:

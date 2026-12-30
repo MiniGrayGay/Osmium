@@ -127,6 +127,8 @@ public sealed partial class AccountService : IDisposable
                     "Email verification service is temporarily unavailable; please try again later"),
             OsmiumErrorCode.SmtpSendFailed or OsmiumErrorCode.SmtpTimeout
                 => Tr("Acc_ErrSmtpSendFailed", "Failed to send verification email; please try again later"),
+            OsmiumErrorCode.SmtpRecipientRejected
+                => Tr("Acc_ErrSmtpRejected", string.Empty),
             OsmiumErrorCode.DeviceLimitExceeded
                 => Tr("Acc_ErrDeviceLimit",
                     "Maximum of 1000 logged-in devices reached; please remove an unused device first"),
@@ -366,8 +368,11 @@ public sealed partial class AccountService : IDisposable
             try
             {
                 using var req = requestFactory();
+                long mailGeneration = LoginGeneration;
                 using var resp = await _httpClient.SendAsync(req, cancellationToken);
                 string body = await resp.Content.ReadAsStringAsync(cancellationToken);
+                if (resp.IsSuccessStatusCode && !cancellationToken.IsCancellationRequested)
+                    ObserveMailResponse(req.RequestUri, body, mailGeneration);
 
                 bool isStructuredJson = !string.IsNullOrWhiteSpace(body) && body.TrimStart().StartsWith('{');
                 if (attempt < maxRetries &&
@@ -867,6 +872,7 @@ public sealed partial class AccountService : IDisposable
 
     public void Dispose()
     {
+        Interlocked.Increment(ref _mailAttempt);
         _httpClient.Dispose();
         _authLock.Dispose();
     }

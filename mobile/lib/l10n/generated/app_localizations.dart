@@ -4780,6 +4780,8 @@ abstract class AppLocalizations {
   /// **'Couldn\'t send the code email. Try again later.'**
   String get couldnTSendTheCodeEmailTryAgainLater;
 
+  String get mailRejected;
+
   /// No description provided for @theMailServerTimedOutTryAgainLater.
   ///
   /// In en, this message translates to:

@@ -62,6 +62,12 @@ import 'app_localizations_zh.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
+  String get sessionSignOut;
+  String get sessionSignOutConfirm;
+  String get sessionSignOutUnavailable;
+  String get sessionSignOutPending;
+  String get sessionSignOutHint;
+
   String get cloudProviderLabel;
   String get cloudProviderLambda;
   String get cloudProviderAnd;

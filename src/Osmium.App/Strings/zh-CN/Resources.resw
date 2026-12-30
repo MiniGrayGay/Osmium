@@ -562,6 +562,10 @@
   <data name="Session_SysControlTitle" xml:space="preserve"><value>系统控制</value></data>
   <data name="Session_ScreenLocked" xml:space="preserve"><value>当前已锁屏</value></data>
   <data name="Session_LockPin" xml:space="preserve"><value>锁屏PIN自动解锁</value></data>
+  <data name="Session_SignOutAfter" xml:space="preserve"><value>远控结束后注销系统账户</value></data>
+  <data name="Session_SignOutConfirm" xml:space="preserve"><value>本次和以后每次远控这台电脑结束时，将请求退出被控电脑的系统账户，打开的程序会关闭。请先保存工作。你可以随时关闭此开关。</value></data>
+  <data name="Session_SignOutUnavailable" xml:space="preserve"><value>远控结束后注销系统账户（当前连接不支持）</value></data>
+  <data name="Session_SignOutPending" xml:space="preserve"><value>正在等待被控电脑确认，请稍后再断开。</value></data>
   <data name="Session_LockPinHint" xml:space="preserve"><value>仅在本机加密保存这台电脑的Windows Hello数字PIN。下次连接时，若电脑已锁屏且选中PIN登录，将自动填写一次。</value></data>
   <data name="Session_LockPinEnabled" xml:space="preserve"><value>已启用，PIN仅加密保存在本机。输入新PIN可替换，删除后停止自动解锁。</value></data>
   <data name="Session_LockPinPaused" xml:space="preserve"><value>上次未确认解锁成功，自动填写已暂停。请核对并重新保存PIN，或删除本机记录。</value></data>

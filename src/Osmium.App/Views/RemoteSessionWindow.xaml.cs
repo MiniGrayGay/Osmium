@@ -364,6 +364,7 @@ public sealed partial class RemoteSessionWindow : Window
         _displayIndex = _savedProfile?.DisplayIndex ?? -1;
         _displayKey = _savedProfile?.DisplayKey;
         _privacyScreenWanted = !IsViewOnly && _savedProfile?.PrivacyScreen == true;
+        _signOutAfterSession = !IsViewOnly && _savedProfile?.SignOutAfterSession == true;
         _enableHdr = launchArgs.InitialConfig.EnableHdr != 0;
         _enableYuv444 = launchArgs.InitialConfig.EnableYuv444 != 0;
         _enableVsync = launchArgs.InitialConfig.EnableVsync != 0;
@@ -1111,7 +1112,8 @@ public sealed partial class RemoteSessionWindow : Window
             FileTransfer = _fileTransferEnabled,
             DisplayIndex = _displayIndex,
             DisplayKey = _displayKey,
-            PrivacyScreen = _privacyScreenWanted
+            PrivacyScreen = _privacyScreenWanted,
+            SignOutAfterSession = _signOutAfterSession
         });
     }
 

@@ -268,6 +268,8 @@ public sealed class RemoteSessionProfile
         get;
         set;
     }
+
+    public bool SignOutAfterSession { get; set; }
 }
 
 public readonly record struct RemoteOsdPosition(double X, double Y);

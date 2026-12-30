@@ -446,6 +446,9 @@ class PlatformBridge {
   Future<void> performPowerAction(String action) =>
       _invoke<void>('performPowerAction', {'action': action});
 
+  Future<bool> requestSystemSignOut() async =>
+      await _invoke<bool>('requestSystemSignOut') ?? false;
+
   Future<String?> getAppVersion() async {
     final raw = (await _invoke<String>('getAppVersion'))?.trim();
     if (raw != null && raw.isNotEmpty) return raw;

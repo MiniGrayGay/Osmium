@@ -811,6 +811,8 @@ class HostSessionController extends ChangeNotifier {
 
   Timer? _lockGrace;
   (String, String?)? _recoveringPeer;
+  bool _deferredSignOut = false;
+  bool _deferredLock = false;
 
   (String, String?) _owner(_HostAttempt attempt) => (
     attempt.lan?.fingerprint ?? attempt.request.clientId,
@@ -822,20 +824,40 @@ class HostSessionController extends ChangeNotifier {
     _lockGrace!.cancel();
     _lockGrace = null;
     _recoveringPeer = null;
-    if (!restored && !_engine.requestScreenLock()) {
+    final signOut = _deferredSignOut;
+    final lock = _deferredLock;
+    _deferredSignOut = _deferredLock = false;
+    if (!restored) unawaited(_finishDesktop(signOut, lock));
+  }
+
+  bool get _allowSignOut => !_disposed && inputEnabled &&
+      _settings().allowRemoteControl && _settings().hostAllowInputControl;
+
+  Future<void> _finishDesktop(bool signOut, bool lock) async {
+    if (signOut && _allowSignOut) {
+      if (await _platform.requestSystemSignOut()) return;
+      _error = appStrings.sessionSignOutFailed;
+      if (!_disposed) _changed();
+    }
+    if (lock && !_engine.requestScreenLock()) {
       _error = appStrings.screenLockFailed;
       if (!_disposed) _changed();
     }
   }
 
-  void _lockAfterSession(_HostAttempt attempt) {
-    if (!Platform.isMacOS || !_settings().hostLockScreenAfterSession) return;
+  void _finishDesktopAfterSession(_HostAttempt attempt) {
+    final lock = Platform.isMacOS && _settings().hostLockScreenAfterSession;
+    final signOut = _allowSignOut && attempt.streaming && !attempt.viewOnly &&
+        attempt.aux?.acceptSessionSignOut == true && attempt.aux?.signOutAfterSession == true;
+    if (!lock && !signOut) return;
     if (attempt.interrupted && _enabled && !_disposed) {
       _finishLockGrace();
       _recoveringPeer = _owner(attempt);
+      _deferredSignOut = signOut;
+      _deferredLock = lock;
       _lockGrace = Timer(const Duration(seconds: 15), () => _finishLockGrace());
-    } else if (!_engine.requestScreenLock()) {
-      _error = appStrings.screenLockFailed;
+    } else {
+      unawaited(_finishDesktop(signOut, lock));
     }
   }
 
@@ -1568,10 +1590,6 @@ class HostSessionController extends ChangeNotifier {
       }
     } finally {
       attempt.feedback?.finish(interrupted: attempt.interrupted);
-      final lockScreen =
-          Platform.isMacOS &&
-          attempt.streaming &&
-          _settings().hostLockScreenAfterSession;
       if (attempt.active) {
         if (authenticated) {
           _signalEnd(request,
@@ -1598,7 +1616,7 @@ class HostSessionController extends ChangeNotifier {
         onDesktopEnded?.call(request.sessionId, attempt.interrupted && _enabled && !_disposed);
         await _platform.hostSessionEnded();
         attempt.lockWindow = false;
-        if (lockScreen) _lockAfterSession(attempt);
+        _finishDesktopAfterSession(attempt);
         _changed();
       }
       await audioSetup;
@@ -1720,7 +1738,7 @@ class HostSessionController extends ChangeNotifier {
         if (attempt.aux != null) await _platform.setHostGamepadReports(const []);
         if (attempt.streaming) {
           await _platform.hostSessionEnded();
-          _lockAfterSession(attempt);
+          _finishDesktopAfterSession(attempt);
         }
       } finally {
         _engine.destroyTransport(attempt.transport);
@@ -1757,6 +1775,11 @@ class HostSessionController extends ChangeNotifier {
           attempt.active && _engine.sendHostAux(handle, bytes),
       reliableUnderlyingTransport: reliable,
     );
+    aux.acceptSessionSignOut = !request.webRtc && !request.extendedDisplay && !request.fileTransferOnly &&
+        !attempt.viewOnly && (lan || request.encrypted) && _allowSignOut &&
+        (Platform.isMacOS || (Platform.isLinux &&
+            RegExp(r'gnome|cinnamon|mate|xfce|kde|plasma', caseSensitive: false)
+                .hasMatch(Platform.environment['XDG_CURRENT_DESKTOP'] ?? '')));
     if (request.encrypted || lan) {
       attempt.portMapping = HostPortMapping(
         aux,

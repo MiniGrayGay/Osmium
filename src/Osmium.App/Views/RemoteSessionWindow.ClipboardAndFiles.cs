@@ -202,7 +202,8 @@ public sealed partial class RemoteSessionWindow : Window
 
             DispatcherQueue.TryEnqueue(() =>
             {
-                if (_isClosed) return;
+                if (_isClosed || !ReferenceEquals(channel, _auxChannel)) return;
+                SyncSignOutMenu();
                 UpdateTransferStatusHintUi();
                 if (ShareClipboard && (!hadBefore || hostAllows != prev))
                     clipboard.Check(refreshFiles: true);
@@ -302,7 +303,8 @@ public sealed partial class RemoteSessionWindow : Window
             FileTransferEnabled: ShareClipboardFiles,
             FileTransferDirection: s.FileTransferDirection,
             MaxFileTransferMb: Math.Clamp(s.FileTransferMaxSizeMb, 1, 4096),
-            MaxClipboardMb: Math.Clamp(s.SharedClipboardMaxSizeMb, 1, 64));
+            MaxClipboardMb: Math.Clamp(s.SharedClipboardMaxSizeMb, 1, 64),
+            SignOutAfterSession: _signOutAfterSession && _launchArgs.Encrypted && !IsViewOnly && !_lanClipboardDenied);
 
         if (!force && Equals(_lastSentFeatureConfig, cfg)) return;
         _lastSentFeatureConfig = cfg;

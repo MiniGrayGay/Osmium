@@ -10,6 +10,21 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get sessionSignOut => "结束后注销系统账户";
+
+  @override
+  String get sessionSignOutConfirm => "本次和以后每次远控这台电脑结束时，将请求退出被控电脑的系统账户，打开的程序会关闭。请先保存工作。你可以随时关闭此开关。";
+
+  @override
+  String get sessionSignOutUnavailable => "当前连接不支持结束后注销";
+
+  @override
+  String get sessionSignOutPending => "正在等待被控电脑确认，请稍后再断开。";
+
+  @override
+  String get sessionSignOutHint => "仅对这台电脑生效，注销时会关闭打开的程序。";
+
+  @override
   String get factorEmailSend => '发送邮箱验证码';
 
   @override

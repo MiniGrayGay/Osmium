@@ -419,6 +419,29 @@ class RemoteSessionController extends ChangeNotifier {
 
   void _saveProfile() => onProfileChanged?.call(profile);
 
+  bool get _canSendSignOut =>
+      !isExtendedDisplay && !_viewOnlyLocked &&
+      (_terminalEncryption || _lanChannel != null) &&
+      _request?.targetDeviceId.isNotEmpty == true;
+
+  bool get canSetSignOutAfterSession =>
+      !_disposed && !_cancelling && !_viewOnly && !viewOnlyLocked &&
+      _sessionEstablished && _hasReceivedFirstFrame && _canSendSignOut &&
+      _auxChannel?.acknowledgedSignOut != null;
+
+  bool get signOutAfterSession => profile.signOutAfterSession;
+
+  bool get signOutPending => canSetSignOutAfterSession &&
+      _auxChannel?.acknowledgedSignOut != signOutAfterSession;
+
+  void setSignOutAfterSession(bool value) {
+    if (!canSetSignOutAfterSession || value == signOutAfterSession) return;
+    profile.signOutAfterSession = value;
+    _saveProfile();
+    _sendAuxFeatureConfig();
+    notifyListeners();
+  }
+
   void saveOsdPosition(OsdPosition position, {required bool network}) {
     if (network) {
       if (profile.networkOsdPosition == position) return;
@@ -3005,6 +3028,10 @@ class RemoteSessionController extends ChangeNotifier {
       clearSessionClipboard: platformBridge.clearSessionClipboard,
       cancelPendingClipboardWrite: platformBridge.cancelPendingClipboardWrite,
     );
+    final policyChannel = _auxChannel!;
+    policyChannel.onSignOutAcknowledged = () {
+      if (!_disposed && !_cancelling && identical(_auxChannel, policyChannel)) notifyListeners();
+    };
     if (!viewOnlyLocked) {
       _portMapping = PortMappingClient(
         channel: _auxChannel!,
@@ -4797,6 +4824,7 @@ class RemoteSessionController extends ChangeNotifier {
   void _sendAuxFeatureConfig() {
     if (_lanChannel != null && !_sessionEstablished) return;
     _auxChannel?.sendFeatureConfig(
+      signOutAfterSession: _canSendSignOut && signOutAfterSession,
       sharedClipboard: !_viewOnly && _settings.sharedClipboardEnabled,
       fileTransfer: !_viewOnly && _lanChannel == null && _settings.fileTransferEnabled,
       requestDesktopWallpaper: !_viewOnlyLocked && _lanChannel != null && onDesktopWallpaperReceived != null,

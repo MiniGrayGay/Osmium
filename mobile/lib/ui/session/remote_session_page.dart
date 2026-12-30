@@ -651,6 +651,34 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     accountScope: _touchStorageScope,
   );
 
+  bool get _canSendRemotePower {
+    final request = widget.request;
+    if (!request.sameAccount || request.lanPeer != null ||
+        request.extendedDisplay || request.viewOnly) {
+      return false;
+    }
+    final device = _appController.findAccountDevice(request.targetDeviceId);
+    return device != null && device.isComputerDevice && device.allowRemotePower;
+  }
+
+  Future<void> _sendRemotePower(String action) async {
+    if (!mounted || _closing || !_canSendRemotePower || _session.viewOnly ||
+        _session.viewOnlyLocked || !_session.hasReceivedFirstFrame ||
+        _session.phase != SessionPhase.streaming ||
+        _session.targetDeviceId != widget.request.targetDeviceId ||
+        (action != 'restart' && action != 'shutdown')) {
+      return;
+    }
+    final device = _appController.findAccountDevice(_session.targetDeviceId);
+    if (device == null) return;
+    try {
+      final result = await _appController.executeRemotePowerAction(device, action);
+      if (mounted && !_closing) showMiuixToast(context, result.message);
+    } catch (_) {
+      if (mounted && !_closing) showMiuixToast(context, context.l10n.remotePowerActionFailed);
+    }
+  }
+
   void _showTouchNotice(String message) {
     if (!mounted) return;
     setState(() => _touchNotice = message);
@@ -1054,6 +1082,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
               panelOpen: _panelOpen,
               portMappingOpen: _portMappingOpen,
               onOpenPortMapping: _openPortMapping,
+              onPowerAction: _canSendRemotePower ? _sendRemotePower : null,
               onClosePortMapping: _closePortMapping,
               keyboardMode: _keyboardMode,
               onOpenPanel: _openPanel,

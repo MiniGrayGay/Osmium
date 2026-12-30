@@ -562,6 +562,10 @@
   <data name="Session_SysControlTitle" xml:space="preserve"><value>System Control</value></data>
   <data name="Session_ScreenLocked" xml:space="preserve"><value>Screen Locked</value></data>
   <data name="Session_LockPin" xml:space="preserve"><value>Automatic PIN unlock</value></data>
+  <data name="Session_SignOutAfter" xml:space="preserve"><value>Sign out of the remote computer after control ends</value></data>
+  <data name="Session_SignOutConfirm" xml:space="preserve"><value>This will request a system sign-out and close apps when this and future control sessions on this computer end. Save your work first. You can turn this off at any time.</value></data>
+  <data name="Session_SignOutUnavailable" xml:space="preserve"><value>Sign out after control ends (unavailable on this connection)</value></data>
+  <data name="Session_SignOutPending" xml:space="preserve"><value>Wait for the remote computer to confirm before disconnecting.</value></data>
   <data name="Session_LockPinHint" xml:space="preserve"><value>Store this PC’s numeric Windows Hello PIN encrypted on this device only. On future connections, fill it once if the PC is locked and PIN sign-in is selected.</value></data>
   <data name="Session_LockPinEnabled" xml:space="preserve"><value>Enabled. The PIN is encrypted on this device only. Enter a new PIN to replace it or delete it to turn off automatic unlock.</value></data>
   <data name="Session_LockPinPaused" xml:space="preserve"><value>The last unlock was not confirmed. Autofill is paused. Check and save the PIN again, or delete it from this device.</value></data>

@@ -1,5 +1,10 @@
 {
   "@@locale": "en",
+  "sessionSignOut": "Sign out after control ends",
+  "sessionSignOutConfirm": "This will request a system sign-out and close apps when this and future control sessions on this computer end. Save your work first. You can turn this off at any time.",
+  "sessionSignOutUnavailable": "Sign-out unavailable on this connection",
+  "sessionSignOutPending": "Wait for the remote computer to confirm before disconnecting.",
+  "sessionSignOutHint": "Applies only to this computer. Signing out closes open apps.",
   "cloudProviderLabel": "Cloud services by",
   "cloudProviderLambda": "Λ Lambda",
   "cloudProviderAnd": "and",

@@ -51,6 +51,7 @@ class ControlPanelSheet extends StatefulWidget {
     required this.onClose,
     required this.onDisconnect,
     this.onOpenPortMapping,
+    this.onPowerAction,
     this.touchEnabled = false,
     this.activeTouchPresetName,
     this.onTouchEnabledChanged,
@@ -72,6 +73,7 @@ class ControlPanelSheet extends StatefulWidget {
   final VoidCallback onClose;
   final VoidCallback onDisconnect;
   final VoidCallback? onOpenPortMapping;
+  final ValueChanged<String>? onPowerAction;
   final bool touchEnabled;
   final String? activeTouchPresetName;
   final ValueChanged<bool>? onTouchEnabledChanged;
@@ -342,7 +344,7 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
                     onConfirm: () {
                       if (_confirm != pending) return;
                       OsmiumHaptics.confirm();
-                      widget.controller.sendSystemAction(pending.code);
+                      widget.onPowerAction?.call(pending.name);
                       setState(() => _confirm = null);
                       widget.onClose();
                     },
@@ -1275,6 +1277,22 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
     );
   }
 
+  Future<void> _changeSignOut(bool value) async {
+    final ctrl = widget.controller;
+    if (!ctrl.canSetSignOutAfterSession) return;
+    if (value && !await showMiuixConfirmDialog(
+      context: context,
+      title: context.l10n.sessionSignOut,
+      message: context.l10n.sessionSignOutConfirm,
+      cancelLabel: context.l10n.actionCancel,
+      confirmLabel: context.l10n.actionConfirm,
+      destructive: true,
+    )) {
+      return;
+    }
+    if (mounted && widget.controller == ctrl) ctrl.setSignOutAfterSession(value);
+  }
+
   Future<void> _configureLockPin() async {
     final ctrl = widget.controller;
     final store = ctrl.lockPinStore;
@@ -1319,6 +1337,7 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
   /// stacked charcoal rounded action cards.
   Widget _buildMorePage(bool isLandscape, EdgeInsets pad) {
     final ctrl = widget.controller;
+    final canPower = widget.onPowerAction != null && !ctrl.viewOnly && !ctrl.isExtendedDisplay;
     final isZh = Localizations.localeOf(context).languageCode == 'zh';
 
     void sendAndClose(int code) {
@@ -1477,6 +1496,20 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
           const SizedBox(height: 10),
 
           // Card 7: System actions
+          if (!ctrl.viewOnlyLocked && !ctrl.isExtendedDisplay) ...[
+            _MoreSwitchCard(
+              icon: Icons.logout_rounded,
+              title: context.l10n.sessionSignOut,
+              subtitle: !ctrl.canSetSignOutAfterSession
+                  ? context.l10n.sessionSignOutUnavailable
+                  : ctrl.signOutPending
+                  ? context.l10n.sessionSignOutPending
+                  : context.l10n.sessionSignOutHint,
+              value: ctrl.canSetSignOutAfterSession && ctrl.signOutAfterSession,
+              onChanged: ctrl.canSetSignOutAfterSession ? _changeSignOut : null,
+            ),
+            const SizedBox(height: 10),
+          ],
           if (!ctrl.viewOnlyLocked) SessionGroup(
             padding: const EdgeInsets.all(10),
             children: [
@@ -1518,8 +1551,8 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Row(
+              if (canPower) const SizedBox(height: 8),
+              if (canPower) Row(
                 children: [
                   Expanded(
                     child: SessionGroupButton(
@@ -1807,12 +1840,11 @@ class _MoreSwitchCard extends StatelessWidget {
 }
 
 enum _PendingPower {
-  restart(4, Icons.restart_alt_rounded),
-  shutdown(5, Icons.power_settings_new_rounded);
+  restart(Icons.restart_alt_rounded),
+  shutdown(Icons.power_settings_new_rounded);
 
-  const _PendingPower(this.code, this.icon);
+  const _PendingPower(this.icon);
 
-  final int code;
   final IconData icon;
 
   String get verb => switch (this) {

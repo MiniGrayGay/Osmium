@@ -1,5 +1,10 @@
 {
   "@@locale": "en",
+  "sessionSignOut": "Sign out after control ends",
+  "sessionSignOutConfirm": "This will request a system sign-out and close apps when this and future control sessions on this computer end. Save your work first. You can turn this off at any time.",
+  "sessionSignOutUnavailable": "Sign-out unavailable on this connection",
+  "sessionSignOutPending": "Wait for the remote computer to confirm before disconnecting.",
+  "sessionSignOutFailed": "Could not sign out. Check system permissions on this computer.",
   "allowSessionClipboard": "Allow clipboard sharing in remote sessions",
   "sessionClipboardScope": "Shares text, images and files through the clipboard in either role. Turning this off preserves device preferences and does not affect standalone file transfer.",
   "sessionClipboardLocked": "While this device is being controlled, sharing can only be turned off. You can turn it back on after the session.",

@@ -1,5 +1,10 @@
 {
   "@@locale": "zh",
+  "sessionSignOut": "结束后注销系统账户",
+  "sessionSignOutConfirm": "本次和以后每次远控这台电脑结束时，将请求退出被控电脑的系统账户，打开的程序会关闭。请先保存工作。你可以随时关闭此开关。",
+  "sessionSignOutUnavailable": "当前连接不支持结束后注销",
+  "sessionSignOutPending": "正在等待被控电脑确认，请稍后再断开。",
+  "sessionSignOutFailed": "未能注销系统账户，请检查本机的系统权限。",
   "allowSessionClipboard": "允许远控共享剪贴板",
   "sessionClipboardScope": "控制本机作为主控端和被控端时的剪贴板共享。关闭后停止同步文字、图片和文件粘贴，保留各设备偏好。独立文件传输不受影响。",
   "sessionClipboardLocked": "被控期间只能关闭共享。结束远控后可以重新开启。",

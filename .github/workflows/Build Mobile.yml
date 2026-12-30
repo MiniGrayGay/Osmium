@@ -243,9 +243,20 @@ jobs:
           apksigner="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}/build-tools/${ANDROID_BUILD_TOOLS}/apksigner"
           verify_apk() {
             "$apksigner" verify --print-certs "$1" >/dev/null
-            unzip -Z1 "$1" | awk -v expected="lib/$2/libosmium_mobile_engine.so" '
-              $0 == expected { found = 1 }
-              END { exit !found }
+            unzip -lv "$1" | awk -v dir="lib/$2/" '
+              BEGIN {
+                required[dir "libapp.so"] = 1
+                required[dir "libflutter.so"] = 1
+                required[dir "libosmium_mobile_engine.so"] = 1
+              }
+              $2 ~ /^Defl/ { delete required[$NF] }
+              END {
+                for (lib in required) {
+                  print "::error::Missing or uncompressed APK library " lib
+                  failed = 1
+                }
+                exit failed
+              }
             '
           }
           if [ "$TEST_SIGNING" = true ]; then

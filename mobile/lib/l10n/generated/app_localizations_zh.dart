@@ -490,6 +490,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get steamRestart => '无法安全切换Steam模式，请在目标电脑上正常退出Steam后重试。';
 
   @override
+  String get terminalCommandEditor => "编辑命令";
+
+  @override
+  String get terminalSelectText => "选择文本";
+
+  @override
+  String get terminalSelectEverything => "全选";
+
+  @override
+  String get terminalEditHint => "输入命令，按回车发送";
+
+  @override
+  String get terminalCutText => "剪切";
+
+  @override
   String get quickAppNew => "添加应用";
 
   @override

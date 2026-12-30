@@ -196,6 +196,11 @@ abstract class AppLocalizations {
   String get steamDisabled;
   String get steamBusy;
   String get steamRestart;
+  String get terminalCommandEditor;
+  String get terminalSelectText;
+  String get terminalSelectEverything;
+  String get terminalEditHint;
+  String get terminalCutText;
   String get quickAppNew;
   String get quickAppHint;
   String get quickAppPickDevice;

@@ -490,6 +490,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get steamRestart => 'Steam could not switch modes safely. Exit Steam normally on the target PC and try again.';
 
   @override
+  String get terminalCommandEditor => "Edit command";
+
+  @override
+  String get terminalSelectText => "Select text";
+
+  @override
+  String get terminalSelectEverything => "Select all";
+
+  @override
+  String get terminalEditHint => "Enter a command and press Return";
+
+  @override
+  String get terminalCutText => "Cut";
+
+  @override
   String get quickAppNew => "Add app";
 
   @override

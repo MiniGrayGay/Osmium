@@ -2005,4 +2005,6 @@
   <data name="Term_UpKey" xml:space="preserve"><value>↑</value></data>
   <data name="Term_DownKey" xml:space="preserve"><value>↓</value></data>
   <data name="Steam_OfflineUnavailable" xml:space="preserve"><value>未确认Steam已进入离线模式。请先在目标电脑上登录并完成游戏更新。</value></data>
+  <data name="Gamepad_AxisConflict" xml:space="preserve"><value>多个摇杆或扳机占用了相同的输入轴，请检查轴编号。</value></data>
+  <data name="Gamepad_MappingDeviceMismatch" xml:space="preserve"><value>映射与当前手柄不匹配，请确认所选设备和GUID。</value></data>
 </root>

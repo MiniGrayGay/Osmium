@@ -3193,6 +3193,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mailRejected => '邮件被收件服务器拒收，请核对邮箱地址或更换验证方式。';
 
   @override
+  String get errorCodeReference => '错误码对照表';
+
+  @override
+  String get errorCodeReferenceOpen => '查看对照表';
+
+  @override
+  String get errorCodeReferenceUnavailable => '无法读取本地错误码对照表。';
+
+  @override
   String get couldnTSendTheCodeEmailTryAgainLater => '验证码邮件发送失败，请稍后重试';
 
   @override

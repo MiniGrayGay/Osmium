@@ -6853,6 +6853,12 @@ abstract class AppLocalizations {
 
   String get mailRejected;
 
+  String get errorCodeReference;
+
+  String get errorCodeReferenceOpen;
+
+  String get errorCodeReferenceUnavailable;
+
   /// No description provided for @verificationExpired.
   ///
   /// In en, this message translates to:

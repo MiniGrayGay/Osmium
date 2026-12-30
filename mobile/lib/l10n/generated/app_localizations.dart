@@ -4782,6 +4782,12 @@ abstract class AppLocalizations {
 
   String get mailRejected;
 
+  String get errorCodeReference;
+
+  String get errorCodeReferenceOpen;
+
+  String get errorCodeReferenceUnavailable;
+
   /// No description provided for @theMailServerTimedOutTryAgainLater.
   ///
   /// In en, this message translates to:

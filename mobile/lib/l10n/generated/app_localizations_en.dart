@@ -3281,6 +3281,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mailRejected => 'The recipient’s mail server rejected the email. Check the address or use another verification method.';
 
   @override
+  String get errorCodeReference => 'Error code reference';
+
+  @override
+  String get errorCodeReferenceOpen => 'View reference';
+
+  @override
+  String get errorCodeReferenceUnavailable => 'Could not load the local error code reference.';
+
+  @override
   String get couldnTSendTheCodeEmailTryAgainLater =>
       'Couldn\'t send the code email. Try again later.';
 

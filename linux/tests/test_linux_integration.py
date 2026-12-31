@@ -58,6 +58,11 @@ class LinuxBrokerContractTests(unittest.TestCase):
     def test_uri_whitelist_is_strict_and_duplicate_delivery_is_suppressed(self) -> None:
         plugin = (ROOT / "linux" / "runner" / "osmium_plugin.cc").read_text(encoding="utf-8")
         self.assertIn('"qr-login"', plugin)
+        self.assertIn('"login"', plugin)
+        self.assertIn('"ticket"', plugin)
+        self.assertIn('"state"', plugin)
+        self.assertIn("params.size() == 2", plugin)
+        self.assertIn("IsApprovedLoginValue", plugin)
         self.assertIn('params.size() != 9', plugin)
         self.assertIn("consumed_deep_links", plugin)
         self.assertIn("std::strlen(uri) > 2048", plugin)

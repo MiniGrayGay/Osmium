@@ -126,6 +126,13 @@ bool IsSignature(const std::string& value) {
       });
 }
 
+bool IsApprovedLoginValue(const std::string& value, size_t maximum) {
+  return !value.empty() && value.size() <= maximum &&
+      std::all_of(value.begin(), value.end(), [](unsigned char c) {
+        return c >= 0x21 && c <= 0x7e;
+      });
+}
+
 bool ValidateOsmiumUri(const char* uri) {
   if (!uri || !*uri || std::strlen(uri) > 2048 ||
       !g_utf8_validate(uri, -1, nullptr)) {
@@ -138,7 +145,6 @@ bool ValidateOsmiumUri(const char* uri) {
   const auto* host = parsed ? g_uri_get_host(parsed.get()) : nullptr;
   if (!parsed || !scheme || !host ||
       g_ascii_strcasecmp(scheme, "osmium") != 0 ||
-      g_ascii_strcasecmp(host, "qr-login") != 0 ||
       (g_uri_get_path(parsed.get()) && *g_uri_get_path(parsed.get()) &&
        g_strcmp0(g_uri_get_path(parsed.get()), "/") != 0) ||
       (g_uri_get_userinfo(parsed.get()) && *g_uri_get_userinfo(parsed.get())) ||
@@ -170,24 +176,40 @@ bool ValidateOsmiumUri(const char* uri) {
     params.emplace(key, value);
   }
   g_strfreev(parts);
-  if (!valid || params.size() != 9) return false;
-  static const std::set<std::string> allowed = {
-      "v", "qid", "ts", "exp", "nonce", "sig", "ext_ts",
-      "ext_nonce", "ext_sig"};
-  for (const auto& [key, value] : params) {
-    if (!allowed.contains(key)) return false;
-    if (key == "qid" || key == "nonce" || key == "ext_nonce") {
-      if (!IsOpaqueId(value)) return false;
-    } else if (key == "ts" || key == "exp" || key == "ext_ts") {
-      if (!IsDigits(value)) return false;
-    } else if (key == "sig" || key == "ext_sig") {
-      if (!IsSignature(value)) return false;
+  if (!valid) return false;
+
+  if (g_ascii_strcasecmp(host, "qr-login") == 0) {
+    if (params.size() != 9) return false;
+    static const std::set<std::string> allowed = {
+        "v", "qid", "ts", "exp", "nonce", "sig", "ext_ts",
+        "ext_nonce", "ext_sig"};
+    for (const auto& [key, value] : params) {
+      if (!allowed.contains(key)) return false;
+      if (key == "qid" || key == "nonce" || key == "ext_nonce") {
+        if (!IsOpaqueId(value)) return false;
+      } else if (key == "ts" || key == "exp" || key == "ext_ts") {
+        if (!IsDigits(value)) return false;
+      } else if (key == "sig" || key == "ext_sig") {
+        if (!IsSignature(value)) return false;
+      }
     }
+    if (params.at("v") != "1") return false;
+    const auto ts = g_ascii_strtoull(params.at("ts").c_str(), nullptr, 10);
+    const auto exp = g_ascii_strtoull(params.at("exp").c_str(), nullptr, 10);
+    return exp > ts;
   }
-  if (params.at("v") != "1") return false;
-  const auto ts = g_ascii_strtoull(params.at("ts").c_str(), nullptr, 10);
-  const auto exp = g_ascii_strtoull(params.at("exp").c_str(), nullptr, 10);
-  return exp > ts;
+
+  // The login callback is intentionally narrower than QR links.  Only the
+  // server-issued ticket and its CSRF state cross the native boundary.  In
+  // particular, token, password, code, secret and arbitrary query fields are
+  // rejected by the exact two-key whitelist.
+  if (g_ascii_strcasecmp(host, "login") == 0) {
+    return params.size() == 2 && params.contains("ticket") &&
+        params.contains("state") &&
+        IsApprovedLoginValue(params.at("ticket"), 1024) &&
+        IsApprovedLoginValue(params.at("state"), 512);
+  }
+  return false;
 }
 
 bool RememberDeepLink(const std::string& uri) {

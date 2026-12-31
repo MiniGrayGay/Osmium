@@ -8,6 +8,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:macos_ui/macos_ui.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
+import 'package:osmium_network/account_session.dart';
 import 'package:osmium_network/feedback_webview.dart';
 import 'package:osmium_network/lan_network.dart' show LanPeer;
 
@@ -18,6 +19,7 @@ import '../../core/constants/osmium_constants.dart';
 import '../../core/models/account_models.dart';
 import '../../core/models/device_identity.dart';
 import '../../services/network/mac_update_service.dart';
+import '../../services/account/linux_broker_handler.dart';
 import '../../services/network/lan_host_service.dart';
 import '../../services/session/host_session_controller.dart';
 import '../../services/session/remote_session_controller.dart';
@@ -91,6 +93,7 @@ class _MacShellState extends ConsumerState<MacShell>
   late final SessionWindows? _sessionWindows;
   bool get _hasSession => _sessionOpen || _sessionWindows?.isNotEmpty == true;
   StreamSubscription<void>? _unreachableSub;
+  StreamSubscription<String>? _deepLinkSub;
   StreamSubscription<Map<String, dynamic>>? _messagesSub;
   StreamSubscription<AccountSessionData?>? _messageAccountSub;
   StreamSubscription<void>? _reviewSub;
@@ -138,6 +141,7 @@ class _MacShellState extends ConsumerState<MacShell>
   late final _host = ref.read(appControllerProvider).host;
   late final LanHostService _lan;
   late final _account = ref.read(accountServiceProvider);
+  LinuxBrokerHandler? _linuxBroker;
 
   @override
   void initState() {
@@ -148,6 +152,10 @@ class _MacShellState extends ConsumerState<MacShell>
     _sessionWindows = Platform.isMacOS ? SessionWindows(app, onViewingChanged: _viewingChanged) : null;
     _lan = LanHostService(_host, () => app.identity.deviceName, _approveLan);
     _unreachableSub = app.serverUnreachable.listen((_) => _showUnreachable());
+    final bridge = ref.read(platformBridgeProvider);
+    _deepLinkSub = bridge.deepLinks.listen((link) {
+      unawaited(_handleLoginDeepLink(link));
+    });
     _reviews.update(_account.session?.avatarReview ?? AvatarReview.none);
     _reviewSub = app.signaling.avatarReviewChanges.listen((_) => _reviews.request());
     _messageAccountSub = _account.sessionStream.listen((session) {
@@ -172,6 +180,16 @@ class _MacShellState extends ConsumerState<MacShell>
       if (!mounted) return;
       await app.initialize();
       if (!mounted) return;
+      if (Platform.isLinux) {
+        _linuxBroker = LinuxBrokerHandler(
+          account: _account,
+          identity: () => ref.read(appControllerProvider).identity,
+        )..install();
+      }
+      final initialLink = await bridge.getInitialDeepLink();
+      if (initialLink != null && mounted) {
+        unawaited(_handleLoginDeepLink(initialLink));
+      }
       unawaited(_lan.initialize());
       _applyGamepadConfig();
       unawaited(_checkForUpdate());
@@ -195,6 +213,8 @@ class _MacShellState extends ConsumerState<MacShell>
     _sessionWindows?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _unreachableSub?.cancel();
+    _deepLinkSub?.cancel();
+    _linuxBroker?.dispose();
     _messagesSub?.cancel();
     _reviewSub?.cancel();
     _reviews.dispose();
@@ -211,6 +231,22 @@ class _MacShellState extends ConsumerState<MacShell>
     if (_host.confirmShell == _confirmShell) _host.confirmShell = null;
     if (_host.confirmSystemTerminal == _confirmSystemTerminal) _host.confirmSystemTerminal = null;
     super.dispose();
+  }
+
+  Future<void> _handleLoginDeepLink(String raw) async {
+    final ticket = LoginTicket.tryParse(raw);
+    if (ticket == null) return;
+    final app = ref.read(appControllerProvider);
+    if (!app.initialized) await app.initialize();
+    if (!mounted) return;
+    final result = await _account.loginWithTicket(
+      ticket: ticket.ticket,
+      state: ticket.state,
+      identity: app.identity,
+    );
+    if (mounted && !result.ok && result.message.isNotEmpty) {
+      OsmiumToast.show(context, result.message);
+    }
   }
 
   Future<bool> _solveReadCaptcha(AccountChallengeInfo challenge) async {

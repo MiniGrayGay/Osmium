@@ -74,7 +74,8 @@ class AccountSessionSnapshot {
   /// Alias useful at call sites that treat the snapshot as a status object.
   RedactedAccountStatus get redacted => redactedStatus;
 
-  Map<String, dynamic> toJson({bool includeSecrets = true}) {
+  /// Safe-by-default serialization for diagnostics and broker responses.
+  Map<String, dynamic> toJson({bool includeSecrets = false}) {
     if (!includeSecrets) return toRedactedJson();
     final result = <String, dynamic>{
       'user_id': userId,
@@ -97,6 +98,9 @@ class AccountSessionSnapshot {
     result['ltoken'] = ltoken;
     return result;
   }
+
+  /// Explicit secure-storage serialization. Callers must opt in to tokens.
+  Map<String, dynamic> toSecureJson() => toJson(includeSecrets: true);
 
   Map<String, dynamic> toRedactedJson() => redactedStatus.toJson();
 
@@ -247,10 +251,11 @@ String maskAccountEmail(Object? value) {
 /// URL parameters.  They must be entered into the in-app flow and sent only
 /// over the authenticated HTTPS request body.
 class LoginTicket {
-  const LoginTicket(this.ticket, {this.state = ''});
+  const LoginTicket(this.ticket, {this.state = '', this.createdAtMs = 0});
 
   final String ticket;
   final String state;
+  final int createdAtMs;
 
   static const _forbidden = {
     'key',
@@ -267,26 +272,30 @@ class LoginTicket {
     if (trimmed.isEmpty || trimmed.length > 2048) return null;
     final uri = Uri.tryParse(trimmed);
     if (uri == null || uri.scheme.toLowerCase() != 'osmium' ||
-        uri.host.toLowerCase() != 'login') return null;
-    if (uri.queryParameters.keys.any(
-      (key) => _forbidden.contains(key.trim().toLowerCase()),
-    )) return null;
-    final queryTicket = uri.queryParameters['ticket']?.trim() ?? '';
-    final state = uri.queryParameters['state']?.trim() ?? '';
-    String pathTicket = '';
-    if (uri.pathSegments.length == 1) {
-      try {
-        pathTicket = Uri.decodeComponent(uri.pathSegments.single).trim();
-      } on FormatException {
-        return null;
-      }
+        uri.host.toLowerCase() != 'login' || uri.userInfo.isNotEmpty ||
+        uri.hasPort || uri.fragment.isNotEmpty || uri.path.isNotEmpty) {
+      return null;
     }
-    final ticket = queryTicket.isNotEmpty ? queryTicket : pathTicket;
+    final allParams = uri.queryParametersAll;
+    const allowed = {'ticket', 'state'};
+    if (allParams.length != allowed.length ||
+        allParams.keys.any((key) => !allowed.contains(key)) ||
+        allParams.values.any((values) => values.length != 1) ||
+        allParams.keys.any((key) => _forbidden.contains(key.toLowerCase()))) {
+      return null;
+    }
+    final queryTicket = allParams['ticket']?.single.trim() ?? '';
+    final state = allParams['state']?.single.trim() ?? '';
+    final ticket = queryTicket;
     if (ticket.isEmpty || ticket.length > 1024 || state.isEmpty ||
         ticket.contains(RegExp(r'[\u0000-\u001F\u007F&=#?]')) ||
         state.length > 512 ||
         state.contains(RegExp(r'[\u0000-\u001F\u007F&=#?]'))) return null;
-    return LoginTicket(ticket, state: state);
+    return LoginTicket(
+      ticket,
+      state: state,
+      createdAtMs: DateTime.now().millisecondsSinceEpoch,
+    );
   }
 
   @override

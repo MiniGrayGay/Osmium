@@ -15,6 +15,16 @@ internal object DeepLinkPolicy {
         if (!uri.scheme.equals("osmium", ignoreCase = true)) return null
         val host = uri.host?.lowercase() ?: return null
         if (host !in hosts) return null
+        if (host == "login") {
+            if (uri.path.orEmpty().isNotEmpty() || uri.fragment != null || uri.port != -1 ||
+                uri.encodedAuthority?.equals(host, ignoreCase = true) != true) return null
+            val names = uri.queryParameterNames
+            if (names != setOf("ticket", "state")) return null
+            if (uri.getQueryParameters("ticket").size != 1 ||
+                uri.getQueryParameters("state").size != 1 ||
+                uri.getQueryParameter("ticket").isNullOrEmpty() ||
+                uri.getQueryParameter("state").isNullOrEmpty()) return null
+        }
         if (uri.queryParameterNames.any { it.lowercase() in forbiddenParameters }) return null
         return uri.toString()
     }

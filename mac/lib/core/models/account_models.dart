@@ -187,27 +187,32 @@ class AccountSessionData {
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'user_id': userId,
-    'email': email,
-    'recovery_email': recoveryEmail,
-    'has_recovery_email': hasRecoveryEmail,
-    'username': username,
-    'avatar_data': avatarData,
-    'avatar_review': avatarReview.toJson(),
-    'stoken': stoken,
-    'stoken_expires_at': stokenExpiresAtUnix,
-    if (serviceUrl.isNotEmpty) '_account_service': serviceUrl,
-    'ltoken': ltoken,
-    'ltoken_expires_at': ltokenExpiresAtUnix,
-    'account_status': accountStatus,
-    'locked': locked,
-    'has_email': hasEmail,
-    'has_password': hasPassword,
-    'two_fa_enabled': twoFaEnabled,
-    if (assignedDeviceId != null && assignedDeviceId!.isNotEmpty)
-      'device_id': assignedDeviceId,
-  };
+  Map<String, dynamic> toJson({bool includeSecrets = false}) {
+    if (!includeSecrets) return redactedStatus.toJson();
+    return {
+      'user_id': userId,
+      'email': email,
+      'recovery_email': recoveryEmail,
+      'has_recovery_email': hasRecoveryEmail,
+      'username': username,
+      'avatar_data': avatarData,
+      'avatar_review': avatarReview.toJson(),
+      'stoken': stoken,
+      'stoken_expires_at': stokenExpiresAtUnix,
+      if (serviceUrl.isNotEmpty) '_account_service': serviceUrl,
+      'ltoken': ltoken,
+      'ltoken_expires_at': ltokenExpiresAtUnix,
+      'account_status': accountStatus,
+      'locked': locked,
+      'has_email': hasEmail,
+      'has_password': hasPassword,
+      'two_fa_enabled': twoFaEnabled,
+      if (assignedDeviceId != null && assignedDeviceId!.isNotEmpty)
+        'device_id': assignedDeviceId,
+    };
+  }
+
+  Map<String, dynamic> toSecureJson() => toJson(includeSecrets: true);
 
   factory AccountSessionData.fromStoredJson(Map<String, dynamic> json) {
     final hasEmail = json['has_email'] != false;

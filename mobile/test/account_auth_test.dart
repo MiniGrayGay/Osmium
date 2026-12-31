@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:osmium_network/account_session.dart';
 import 'package:osmium_mobile/services/account/login_ticket_exchange.dart';
 import 'package:osmium_mobile/core/models/device_identity.dart';
+import 'package:osmium_mobile/services/storage/secure_storage_service.dart';
 
 void main() {
   group('login deep links', () {
@@ -12,6 +13,11 @@ void main() {
       expect(parsed?.ticket, 'web-ticket-123');
       expect(parsed?.state, 'csrf-state');
       expect(LoginTicket.tryParse('osmium://login?ticket=web-ticket-123'), isNull);
+      expect(LoginTicket.tryParse('osmium://login?ticket=t&state=s&extra=x'), isNull);
+      expect(LoginTicket.tryParse('osmium://login/path?ticket=t&state=s'), isNull);
+      expect(LoginTicket.tryParse('osmium://user@login?ticket=t&state=s'), isNull);
+      expect(LoginTicket.tryParse('osmium://login:443?ticket=t&state=s'), isNull);
+      expect(LoginTicket.tryParse('osmium://login?ticket=t&state=s#fragment'), isNull);
       expect(
         LoginTicket.tryParse('osmium://login?ticket=abc&login_key=secret'),
         isNull,
@@ -51,5 +57,15 @@ void main() {
     expect(result.ok, isFalse);
     expect(result.httpStatusCode, 501);
     expect(result.message, 'unsupported_ticket_exchange');
+  });
+
+  test('ticket queue serialization writes explicit maps', () {
+    final encoded = SecureStorageService.encodePendingLoginTickets([
+      const LoginTicket('ticket-a', state: 'state-a', createdAtMs: 123),
+    ]);
+    expect(encoded, contains('"ticket":"ticket-a"'));
+    expect(encoded, contains('"state":"state-a"'));
+    expect(encoded, contains('"created_at":123'));
+    expect(encoded, isNot(contains('Instance of')));
   });
 }

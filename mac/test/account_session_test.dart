@@ -17,6 +17,7 @@ void main() {
     );
     expect(snapshot.stoken, 'sensitive-stoken');
     expect(snapshot.redactedStatus.maskedEmail, 'pe***@example.com');
+    expect(snapshot.toJson(), isNot(containsPair('stoken', 'sensitive-stoken')));
     expect(snapshot.toJson(includeSecrets: false),
         isNot(containsPair('stoken', 'sensitive-stoken')));
     expect(snapshot.toRedactedString(), isNot(contains('sensitive-ltoken')));

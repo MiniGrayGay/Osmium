@@ -2521,6 +2521,35 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     }
   }
 
+  /// The desktop deep-link consumer keeps ticket exchange behind an adapter.
+  /// No server ticket endpoint is available yet, so never treat a ticket as a
+  /// login key or issue a speculative network request.
+  Future<AccountApiResult<AccountSessionData>> loginWithTicket({
+    required String ticket,
+    String state = '',
+    required DeviceIdentity identity,
+  }) async {
+    if (LoginTicket.tryParse(
+      Uri(
+        scheme: 'osmium',
+        host: 'login',
+        queryParameters: {'ticket': ticket.trim(), 'state': state.trim()},
+      ).toString(),
+    ) == null) {
+      return const AccountApiResult(
+        ok: false,
+        httpStatusCode: 400,
+        message: 'invalid_login_ticket',
+      );
+    }
+    return const AccountApiResult(
+      ok: false,
+      httpStatusCode: 501,
+      code: OsmiumErrorCode.unsupportedTicketExchange,
+      message: 'unsupported_ticket_exchange',
+    );
+  }
+
   Future<AccountApiResult<LoginKeysListData>> fetchLoginKeys() async {
     if (!isLoggedIn) {
       return AccountApiResult(
@@ -2730,7 +2759,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     vault: _secureStorage.sessions,
     endpoint: () => _apiBaseUrl,
     current: () => _session,
-    encode: (session) => session.toJson(),
+    encode: (session) => session.toSecureJson(),
     decode: AccountSessionData.fromStoredJson,
     publish: (session) {
       if (_session?.stoken != session?.stoken) _rotateInFlight = null;

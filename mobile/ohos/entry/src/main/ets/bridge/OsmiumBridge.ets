@@ -63,12 +63,26 @@ export class OsmiumBridge {
   onLink(link?: string): void {
     if (!link || link.length > 4096 ||
       !/^osmium:\/\/(qr-login|oauth-done|login)(?:[/?#]|$)/i.test(link) ||
+      (/^osmium:\/\/login/i.test(link) && !this.safeLoginLink(link)) ||
       /(?:[?&](?:key|login_key|loginkey|totp|otp|two_fa_token|twofatoken)=)/i.test(link)) return
     if (this.links.listening) this.links.send(link)
     else {
       if (this.pendingLinks.length >= this.maxPendingLinks) this.pendingLinks.shift()
       this.pendingLinks.push(link)
     }
+  }
+
+  private safeLoginLink(link: string): boolean {
+    const match = link.match(/^osmium:\/\/login\?([^#]+)$/i)
+    if (!match) return false
+    const pairs = match[1].split('&')
+    if (pairs.length !== 2) return false
+    const names = pairs.map((pair: string) => pair.split('=')[0])
+    if (names.sort().join('&') !== 'state&ticket') return false
+    return pairs.every((pair: string) => {
+      const index = pair.indexOf('=')
+      return index > 0 && index < pair.length - 1
+    })
   }
 
   backgroundChanged(value: boolean): void {

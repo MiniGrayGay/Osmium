@@ -91,6 +91,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   AccountSessionData? get session => _session;
   AccountSessionSnapshot? get sessionSnapshot => _session?.snapshot;
   RedactedAccountStatus? get redactedAccountStatus => _session?.redactedStatus;
+  bool get supportsLoginTicketExchange =>
+      _ticketExchange is! UnsupportedLoginTicketExchange;
   bool get isLoggedIn => _session != null && _session!.isStokenValid;
   AccountRequestScope? get requestScope => isLoggedIn
       ? (userId: _session!.userId, baseUrl: _apiBaseUrl)
@@ -2836,20 +2838,16 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   }) async {
     final normalizedTicket = ticket.trim();
     final normalizedState = state.trim();
-    final parsedTicket = normalizedState.isEmpty
-        ? (normalizedTicket.isEmpty || normalizedTicket.length > 1024
-              ? null
-              : LoginTicket(normalizedTicket))
-        : LoginTicket.tryParse(
-            Uri(
-              scheme: 'osmium',
-              host: 'login',
-              queryParameters: {
-                'ticket': normalizedTicket,
-                'state': normalizedState,
-              },
-            ).toString(),
-          );
+    final parsedTicket = LoginTicket.tryParse(
+      Uri(
+        scheme: 'osmium',
+        host: 'login',
+        queryParameters: {
+          'ticket': normalizedTicket,
+          'state': normalizedState,
+        },
+      ).toString(),
+    );
     if (parsedTicket == null) {
       return AccountApiResult(
         ok: false,
@@ -3082,7 +3080,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     vault: _secureStorage.sessions,
     endpoint: () => _apiBaseUrl,
     current: () => _session,
-    encode: (session) => session.toJson(),
+    encode: (session) => session.toSecureJson(),
     decode: AccountSessionData.fromStoredJson,
     publish: (session) {
       if (_session?.stoken != session?.stoken) _rotateInFlight = null;

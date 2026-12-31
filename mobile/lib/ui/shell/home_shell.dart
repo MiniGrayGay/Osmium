@@ -359,16 +359,36 @@ class _HomeShellState extends ConsumerState<HomeShell>
       final pending = await storage.loadPendingLoginTickets();
       if (pending.isEmpty || !mounted) return;
       final ticket = pending.first;
-      final loggedIn = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          builder: (_) => LoginPage(initialLoginTicket: ticket),
-        ),
-      );
-      // A successful exchange consumes the one-time ticket.  Keep it in the
-      // encrypted queue after cancellation or a transient network failure so
-      // a warm/cold retry can resume without putting it in a URL or log.
-      if (loggedIn == true) {
-        await storage.removePendingLoginTicket(ticket);
+      final app = ref.read(appControllerProvider);
+      if (!app.accountService.supportsLoginTicketExchange) {
+        // Do not present a login screen for a protocol that the server/client
+        // pair cannot exchange yet.  Consume the failed one-time ticket so a
+        // cold-start queue cannot repeatedly pretend this flow is available.
+        final result = await app.accountService.loginWithTicket(
+          ticket: ticket.ticket,
+          state: ticket.state,
+          identity: app.identity,
+        );
+        await storage.completeLoginTicket(ticket, consumed: true);
+        if (mounted && result.message.isNotEmpty) {
+          showMiuixToast(context, result.message);
+        }
+        return;
+      }
+      if (!await storage.beginLoginTicket(ticket)) return;
+      var consumed = false;
+      try {
+        final loggedIn = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => LoginPage(initialLoginTicket: ticket),
+          ),
+        );
+        consumed = loggedIn == true;
+      } finally {
+        // A successful exchange consumes the one-time ticket. Keep it in the
+        // encrypted queue after cancellation or a transient failure so retry
+        // remains possible until the short TTL expires.
+        await storage.completeLoginTicket(ticket, consumed: consumed);
       }
     } finally {
       _processingLoginTicket = false;

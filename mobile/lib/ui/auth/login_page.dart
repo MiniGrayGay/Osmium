@@ -248,6 +248,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         Navigator.of(context).pop(true);
         return;
       }
+      if (res.message == 'unsupported_ticket_exchange' ||
+          res.message == 'invalid_login_ticket') {
+        // The queue owner treats a true result as consumed. This prevents a
+        // failed one-time ticket from being retried indefinitely.
+        Navigator.of(context).pop(true);
+        return;
+      }
       setState(() {
         _error = res.message.isNotEmpty
             ? res.message

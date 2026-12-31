@@ -80,11 +80,11 @@ class LinuxBrokerHandler {
   }
 
   String _whoami() {
-    final session = _account.sessionSnapshot;
+    final session = _account.session;
     if (!_account.isLoggedIn || session == null) {
       return _failure('not_authenticated');
     }
-    return _success(session.redactedStatus, session.stokenExpiresAtUnix);
+    return _success(session);
   }
 
   Future<String> _loginKey(Map<dynamic, dynamic> request) async {
@@ -118,11 +118,11 @@ class LinuxBrokerHandler {
         agreementHeaders: agreementHeaders,
       );
     }
-    if (!result.ok || !_account.isLoggedIn || _account.sessionSnapshot == null) {
+    if (!result.ok || !_account.isLoggedIn || _account.session == null) {
       return _failure(_safeError(result.message, fallback: 'login_failed'));
     }
-    final session = _account.sessionSnapshot!;
-    return _success(session.redactedStatus, session.stokenExpiresAtUnix);
+    final session = _account.session!;
+    return _success(session);
   }
 
   Future<String> _loginTicket(Map<dynamic, dynamic> request) async {
@@ -140,9 +140,8 @@ class LinuxBrokerHandler {
       ticket: parsed,
       identity: _identity(),
     );
-    return result.ok && _account.sessionSnapshot != null
-        ? _success(_account.sessionSnapshot!.redactedStatus,
-            _account.sessionSnapshot!.stokenExpiresAtUnix)
+    return result.ok && _account.session != null
+        ? _success(_account.session!)
         : _failure(_safeError(
             result.message,
             fallback: 'unsupported_ticket_exchange',
@@ -156,19 +155,22 @@ class LinuxBrokerHandler {
     return trimmed;
   }
 
-  static String _success(RedactedAccountStatus status, int expiresAt) =>
-      jsonEncode({
-        'ok': true,
-        'user': {
-          'id': status.userId,
-          'username': status.username,
-          'email': status.maskedEmail,
-          'status': status.locked ? 'locked' : 'authenticated',
-          if (status.assignedDeviceId?.isNotEmpty == true)
-            'device_id': status.assignedDeviceId,
-          if (expiresAt > 0) 'expires_at': expiresAt,
-        },
-      });
+  static String _success(AccountSessionData session) {
+    final safe = session.toJson();
+    return jsonEncode({
+      'ok': true,
+      'user': {
+        'id': safe['user_id'] ?? '',
+        'username': safe['username'] ?? '',
+        'email': safe['email'] ?? '',
+        'status': safe['locked'] == true ? 'locked' : 'authenticated',
+        if ((safe['device_id'] ?? '').toString().isNotEmpty)
+          'device_id': safe['device_id'],
+        if (session.stokenExpiresAtUnix > 0)
+          'expires_at': session.stokenExpiresAtUnix,
+      },
+    });
+  }
 
   static String _failure(String error) =>
       jsonEncode({'ok': false, 'error': error});

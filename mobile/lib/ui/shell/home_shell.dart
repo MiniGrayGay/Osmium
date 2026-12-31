@@ -199,7 +199,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
       if (initialLink != null && mounted) {
         await _handleExternalDeepLink(initialLink);
       }
-      if (initialLink == null && mounted) await _processQueuedLoginTicket();
+      if (mounted) await _processQueuedLoginTicket();
     });
   }
 
@@ -394,6 +394,11 @@ class _HomeShellState extends ConsumerState<HomeShell>
         if (mounted && result.message.isNotEmpty) {
           showMiuixToast(context, result.message);
         }
+        if (result.ok || result.message == 'unsupported_ticket_exchange' ||
+            result.message == 'invalid_login_ticket' ||
+            result.message == 'login_ticket_expired_or_consumed') {
+          _pendingLoginTicketDrain = true;
+        }
         return;
       }
       final started = await storage.beginLoginTicket(ticket);
@@ -422,6 +427,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
         if (!persisted && mounted) {
           showMiuixToast(context, 'ticket_storage_unavailable');
         }
+        if (consumed && mounted) _pendingLoginTicketDrain = true;
       }
     } finally {
       _processingLoginTicket = false;

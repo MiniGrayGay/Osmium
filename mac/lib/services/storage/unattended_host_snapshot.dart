@@ -389,6 +389,13 @@ class EphemeralSecureStorageService extends SecureStorageService {
   static bool _same(LoginTicket left, LoginTicket right) =>
       left.ticket == right.ticket;
 
+  void _pruneConsumed() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _consumedTickets.removeWhere(
+      (_, at) => now - at > _ticketTtl.inMilliseconds || now - at < 0,
+    );
+  }
+
   @override
   Future<List<LoginTicket>?> loadPendingLoginTickets() async {
     _pendingTickets.removeWhere((ticket) => _expired(ticket));
@@ -397,6 +404,7 @@ class EphemeralSecureStorageService extends SecureStorageService {
 
   @override
   Future<bool?> enqueueLoginTicket(LoginTicket ticket) async {
+    _pruneConsumed();
     final created = ticket.createdAtMs > 0
         ? ticket.createdAtMs
         : DateTime.now().millisecondsSinceEpoch;
@@ -412,9 +420,19 @@ class EphemeralSecureStorageService extends SecureStorageService {
       state: parsed.state,
       createdAtMs: created,
     );
-    if (_expired(value) || _consumedTickets.containsKey(value.ticket)) return false;
-    _pendingTickets.removeWhere((item) => _same(item, value));
-    _pendingTickets.insert(0, value);
+    final existing = _pendingTickets
+        .where((item) => _same(item, value))
+        .firstOrNull;
+    final queued = existing == null
+        ? value
+        : LoginTicket(
+            value.ticket,
+            state: value.state,
+            createdAtMs: existing.createdAtMs,
+          );
+    if (_expired(queued) || _consumedTickets.containsKey(queued.ticket)) return false;
+    _pendingTickets.removeWhere((item) => _same(item, queued));
+    _pendingTickets.insert(0, queued);
     if (_pendingTickets.length > _maxPendingTickets) {
       _pendingTickets.removeRange(_maxPendingTickets, _pendingTickets.length);
     }
@@ -423,6 +441,7 @@ class EphemeralSecureStorageService extends SecureStorageService {
 
   @override
   Future<bool?> beginLoginTicket(LoginTicket ticket) async {
+    _pruneConsumed();
     if (_expired(ticket) || !_inFlightTickets.add(ticket.ticket)) return false;
     if (_consumedTickets.containsKey(ticket.ticket)) {
       _inFlightTickets.remove(ticket.ticket);
@@ -436,6 +455,7 @@ class EphemeralSecureStorageService extends SecureStorageService {
     LoginTicket ticket, {
     required bool consumed,
   }) async {
+    _pruneConsumed();
     _inFlightTickets.remove(ticket.ticket);
     if (!consumed) return true;
     _consumedTickets[ticket.ticket] = DateTime.now().millisecondsSinceEpoch;

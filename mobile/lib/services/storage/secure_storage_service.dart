@@ -185,15 +185,24 @@ class SecureStorageService {
         ..clear()
         ..addAll(consumed);
       await _persistConsumedTickets();
-      if (_consumedLoginTickets.containsKey(safeTicket.ticket) ||
-          _isExpired(safeTicket)) {
+      if (_consumedLoginTickets.containsKey(safeTicket.ticket)) {
         return false;
       }
       final current = await loadPendingLoginTickets();
       if (current == null) return null;
+      final existing = current
+          .where((item) => item.ticket == safeTicket.ticket)
+          .firstOrNull;
+      final value = LoginTicket(
+        safeTicket.ticket,
+        state: safeTicket.state,
+        // Keep the original queue timestamp across duplicate URL deliveries.
+        createdAtMs: existing?.createdAtMs ?? safeTicket.createdAtMs,
+      );
+      if (_isExpired(value)) return false;
       final next = <LoginTicket>[
-        safeTicket,
-        ...current.where((item) => !_sameTicket(item, safeTicket)),
+        value,
+        ...current.where((item) => !_sameTicket(item, value)),
       ].take(_maxPendingLoginTickets).toList(growable: false);
       await _storage.write(
         key: _pendingLoginTicketsKey,

@@ -355,6 +355,28 @@ void main() {
       expect(await storage.completeLoginTicket(ticket, consumed: true), isTrue);
       expect(await storage.beginLoginTicket(ticket), isFalse);
     });
+
+    test('duplicate ticket delivery keeps the first created_at', () async {
+      final storage = EphemeralSecureStorageService();
+      final first = LoginTicket(
+        'ticket-duplicate',
+        state: 'state',
+        createdAtMs: DateTime.now().millisecondsSinceEpoch - 9 * 60 * 1000,
+      );
+      expect(await storage.enqueueLoginTicket(first), isTrue);
+      expect(
+        await storage.enqueueLoginTicket(
+          LoginTicket(
+            'ticket-duplicate',
+            state: 'state',
+            createdAtMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+        ),
+        isTrue,
+      );
+      final pending = await storage.loadPendingLoginTickets();
+      expect(pending?.single.createdAtMs, first.createdAtMs);
+    });
   });
 
   group('MacSystemServiceStatus & ActionResult', () {

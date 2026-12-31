@@ -181,7 +181,7 @@ class SecureStorageService {
       }).toString(),
     );
     if (parsed == null) return false;
-    final value = LoginTicket(parsed.ticket, state: parsed.state, createdAtMs: created);
+    final parsedTicket = parsed;
     final operation = _ticketTail.then<bool>((_) async {
       final consumed = await _loadConsumedLoginTickets();
       if (consumed == null) return false;
@@ -189,11 +189,21 @@ class SecureStorageService {
         ..clear()
         ..addAll(consumed);
       await _persistConsumedLoginTickets();
-      if (_consumedLoginTickets.containsKey(value.ticket) || _expired(value)) {
+      if (_consumedLoginTickets.containsKey(parsedTicket.ticket)) {
         return false;
       }
       final current = await loadPendingLoginTickets();
       if (current == null) return false;
+      final existing = current
+          .where((item) => item.ticket == parsedTicket.ticket)
+          .firstOrNull;
+      final value = LoginTicket(
+        parsedTicket.ticket,
+        state: parsedTicket.state,
+        // Preserve the first-seen timestamp when the same raw URL is replayed.
+        createdAtMs: existing?.createdAtMs ?? created,
+      );
+      if (_expired(value)) return false;
       final next = <LoginTicket>[
         value,
         ...current.where((item) => !_sameTicket(item, value)),

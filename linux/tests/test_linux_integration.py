@@ -76,6 +76,8 @@ class LinuxBrokerContractTests(unittest.TestCase):
         self.assertIn("IsApprovedLoginValue", plugin)
         self.assertIn("deep-links.seen", plugin)
         self.assertIn("NormalizeDeepLink", plugin)
+        self.assertIn("g_get_real_time()", plugin)
+        self.assertNotIn("const auto now = g_get_monotonic_time()", plugin)
         self.assertIn('params.size() != 9', plugin)
         self.assertIn("consumed_deep_links", plugin)
         self.assertIn("std::strlen(uri) > 2048", plugin)

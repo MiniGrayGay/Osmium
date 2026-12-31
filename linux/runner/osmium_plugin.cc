@@ -12,6 +12,7 @@
 #include <fstream>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -232,7 +233,7 @@ void LoadConsumedDeepLinks() {
   if (path.empty()) return;
   std::ifstream input(path);
   if (!input) return;
-  const auto now = g_get_monotonic_time();
+  const auto now = g_get_real_time();
   std::string line;
   while (std::getline(input, line)) {
     const auto separator = line.find(' ');
@@ -288,7 +289,7 @@ bool RememberDeepLink(const char* uri) {
   g_autofree gchar* digest = g_compute_checksum_for_string(
       G_CHECKSUM_SHA256, normalized->c_str(), normalized->size());
   if (!digest) return false;
-  const auto now = g_get_monotonic_time();
+  const auto now = g_get_real_time();
   for (auto it = consumed_deep_links.begin(); it != consumed_deep_links.end();) {
     if (it->second <= now) it = consumed_deep_links.erase(it);
     else ++it;

@@ -2748,6 +2748,7 @@ namespace
         uint64_t lastIdleEncodeMs = 0;
         video::LanDesktopRefresh desktopRefresh;
         int activeWanProfile = video::kWanFullProfile;
+        bool preserveSourceResolution = false;
         video::VideoMode h264RecoveryLimit{};
         int32_t drainSkipFrames = 0;
         bool lastPrivacyActivity = false;
@@ -2990,6 +2991,8 @@ namespace
                 maxW = std::max(2, static_cast<int>(capW * perDisplayScale));
                 maxH = std::max(2, static_cast<int>(capH * perDisplayScale));
             }
+            const bool wantsSourceResolution = (settings.width == 0 && settings.height == 0) ||
+                                               (maxW >= capW && maxH >= capH);
             int hostMaxW = ctx->config.maxWidth;
             int hostMaxH = ctx->config.maxHeight;
             orientBox(hostMaxW, hostMaxH);
@@ -3008,16 +3011,13 @@ namespace
                              outFps, *refreshLimit);
                 outFps = *refreshLimit;
             }
-            if (nextWanProfile < video::kWanFullProfile)
-            {
-                const auto& profile = video::kWanVideoProfiles[nextWanProfile];
-                int profileW = profile.width;
-                int profileH = profile.height;
-                orientBox(profileW, profileH);
-                maxW = limitAxis(maxW, profileW);
-                maxH = limitAxis(maxH, profileH);
-                outFps = std::min(outFps, profile.fps);
-            }
+            const auto& profile = video::kWanVideoProfiles[nextWanProfile];
+            int profileW = wantsSourceResolution ? 0 : profile.width;
+            int profileH = wantsSourceResolution ? 0 : profile.height;
+            orientBox(profileW, profileH);
+            maxW = limitAxis(maxW, profileW);
+            maxH = limitAxis(maxH, profileH);
+            outFps = profile.LimitFps(outFps);
             const double scale = std::min({
                 1.0, maxW > 0 ? static_cast<double>(maxW) / capW : 1.0,
                 maxH > 0 ? static_cast<double>(maxH) / capH : 1.0});
@@ -3142,12 +3142,18 @@ namespace
             OSM_LOG_INFO("Host video path generation=%llu sharedNvenc=%d gdiInput=%d asyncEncode=%d asyncSend=%d",
                          boundDuplication, sharedNvenc ? 1 : 0, temporaryGdiInput ? 1 : 0, pipeline.Parallel() ? 1 : 0,
                          pipeline.AsyncDelivery() ? 1 : 0);
-            if (isWanP2p && (!pipelineInitialized || nextWanProfile != activeWanProfile))
+            if (isWanP2p && (!pipelineInitialized || nextWanProfile != activeWanProfile ||
+                preserveSourceResolution != wantsSourceResolution ||
+                ctx->cachedStreamW.load(std::memory_order_relaxed) != ctx->Encoder().GetOutWidth() ||
+                ctx->cachedStreamH.load(std::memory_order_relaxed) != ctx->Encoder().GetOutHeight()))
             {
-                OSM_LOG_INFO("WAN stream profile: %dx%d @ %d fps, target %d kbps",
-                             ctx->Encoder().GetOutWidth(), ctx->Encoder().GetOutHeight(), mode.fps, openBitrateKbps);
+                OSM_LOG_INFO("WAN stream profile: %dx%d @ %d fps, target %d kbps, capture=%dx%d request=%dx%d "
+                             "hostLimit=%dx%d wanLimit=%dx%d",
+                             ctx->Encoder().GetOutWidth(), ctx->Encoder().GetOutHeight(), mode.fps, openBitrateKbps,
+                             capW, capH, settings.width, settings.height, hostMaxW, hostMaxH, profileW, profileH);
             }
             activeWanProfile = nextWanProfile;
+            preserveSourceResolution = wantsSourceResolution;
             desktopRefresh = {};
             requestedFps = std::min(settings.fps, refreshLimit.value_or(settings.fps));
             lastRequestedEncoderFps = outFps;
@@ -4018,6 +4024,11 @@ namespace
                 ? video::SelectWanVideoProfile(activeWanProfile, effectiveBitrateKbps, allowProfileIncrease,
                                                configuredBitrateKbps)
                 : video::kWanFullProfile;
+            if (preserveSourceResolution && wantedWanProfile != activeWanProfile &&
+                video::kWanVideoProfiles[wantedWanProfile].LimitFps(requestedFps) == lastRequestedEncoderFps)
+            {
+                activeWanProfile = wantedWanProfile;
+            }
             const bool profileChanged = wantedWanProfile != activeWanProfile;
             const bool bitrateReopen = !ctx->Encoder().SupportsRuntimeBitrate() && effectiveBitrateKbps != activeKbps &&
                 (severeDropReady || reopenElapsedMs >= 1150ULL);
@@ -4080,11 +4091,8 @@ namespace
                         std::lock_guard<std::mutex> lock(ctx->cfgMutex);
                         reqFps = ctx->videoSettings.fps;
                     }
-                    int nextEffectiveFps = std::min(reqFps, refreshLimit.value_or(reqFps));
-                    if (activeWanProfile < video::kWanFullProfile)
-                    {
-                        nextEffectiveFps = std::min(nextEffectiveFps, video::kWanVideoProfiles[activeWanProfile].fps);
-                    }
+                    const int nextEffectiveFps = video::kWanVideoProfiles[activeWanProfile].LimitFps(
+                        std::min(reqFps, refreshLimit.value_or(reqFps)));
                     if (nextEffectiveFps != lastRequestedEncoderFps)
                     {
                         ctx->reconfigNeeded.store(true);

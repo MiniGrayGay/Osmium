@@ -53,6 +53,20 @@ class LinuxBrokerHandler {
     }
     if (decoded is! Map) return _failure('invalid_broker_request');
     final command = decoded['command']?.toString() ?? '';
+    final allowed = switch (command) {
+      'account' || 'account.whoami' => {'command', 'json'},
+      'account.login-key' => {
+        'command', 'login_key', 'code', 'json', 'terms', 'privacy',
+        'accept_agreements'
+      },
+      'account.login-ticket' => {'command', 'ticket', 'state', 'json'},
+      _ => null,
+    };
+    if (allowed == null ||
+        decoded.keys.any((key) => !allowed.contains(key.toString()))) {
+      return _failure('invalid_broker_request');
+    }
+    if (decoded['json'] != true) return _failure('invalid_broker_request');
     try {
       if (command == 'account' || command == 'account.whoami') {
         return _whoami();
@@ -74,19 +88,34 @@ class LinuxBrokerHandler {
   }
 
   Future<String> _loginKey(Map<dynamic, dynamic> request) async {
+    if (request['accept_agreements'] != true) {
+      return _failure('agreements_required');
+    }
+    await _account.agreements.load();
+    _account.agreements.setCombinedConsent(true);
     final key = request['login_key']?.toString().trim() ?? '';
     final code = request['code']?.toString().trim() ?? '';
+    final terms = request['terms']?.toString().trim() ?? '';
+    final privacy = request['privacy']?.toString().trim() ?? '';
+    final agreementHeaders = terms.isNotEmpty && privacy.isNotEmpty
+        ? <String, String>{
+            'X-Osmium-Terms': terms,
+            'X-Osmium-Privacy': privacy,
+          }
+        : null;
     if (key.isEmpty) return _failure('missing_login_key');
     var result = await _account.loginWithKey(
       loginKey: key,
       code: code.isEmpty ? null : code,
       identity: _identity(),
+      agreementHeaders: agreementHeaders,
     );
     if (result.requiresTwoFa) {
       if (code.isEmpty) return _failure('two_factor_code_required');
       result = await _account.verifyTwoFaLogin(
         twoFaToken: result.twoFaToken,
         code: code,
+        agreementHeaders: agreementHeaders,
       );
     }
     if (!result.ok || !_account.isLoggedIn || _account.sessionSnapshot == null) {

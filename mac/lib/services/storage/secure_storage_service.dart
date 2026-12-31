@@ -230,25 +230,28 @@ class SecureStorageService {
     }
     // Claim before keychain I/O to make duplicate deep-link delivery atomic.
     _inFlightLoginTickets.add(identity);
-    final consumed = await _loadConsumedLoginTickets();
-    if (consumed == null) {
-      _inFlightLoginTickets.remove(identity);
-      return null;
-    }
-    _consumedLoginTickets
-      ..clear()
-      ..addAll(consumed);
+    final operation = _ticketTail.then<bool?>((_) async {
+      final consumed = await _loadConsumedLoginTickets();
+      if (consumed == null) return null;
+      _consumedLoginTickets
+        ..clear()
+        ..addAll(consumed);
+      try {
+        await _persistConsumedLoginTickets();
+      } catch (_) {
+        return null;
+      }
+      return _consumedLoginTickets.containsKey(identity) ? false : true;
+    });
+    _ticketTail = operation.then<void>((_) {}, onError: (_) {});
     try {
-      await _persistConsumedLoginTickets();
+      final result = await operation;
+      if (result != true) _inFlightLoginTickets.remove(identity);
+      return result;
     } catch (_) {
       _inFlightLoginTickets.remove(identity);
       return null;
     }
-    if (_consumedLoginTickets.containsKey(identity)) {
-      _inFlightLoginTickets.remove(identity);
-      return false;
-    }
-    return true;
   }
 
   Future<bool> completeLoginTicket(
@@ -258,36 +261,40 @@ class SecureStorageService {
     final identity = _identity(ticket);
     _inFlightLoginTickets.remove(identity);
     if (!consumed) return true;
-    final previous = await _loadConsumedLoginTickets();
-    if (previous == null) return false;
-    _consumedLoginTickets
-      ..clear()
-      ..addAll(previous)
-      ..[identity] = DateTime.now().millisecondsSinceEpoch;
+    final operation = _ticketTail.then<bool>((_) async {
+      final previous = await _loadConsumedLoginTickets();
+      if (previous == null) return false;
+      _consumedLoginTickets
+        ..clear()
+        ..addAll(previous)
+        ..[identity] = DateTime.now().millisecondsSinceEpoch;
+      try {
+        await _persistConsumedLoginTickets();
+      } catch (_) {
+        return false;
+      }
+      final current = await loadPendingLoginTickets();
+      if (current == null) return false;
+      final next = current.where((item) => !_sameTicket(item, ticket)).toList();
+      try {
+        if (next.isEmpty) {
+          await _storage.delete(key: _kPendingLoginTicketsKey);
+        } else {
+          await _storage.write(
+            key: _kPendingLoginTicketsKey,
+            value: encodePendingLoginTickets(next),
+          );
+        }
+      } catch (_) {
+        return false;
+      }
+      return true;
+    });
+    _ticketTail = operation.then<void>((_) {}, onError: (_) {});
     try {
-      await _persistConsumedLoginTickets();
+      return await operation;
     } catch (_) {
       return false;
     }
-    final current = await loadPendingLoginTickets();
-    if (current == null) return false;
-    final next = current.where((item) => !_sameTicket(item, ticket)).toList();
-    if (next.isEmpty) {
-      try {
-        await _storage.delete(key: _kPendingLoginTicketsKey);
-      } catch (_) {
-        return false;
-      }
-    } else {
-      try {
-        await _storage.write(
-          key: _kPendingLoginTicketsKey,
-          value: encodePendingLoginTickets(next),
-        );
-      } catch (_) {
-        return false;
-      }
-    }
-    return true;
   }
 }

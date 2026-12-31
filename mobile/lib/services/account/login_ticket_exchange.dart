@@ -12,6 +12,7 @@ abstract interface class LoginTicketExchangeAdapter {
   Future<AccountApiResult<AccountSessionData>> exchange({
     required LoginTicket ticket,
     required DeviceIdentity identity,
+    Map<String, String>? agreementHeaders,
   });
 }
 
@@ -34,10 +35,22 @@ class HttpLoginTicketExchange implements LoginTicketExchangeAdapter {
   final String _osVersion;
   final TicketEnvelopeParser _parse;
 
+  static String _message(AccountApiResult<Map<String, dynamic>> envelope) {
+    if (envelope.code == 1016) return 'agreements_required';
+    if (envelope.code == OsmiumErrorCode.forbidden) return 'forbidden';
+    if (envelope.code == OsmiumErrorCode.ticketExpired ||
+        envelope.httpStatusCode == 410) {
+      return 'ticket_expired';
+    }
+    final raw = envelope.message.trim();
+    return raw.isEmpty ? 'ticket_exchange_failed' : raw;
+  }
+
   @override
   Future<AccountApiResult<AccountSessionData>> exchange({
     required LoginTicket ticket,
     required DeviceIdentity identity,
+    Map<String, String>? agreementHeaders,
   }) async {
     final response = await _dio.post<dynamic>(
       '/api/auth/login/ticket',
@@ -53,7 +66,10 @@ class HttpLoginTicketExchange implements LoginTicketExchangeAdapter {
         'os_version': _osVersion,
         'device_secret': identity.deviceSecret,
       },
-      options: Options(followRedirects: false),
+      options: Options(
+        followRedirects: false,
+        headers: agreementHeaders,
+      ),
     );
     final envelope = _parse(response);
     if (envelope.challenge != null || envelope.requiresTwoFa || !envelope.ok) {
@@ -61,7 +77,7 @@ class HttpLoginTicketExchange implements LoginTicketExchangeAdapter {
         ok: envelope.ok,
         httpStatusCode: envelope.httpStatusCode,
         code: envelope.code,
-        message: envelope.message,
+        message: _message(envelope),
         challenge: envelope.challenge,
         twoFaToken: envelope.twoFaToken,
         retryAfterSec: envelope.retryAfterSec,
@@ -73,7 +89,7 @@ class HttpLoginTicketExchange implements LoginTicketExchangeAdapter {
         ok: false,
         httpStatusCode: envelope.httpStatusCode,
         code: envelope.code,
-        message: envelope.message,
+        message: _message(envelope),
       );
     }
     return AccountApiResult(
@@ -94,6 +110,7 @@ class UnsupportedLoginTicketExchange implements LoginTicketExchangeAdapter {
   Future<AccountApiResult<AccountSessionData>> exchange({
     required LoginTicket ticket,
     required DeviceIdentity identity,
+    Map<String, String>? agreementHeaders,
   }) async {
     return const AccountApiResult(
       ok: false,

@@ -249,25 +249,28 @@ class SecureStorageService {
     // Claim synchronously before the first await so concurrent deep-link
     // deliveries cannot both start a one-time exchange.
     _inFlightLoginTickets.add(identity);
-    final loaded = await _loadConsumedTickets();
-    if (loaded == null) {
-      _inFlightLoginTickets.remove(identity);
-      return false;
-    }
-    _consumedLoginTickets
-      ..clear()
-      ..addAll(loaded);
+    final operation = _ticketTail.then<bool?>((_) async {
+      final loaded = await _loadConsumedTickets();
+      if (loaded == null) return null;
+      _consumedLoginTickets
+        ..clear()
+        ..addAll(loaded);
+      try {
+        await _persistConsumedTickets();
+      } catch (_) {
+        return null;
+      }
+      return _consumedLoginTickets.containsKey(identity) ? false : true;
+    });
+    _ticketTail = operation.then<void>((_) {}, onError: (_) {});
     try {
-      await _persistConsumedTickets();
+      final result = await operation;
+      if (result != true) _inFlightLoginTickets.remove(identity);
+      return result;
     } catch (_) {
       _inFlightLoginTickets.remove(identity);
       return null;
     }
-    if (_consumedLoginTickets.containsKey(identity)) {
-      _inFlightLoginTickets.remove(identity);
-      return false;
-    }
-    return true;
   }
 
   Future<bool> completeLoginTicket(
@@ -277,18 +280,40 @@ class SecureStorageService {
     final identity = _identity(ticket);
     _inFlightLoginTickets.remove(identity);
     if (!consumed) return true;
-    final loaded = await _loadConsumedTickets();
-    if (loaded == null) return false;
-    _consumedLoginTickets
-      ..clear()
-      ..addAll(loaded);
-    _consumedLoginTickets[identity] =
-        DateTime.now().millisecondsSinceEpoch;
+    final operation = _ticketTail.then<bool>((_) async {
+      final loaded = await _loadConsumedTickets();
+      if (loaded == null) return false;
+      _consumedLoginTickets
+        ..clear()
+        ..addAll(loaded);
+      _consumedLoginTickets[identity] = DateTime.now().millisecondsSinceEpoch;
+      try {
+        await _persistConsumedTickets();
+      } catch (_) {
+        return false;
+      }
+      final current = await loadPendingLoginTickets();
+      if (current == null) return false;
+      final next = current.where((item) => !_sameTicket(item, ticket)).toList();
+      try {
+        if (next.isEmpty) {
+          await _storage.delete(key: _pendingLoginTicketsKey);
+        } else {
+          await _storage.write(
+            key: _pendingLoginTicketsKey,
+            value: encodePendingLoginTickets(next),
+          );
+        }
+      } catch (_) {
+        return false;
+      }
+      return true;
+    });
+    _ticketTail = operation.then<void>((_) {}, onError: (_) {});
     try {
-      await _persistConsumedTickets();
+      return await operation;
     } catch (_) {
       return false;
     }
-    return await removePendingLoginTicket(ticket);
   }
 }

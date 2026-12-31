@@ -232,6 +232,9 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       'TWO_FA_REQUIRED' => OsmiumErrorCode.twoFaRequired,
       'TWO_FA_INVALID' => OsmiumErrorCode.twoFaInvalid,
       'TWO_FA_EXPIRED' => OsmiumErrorCode.twoFaExpired,
+      'TICKET_EXPIRED' => OsmiumErrorCode.ticketExpired,
+      'TICKET_REPLAY' => OsmiumErrorCode.ticketExpired,
+      'TICKET_REPLAYED' => OsmiumErrorCode.ticketExpired,
       'LOGIN_KEY_INVALID' => OsmiumErrorCode.loginKeyInvalid,
       'INVALID_CREDENTIALS' => OsmiumErrorCode.invalidCredentials,
       'ACCOUNT_LOCKED' => OsmiumErrorCode.accountLocked,
@@ -1959,12 +1962,16 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
           httpStatusCode: parsed.httpStatusCode,
           code: parsed.code,
           retryAfterSec: parsed.retryAfterSec,
-          message: _formatAccountError(
-            parsed.code,
-            parsed.httpStatusCode,
-            parsed.message.isNotEmpty ? parsed.message : OsmiumI18n.current.signInFailed,
-            retryAfterSec: parsed.retryAfterSec,
-          ),
+          message: parsed.code == 1016
+              ? 'agreements_required'
+              : _formatAccountError(
+                  parsed.code,
+                  parsed.httpStatusCode,
+                  parsed.message.isNotEmpty
+                      ? parsed.message
+                      : OsmiumI18n.current.signInFailed,
+                  retryAfterSec: parsed.retryAfterSec,
+                ),
         );
       }
       return await _finishSignIn(parsed, parsed.data);
@@ -2748,6 +2755,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     required String twoFaToken,
     required String code,
     bool email = false,
+    Map<String, String>? agreementHeaders,
   }) async {
     try {
       final resp = await _dio.post<dynamic>(
@@ -2757,7 +2765,10 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
           'code': code.trim(),
           if (email) 'factor': 'email',
         },
-        options: Options(followRedirects: false),
+        options: Options(
+          followRedirects: false,
+          headers: agreementHeaders,
+        ),
       );
       final parsed = _parseEnvelope<AccountSessionData>(
         resp,
@@ -2792,6 +2803,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     required String loginKey,
     required DeviceIdentity identity,
     String? code,
+    Map<String, String>? agreementHeaders,
   }) async {
     try {
       final normalizedKey = loginKey.trim();
@@ -2806,7 +2818,10 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
           'os_version': mobilePlatformName,
           'device_secret': identity.deviceSecret,
         },
-        options: Options(followRedirects: false),
+        options: Options(
+          followRedirects: false,
+          headers: agreementHeaders,
+        ),
       );
       final parsed = _parseEnvelope<AccountSessionData>(
         resp,
@@ -2819,12 +2834,16 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
           httpStatusCode: parsed.httpStatusCode,
           code: parsed.code,
           retryAfterSec: parsed.retryAfterSec,
-          message: _formatAccountError(
-            parsed.code,
-            parsed.httpStatusCode,
-            parsed.message.isNotEmpty ? parsed.message : OsmiumI18n.current.signInFailed,
-            retryAfterSec: parsed.retryAfterSec,
-          ),
+          message: parsed.code == 1016
+              ? 'agreements_required'
+              : _formatAccountError(
+                  parsed.code,
+                  parsed.httpStatusCode,
+                  parsed.message.isNotEmpty
+                      ? parsed.message
+                      : OsmiumI18n.current.signInFailed,
+                  retryAfterSec: parsed.retryAfterSec,
+                ),
         );
       }
       return await _finishSignIn(parsed, parsed.data);
@@ -2844,6 +2863,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     required String ticket,
     String state = '',
     required DeviceIdentity identity,
+    Map<String, String>? agreementHeaders,
   }) async {
     final normalizedTicket = ticket.trim();
     final normalizedState = state.trim();
@@ -2868,6 +2888,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       final result = await _ticketExchange.exchange(
         ticket: parsedTicket,
         identity: identity,
+        agreementHeaders: agreementHeaders,
       );
       return result.ok ? await _finishSignIn(result, result.data) : result;
     } catch (e) {
@@ -2884,6 +2905,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   Future<AccountApiResult<AccountSessionData>> processLoginTicket({
     required LoginTicket ticket,
     required DeviceIdentity identity,
+    Map<String, String>? agreementHeaders,
   }) async {
     final queued = await _secureStorage.enqueueLoginTicket(ticket);
     if (queued == null) {
@@ -2934,10 +2956,16 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         ticket: current.ticket,
         state: current.state,
         identity: identity,
+        agreementHeaders: agreementHeaders,
       );
+      final normalizedError = result.message.toUpperCase();
       final permanent = result.ok ||
           result.message == 'unsupported_ticket_exchange' ||
-          result.message == 'invalid_login_ticket';
+          result.message == 'invalid_login_ticket' ||
+          result.code == OsmiumErrorCode.ticketExpired ||
+          result.httpStatusCode == 410 ||
+          normalizedError.contains('TICKET_EXPIRED') ||
+          normalizedError.contains('TICKET_REPLAY');
       final persisted = await _secureStorage.completeLoginTicket(
         current,
         consumed: permanent,

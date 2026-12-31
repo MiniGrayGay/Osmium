@@ -32,6 +32,8 @@ internal static class DeploymentCli
             Console.OutputEncoding = new UTF8Encoding(false);
             if (args is [] or ["--help"]) return Result(new { help = LocalizationService.GetString("Cli_Help") });
             if (args is ["--status"]) return Status(new SettingsService(forManagement: true));
+            if (args.Length > 0 && string.Equals(args[0], "account", StringComparison.OrdinalIgnoreCase))
+                return RunAccount(args[1..]);
             var options = DeploymentOptions.Parse(args);
             if (options == null) return Error("Cli_Input", 2);
             if (!SystemServiceHelper.IsCurrentProcessElevated()) return Error("Cli_Elevation", 3);
@@ -73,6 +75,220 @@ internal static class DeploymentCli
             return Error("Cli_Failed");
         }
     }
+
+    private static int RunAccount(string[] args)
+    {
+        if (args.Length == 0) return Error("Cli_Input", 2);
+        return args[0].ToLowerInvariant() switch
+        {
+            "login-key" => RunAccountLoginKey(args[1..]),
+            "whoami" => RunAccountWhoAmI(args[1..]),
+            _ => Error("Cli_Input", 2)
+        };
+    }
+
+    private static int RunAccountLoginKey(string[] args)
+    {
+        if (!ParseAccountFlags(args, requireKey: true, out var flags)) return Error("Cli_Input", 2);
+        if (!Console.IsInputRedirected) return Error("Cli_Input", 2);
+
+        try
+        {
+            Console.InputEncoding = new UTF8Encoding(false, true);
+            string? key = ReadSecretLine(2048);
+            string? code = ReadSecretLine(8);
+            if (key == null || code == null || !IsLoginKeyInput(key) || !IsTotpInput(code))
+                return Error("Cli_Input", 2);
+
+            var settings = new SettingsService();
+            using var log = new LoggingService(settings.DataDirectory);
+            using var account = new AccountService(settings, log);
+            TryAcceptCurrentAgreements(account);
+
+            var first = account.LoginWithKeyAsync(key).GetAwaiter().GetResult();
+            if (first.RequiresTwoFa)
+            {
+                if (first.TwoFaChallenge is not { TwoFaToken.Length: > 0 } challenge)
+                    return AccountFailure(first, account);
+
+                var verified = account.VerifyTwoFaLoginAsync(challenge.TwoFaToken, code).GetAwaiter().GetResult();
+                if (verified.Ok && verified.Data is { Stoken.Length: > 0, Ltoken.Length: > 0 } session)
+                    account.ApplyLoginSession(session.Email, session);
+                return AccountResult(verified, account);
+            }
+
+            if (first.Ok && first.Data is { Stoken.Length: > 0, Ltoken.Length: > 0 })
+                return AccountResult(first, account);
+            return AccountResult(first, account);
+        }
+        catch
+        {
+            // Never print exception text here.  HTTP exceptions can contain a
+            // request URI, and a request URI may contain a one-time ticket.
+            return Result(new { ok = false, authenticated = false, error = "CLI_FAILED" }, 1);
+        }
+    }
+
+    private static int RunAccountWhoAmI(string[] args)
+    {
+        if (!ParseAccountFlags(args, requireKey: false, out _)) return Error("Cli_Input", 2);
+
+        try
+        {
+            var settings = new SettingsService();
+            using var log = new LoggingService(settings.DataDirectory);
+            using var account = new AccountService(settings, log);
+            if (!account.IsLoggedIn)
+            {
+                return Result(new { ok = true, authenticated = false, loggedIn = false, status = "signed_out" });
+            }
+
+            var status = account.GetAccountStatusAsync().GetAwaiter().GetResult();
+            if (!status.Ok)
+                return AccountFailure(status, account);
+            return AccountSnapshot(account);
+        }
+        catch
+        {
+            return Result(new { ok = false, authenticated = false, error = "CLI_FAILED" }, 1);
+        }
+    }
+
+    private static bool ParseAccountFlags(string[] args, bool requireKey, out AccountCliFlags flags)
+    {
+        flags = default;
+        bool keyStdin = false, codeStdin = false, json = false;
+        foreach (string arg in args)
+        {
+            switch (arg.ToLowerInvariant())
+            {
+                case "--key-stdin" when !keyStdin:
+                    keyStdin = true;
+                    break;
+                case "--code-stdin" when !codeStdin:
+                    codeStdin = true;
+                    break;
+                case "--json" when !json:
+                    json = true;
+                    break;
+                default:
+                    return false;
+            }
+        }
+
+        flags = new AccountCliFlags(keyStdin, codeStdin, json);
+        return json && (requireKey ? keyStdin && codeStdin : !keyStdin && !codeStdin);
+    }
+
+    private static string? ReadSecretLine(int maxLength)
+    {
+        string? line = Console.ReadLine();
+        if (line == null || line.Length == 0 || line.Length > maxLength || line.Any(char.IsControl)) return null;
+        return line.Trim();
+    }
+
+    private static bool IsLoginKeyInput(string value) =>
+        value.Length is >= 8 and <= 2048 && !value.Any(char.IsWhiteSpace);
+
+    private static bool IsTotpInput(string value) =>
+        value.Length is 6 or 8 && value.All(char.IsAsciiDigit);
+
+    private static void TryAcceptCurrentAgreements(AccountService account)
+    {
+        // The account API gates login endpoints on the current legal manifest.
+        // Fetching the manifest keeps the CLI headless while preserving the
+        // same origin and hash validation used by the WinUI page.
+        var agreements = account.GetAgreementsAsync().GetAwaiter().GetResult();
+        if (agreements != null)
+            account.SetAgreementConsent(account.GetServiceBaseUri(), agreements);
+    }
+
+    private static int AccountResult(AccountApiResult<AccountLoginSessionData> result, AccountService account)
+    {
+        if (result.Ok && result.Data is { Stoken.Length: > 0, Ltoken.Length: > 0 })
+            return AccountSnapshot(account);
+        return AccountFailure(result, account);
+    }
+
+    private static int AccountFailure<T>(AccountApiResult<T> result, AccountService account)
+    {
+        string name = result.Code switch
+        {
+            OsmiumErrorCode.CaptchaRequired => "CAPTCHA_REQUIRED",
+            OsmiumErrorCode.TwoFaRequired => "TWO_FA_REQUIRED",
+            OsmiumErrorCode.TwoFaInvalid => "TWO_FA_INVALID",
+            OsmiumErrorCode.LoginKeyInvalid => "LOGIN_KEY_INVALID",
+            OsmiumErrorCode.AgreementsRequired => "AGREEMENTS_REQUIRED",
+            OsmiumErrorCode.NetworkError => "NETWORK_ERROR",
+            _ => "AUTH_FAILED"
+        };
+
+        int exit = result.Code is OsmiumErrorCode.TwoFaInvalid or OsmiumErrorCode.LoginKeyInvalid ? 5 : 1;
+        return Result(new
+        {
+            ok = false,
+            authenticated = false,
+            status = name,
+            error = name,
+            code = result.Code,
+            httpStatus = result.HttpStatusCode,
+            twoFaRequired = result.RequiresTwoFa,
+            captchaRequired = result.RequiresCaptcha,
+            retryAfterSeconds = result.RetryAfter.HasValue
+                ? (int?)Math.Max(0, (int)Math.Ceiling(result.RetryAfter.Value.TotalSeconds))
+                : null
+        }, exit);
+    }
+
+    private static int AccountSnapshot(AccountService account)
+    {
+        return Result(new
+        {
+            ok = true,
+            authenticated = account.IsLoggedIn,
+            loggedIn = account.IsLoggedIn,
+            status = account.IsLoggedIn ? "authenticated" : "signed_out",
+            userId = RedactIdentifier(account.CurrentUserId),
+            username = RedactDisplay(account.CurrentUsername),
+            email = RedactEmail(account.CurrentEmail),
+            recoveryEmail = RedactEmail(account.CurrentRecoveryEmail),
+            accountStatus = account.AccountStatus,
+            locked = account.IsLocked,
+            lockedAt = account.IsLocked ? account.LockedAt : null,
+            hasEmail = account.HasEmail,
+            hasRecoveryEmail = account.HasRecoveryEmail,
+            hasPassword = account.HasPassword,
+            twoFaEnabled = account.TwoFaEnabled,
+            boundDeviceId = RedactIdentifier(account.BoundDeviceId)
+        });
+    }
+
+    private static string? RedactIdentifier(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        string trimmed = value.Trim();
+        return trimmed.Length <= 4 ? "***" : trimmed[..2] + "***" + trimmed[^2..];
+    }
+
+    private static string? RedactDisplay(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        string trimmed = value.Trim();
+        return trimmed.Length <= 1 ? "***" : trimmed[..1] + "***";
+    }
+
+    private static string? RedactEmail(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        string trimmed = value.Trim();
+        int at = trimmed.LastIndexOf('@');
+        if (at <= 0 || at == trimmed.Length - 1) return RedactDisplay(trimmed);
+        string local = trimmed[..at];
+        string domain = trimmed[at..];
+        return (local.Length <= 1 ? "***" : local[..1] + "***") + domain;
+    }
+
+    private readonly record struct AccountCliFlags(bool KeyStdin, bool CodeStdin, bool Json);
 
     private static int Status(SettingsService profile, string? generated = null)
     {

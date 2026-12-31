@@ -1183,7 +1183,9 @@ public sealed partial class AccountService : IDisposable
             os_version = Environment.OSVersion.VersionString,
             device_secret = _settings.Identity.DeviceSecret
         }, retryOnTransient: false);
-        if (result.Ok && result.Data != null && !string.IsNullOrWhiteSpace(result.Data.Stoken))
+        if (result.Ok && result.Data != null &&
+            !string.IsNullOrWhiteSpace(result.Data.Stoken) &&
+            !string.IsNullOrWhiteSpace(result.Data.Ltoken))
         {
             ApplyLoginSession(result.Data.Email, result.Data);
         }

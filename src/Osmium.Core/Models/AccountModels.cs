@@ -161,6 +161,16 @@ public sealed class AccountApiEnvelope
         get;
         set;
     }
+
+    // CAPTCHA responses from the service may carry the challenge at the
+    // envelope level, while older endpoints put it in data.  Keep both forms
+    // available to the Windows account client.
+    [JsonPropertyName("challenge")]
+    public JsonElement? Challenge
+    {
+        get;
+        set;
+    }
 }
 
 public sealed class AccountApiResult<T>

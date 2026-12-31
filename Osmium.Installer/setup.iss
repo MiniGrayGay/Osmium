@@ -161,6 +161,14 @@ Name: "{autodesktop}\{#AppName}";    Filename: "{app}\{#AppExe}"; WorkingDir: "{
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
     ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\{#AppExe}"" --startup"; \
     Flags: uninsdeletevalue; Tasks: autostart
+Root: HKCU; Subkey: "Software\Classes\osmium"; \
+    ValueType: string; ValueData: "URL:Osmium Protocol"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\osmium"; \
+    ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\osmium\DefaultIcon"; \
+    ValueType: string; ValueData: "{app}\{#AppExe},0"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\osmium\shell\open\command"; \
+    ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""; Flags: uninsdeletekey
 
 [Run]
 Filename: "{app}\{#AppExe}"; Parameters: "--install-service"; StatusMsg: "{cm:InstallingService}"; Flags: runhidden waituntilterminated; BeforeInstall: ReleaseInstallLock

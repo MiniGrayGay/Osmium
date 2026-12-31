@@ -469,9 +469,18 @@ public sealed partial class AccountService : IDisposable
                 };
             }
 
+            // Match the other clients when an error envelope omits its code.
+            // Successful envelopes keep the explicit zero code.
+            int responseCode = env.Code != 0 || env.Ok ? env.Code : statusCode;
+
             T? data = default;
             AccountChallengeInfo? challenge = null;
             TwoFaRequiredData? twoFaChallenge = null;
+
+            // The API historically returned CAPTCHA details in data, while
+            // newer responses use a top-level challenge member.  Accept both
+            // without exposing the raw challenge in CLI output or logs.
+            JsonElement? envelopeChallenge = env.Challenge;
 
             if (env.Data.HasValue && env.Data.Value.ValueKind == JsonValueKind.Object)
             {
@@ -484,15 +493,7 @@ public sealed partial class AccountService : IDisposable
                     retryAfter = TimeSpan.FromSeconds(retrySec);
                 }
 
-                if (statusCode == 202 && env.Code == OsmiumErrorCode.CaptchaRequired)
-                {
-                    challenge = env.Data.Value.Deserialize<AccountChallengeInfo>(JsonOptions);
-                    if (typeof(T) == typeof(AccountChallengeInfo))
-                    {
-                        data = (T?)(object?)challenge;
-                    }
-                }
-                else if (env.Code == OsmiumErrorCode.TwoFaRequired)
+                if (responseCode == OsmiumErrorCode.TwoFaRequired)
                 {
                     twoFaChallenge = env.Data.Value.Deserialize<TwoFaRequiredData>(JsonOptions);
                     if (typeof(T) == typeof(TwoFaRequiredData))
@@ -500,9 +501,26 @@ public sealed partial class AccountService : IDisposable
                         data = (T?)(object?)twoFaChallenge;
                     }
                 }
-                else if (env.Ok && env.Code != OsmiumErrorCode.ChallengePending)
+                else if (env.Ok && responseCode != OsmiumErrorCode.ChallengePending)
                 {
                     data = env.Data.Value.Deserialize<T>(JsonOptions);
+                }
+            }
+
+            if (statusCode == 202 && responseCode == OsmiumErrorCode.CaptchaRequired)
+            {
+                JsonElement challengeElement = default;
+                if (envelopeChallenge.HasValue && envelopeChallenge.Value.ValueKind == JsonValueKind.Object)
+                    challengeElement = envelopeChallenge.Value;
+                else if (env.Data.HasValue && env.Data.Value.ValueKind == JsonValueKind.Object)
+                    challengeElement = env.Data.Value;
+                if (challengeElement.ValueKind == JsonValueKind.Object)
+                {
+                    challenge = challengeElement.Deserialize<AccountChallengeInfo>(JsonOptions);
+                    if (typeof(T) == typeof(AccountChallengeInfo))
+                    {
+                        data = (T?)(object?)challenge;
+                    }
                 }
             }
 
@@ -511,7 +529,7 @@ public sealed partial class AccountService : IDisposable
                 Ok = env.Ok,
                 HttpStatusCode = statusCode,
                 RetryAfter = retryAfter,
-                Code = env.Code,
+                Code = responseCode,
                 Data = data,
                 Challenge = challenge,
                 TwoFaChallenge = twoFaChallenge

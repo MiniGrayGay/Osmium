@@ -178,6 +178,7 @@ public partial class App : Application
         MainWindowInstance?.DispatcherQueue?.TryEnqueue(() =>
         {
             MainWindowInstance?.RestoreFromTray();
+            RouteActivation(Program.FindProtocolUri(e));
         });
     }
 
@@ -229,10 +230,38 @@ public partial class App : Application
             }
             MainWindowInstance.Activate();
             CrashReports.TrackView(typeof(MainWindow), CrashUiAction.Activated);
+
+            if (Program.InitialProtocolUri is { } initialUri)
+            {
+                // On a cold shell launch the URI arrives in argv.  Queue it
+                // after the first frame so navigation uses the same path as an
+                // AppInstance redirected activation.
+                MainWindowInstance.DispatcherQueue.TryEnqueue(() => RouteActivation(initialUri));
+            }
         }
 
         _ = InputDriverSetup.InstallMissingOnLaunchAsync();
         if (!Program.StartupUpdateChecked) _ = CheckForUpdateAsync();
+    }
+
+    private void RouteActivation(Uri? uri)
+    {
+        if (MainWindowInstance is not { } window || !OsmiumUrlSchema.TryParse(uri, out var route)) return;
+
+        window.RestoreFromTray();
+        switch (route.Kind)
+        {
+            case OsmiumUrlRouteKind.Account:
+                window.NavigateToAccount();
+                break;
+            case OsmiumUrlRouteKind.Login:
+                // The ticket is intentionally not logged or put in argv again.
+                // The account page remains the single UI entry point for the
+                // callback flow.  A future ticket consumer can subscribe here
+                // without changing activation and validation semantics.
+                window.NavigateToAccount();
+                break;
+        }
     }
 
     public LanguageRestartAction RequestLanguageRestart(string targetLanguage)

@@ -1206,11 +1206,16 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
 
   private static let systemServiceLoginWindowLabel = "com.osmium.osmiumMac.loginwindow"
   private static let systemServiceAquaAgentLabel = "com.osmium.osmiumMac.agent"
+  private static let systemServiceSnapshotRepairLabel = "com.osmium.osmiumMac.snapshot-repair"
   private static let systemServiceLaunchAgentsDir = "/Library/LaunchAgents"
   private static let systemServiceLoginWindowPlistPath =
     "/Library/LaunchAgents/com.osmium.osmiumMac.loginwindow.plist"
   private static let systemServiceAquaAgentPlistPath =
     "/Library/LaunchAgents/com.osmium.osmiumMac.agent.plist"
+  private static let systemServiceSnapshotRepairPlistPath =
+    "/Library/LaunchDaemons/com.osmium.osmiumMac.snapshot-repair.plist"
+  private static let systemServiceSnapshotRepairScriptPath =
+    "/usr/local/libexec/osmium-repair-unattended-host"
   private static let systemServiceSupportDir = "/Library/Application Support/Osmium"
   private static let systemServiceSnapshotPath =
     "/Library/Application Support/Osmium/unattended-host.json"
@@ -1399,7 +1404,9 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
         "set -e",
         "/bin/launchctl bootout gui/\(uid)/\(systemServiceAquaAgentLabel) >/dev/null 2>&1 || true",
         "/bin/launchctl bootout loginwindow/\(systemServiceLoginWindowLabel) >/dev/null 2>&1 || true",
+        "/bin/launchctl bootout system/\(systemServiceSnapshotRepairLabel) >/dev/null 2>&1 || true",
         "rm -f \(shellQuote(systemServiceLoginWindowPlistPath)) \(shellQuote(systemServiceAquaAgentPlistPath))",
+        "rm -f \(shellQuote(systemServiceSnapshotRepairPlistPath)) \(shellQuote(systemServiceSnapshotRepairScriptPath))",
         "rm -rf \(shellQuote(systemServiceSupportDir))",
       ]
       let outcome = runPrivilegedShellScript(commands.joined(separator: "; "))

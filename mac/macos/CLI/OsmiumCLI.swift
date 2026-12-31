@@ -13,19 +13,53 @@ private let flutterSecureStorageService = "flutter_secure_storage_service"
 private let appBundleIdentifier = "com.osmium.osmiumMac"
 private let defaultAPIBaseURL = "https://api.osmium.org.cn"
 private let clientVersion = "1.4.1.0"
+private let agreementsRequiredServerCode = 1016
 
 private enum CLIError: Error {
   case usage(String)
   case message(String)
   case http(Int)
   case invalidResponse
+  case agreementsRequired
+  case agreementsUnavailable
+  case twoFactorRequired
+  case server(code: String, status: Int, message: String)
+  case emailTwoFactorDeliveryFailed
 
   var text: String {
     switch self {
     case .usage(let message), .message(let message): return message
     case .http(let status): return "request_failed (HTTP \(status))"
     case .invalidResponse: return "invalid_server_response"
+    case .agreementsRequired:
+      return "Review the current terms and privacy policy, then re-run with --accept-agreements."
+    case .agreementsUnavailable:
+      return "Unable to load or validate the current terms and privacy policy."
+    case .twoFactorRequired:
+      return "Two-factor authentication code required. Use --code for TOTP or --email-code for email 2FA."
+    case .server(_, _, let message): return message
+    case .emailTwoFactorDeliveryFailed:
+      return "Unable to send the email two-factor authentication code."
     }
+  }
+
+  var code: String {
+    switch self {
+    case .agreementsRequired: return "agreements_required"
+    case .agreementsUnavailable: return "agreements_unavailable"
+    case .twoFactorRequired: return "two_factor_required"
+    case .server(let code, _, _): return code
+    case .emailTwoFactorDeliveryFailed: return "email_2fa_delivery_failed"
+    case .usage(_): return "usage_error"
+    case .message(_), .http(_), .invalidResponse: return "error"
+    }
+  }
+
+  var status: Int? {
+    if case .server(_, let status, _) = self { return status }
+    if case .agreementsRequired = self { return 428 }
+    if case .twoFactorRequired = self { return 102 }
+    return nil
   }
 }
 
@@ -111,6 +145,15 @@ private enum FlutterKeychain {
   }
 }
 
+private struct AgreementConsent {
+  let terms: String
+  let privacy: String
+
+  var headers: [String: String] {
+    ["X-Osmium-Terms": terms, "X-Osmium-Privacy": privacy]
+  }
+}
+
 private struct HTTPResponse {
   let status: Int
   let body: [String: Any]
@@ -136,14 +179,67 @@ private final class APIClient {
     session = URLSession(configuration: configuration)
   }
 
-  func post(_ path: String, body: [String: Any]) throws -> HTTPResponse {
+  func get(_ path: String) throws -> HTTPResponse {
+    try request("GET", path: path, body: nil, headers: [:])
+  }
+
+  func post(_ path: String, body: [String: Any], headers: [String: String] = [:]) throws -> HTTPResponse {
+    try request("POST", path: path, body: body, headers: headers)
+  }
+
+  func agreementConsent() throws -> AgreementConsent {
+    let response = try get("/api/legal")
+    guard response.status == 200,
+          response.body["ok"] as? Bool == true,
+          let data = response.body["data"] as? [String: Any],
+          let terms = data["terms"] as? String,
+          let privacy = data["privacy"] as? String,
+          Self.validDigest(terms), Self.validDigest(privacy),
+          let rawDocuments = data["documents"] as? [Any]
+    else { throw CLIError.agreementsUnavailable }
+
+    var documents: [String: String] = [:]
+    for raw in rawDocuments {
+      guard let document = raw as? [String: Any],
+            let id = document["id"] as? String,
+            let hash = document["hash"] as? String,
+            Self.validDigest(hash), documents[id] == nil else {
+        throw CLIError.agreementsUnavailable
+      }
+      documents[id] = hash
+    }
+    guard documents.count == 4,
+          documents["terms"] == terms,
+          documents["privacy"] == privacy,
+          documents["cross-border"] != nil,
+          documents["recipients"] != nil else {
+      throw CLIError.agreementsUnavailable
+    }
+    return AgreementConsent(terms: terms, privacy: privacy)
+  }
+
+  private static func validDigest(_ value: String) -> Bool {
+    value.count == 64 && value == value.lowercased() && value.allSatisfy(\.isHexDigit)
+  }
+
+  private func request(
+    _ method: String,
+    path: String,
+    body: [String: Any]?,
+    headers: [String: String]
+  ) throws -> HTTPResponse {
     let url = baseURL.appendingPathComponent(path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
     var request = URLRequest(url: url)
-    request.httpMethod = "POST"
+    request.httpMethod = method
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("Osmium-Mac/\(clientVersion)", forHTTPHeaderField: "User-Agent")
     request.setValue(clientVersion, forHTTPHeaderField: "X-Client-Version")
-    request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
+    for (name, value) in headers {
+      request.setValue(value, forHTTPHeaderField: name)
+    }
+    if let body {
+      request.httpBody = try JSONSerialization.data(withJSONObject: body, options: [])
+    }
 
     let semaphore = DispatchSemaphore(value: 0)
     var result: Result<HTTPResponse, Error> = .failure(CLIError.message("network_request_failed"))
@@ -176,8 +272,20 @@ private struct Output {
   }
 
   func failure(_ error: CLIError) -> Never {
-    emit(["ok": false, "error": error.text])
+    var fields: [String: Any] = ["ok": false, "error": error.text, "code": error.code]
+    if let status = error.status { fields["status"] = status }
+    if case .twoFactorRequired = error { fields["requires_code"] = true }
+    emit(fields)
     exit(EXIT_FAILURE)
+  }
+
+  func help(_ usage: String) -> Never {
+    if json {
+      emit(["ok": true, "usage": usage])
+    } else {
+      print(usage)
+    }
+    exit(EXIT_SUCCESS)
   }
 
   private func emit(_ fields: [String: Any]) {
@@ -196,12 +304,17 @@ private struct Output {
 
 @main
 struct OsmiumCLI {
+  private static let usage = "usage: osmium-cli account login-key --key-stdin [--code TOTP|--code-stdin|--email-code CODE|--email-code-stdin] --accept-agreements --json | account whoami --json"
+
   static func main() {
     let arguments = Array(CommandLine.arguments.dropFirst())
     let output = Output(json: arguments.contains("--json"))
+    if arguments.contains("--help") || arguments == ["help"] {
+      output.help(usage)
+    }
     do {
       guard arguments.count >= 2, arguments[0] == "account" else {
-        throw CLIError.usage("usage: osmium-cli account login-key --key-stdin --code-stdin --json | account whoami --json")
+        throw CLIError.usage(usage)
       }
       switch arguments[1] {
       case "whoami":
@@ -232,16 +345,30 @@ struct OsmiumCLI {
   }
 
   private static func loginKey(_ arguments: [String], output: Output) throws {
-    guard arguments.contains("--key-stdin"), arguments.contains("--code-stdin") else {
-      throw CLIError.usage("account login-key requires --key-stdin and --code-stdin")
+    guard arguments.contains("--key-stdin") else {
+      throw CLIError.usage("account login-key requires --key-stdin")
+    }
+    guard arguments.contains("--accept-agreements") else {
+      throw CLIError.agreementsRequired
+    }
+    let codeFromStdin = arguments.contains("--code-stdin")
+    let emailCodeFromStdin = arguments.contains("--email-code-stdin")
+    let inlineCode = optionValue("--code", in: arguments)
+    let inlineEmailCode = optionValue("--email-code", in: arguments)
+    guard !(codeFromStdin && inlineCode != nil), !(emailCodeFromStdin && inlineEmailCode != nil),
+          !(inlineCode != nil && inlineEmailCode != nil), !(codeFromStdin && emailCodeFromStdin) else {
+      throw CLIError.usage("choose one of --code, --code-stdin, --email-code, or --email-code-stdin")
     }
     let lines = String(data: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8)?
       .split(whereSeparator: \.isNewline).map(String.init) ?? []
     guard let key = lines.first?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else {
       throw CLIError.message("missing_login_key")
     }
-    let code = lines.dropFirst().first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let stdinCode = lines.dropFirst().first?.trimmingCharacters(in: .whitespacesAndNewlines)
+    let code = inlineCode ?? (codeFromStdin ? stdinCode : nil)
+    let emailCode = inlineEmailCode ?? (emailCodeFromStdin ? stdinCode : nil)
     let api = try APIClient()
+    let consent = try api.agreementConsent()
     let identity = DeviceIdentity.loadOrCreate()
     let initial = try api.post("/api/auth/login/key", body: [
       "login_key": key,
@@ -249,27 +376,51 @@ struct OsmiumCLI {
       "device_name": identity.name,
       "os_version": "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
       "device_secret": identity.secret,
-    ])
-    var envelope = initial.body
+    ], headers: consent.headers)
+    var response = initial
+    var envelope = response.body
+    if (envelope["code"] as? NSNumber)?.intValue == agreementsRequiredServerCode {
+      throw serverError(response, fallback: "agreements_required")
+    }
     let initialCode = (envelope["code"] as? NSNumber)?.intValue ?? 0
     if initialCode == 102 {
-      guard !code.isEmpty,
-            let challenge = envelope["data"] as? [String: Any],
+      guard let challenge = envelope["data"] as? [String: Any],
             let twoFaToken = challenge["two_fa_token"] as? String, !twoFaToken.isEmpty else {
-        throw CLIError.message("two_factor_code_required")
+        throw CLIError.server(code: "two_factor_required", status: initial.status,
+                              message: "The server did not return a two-factor challenge token.")
       }
-      envelope = try api.post("/api/auth/login/2fa/verify", body: [
-        "two_fa_token": twoFaToken,
-        "code": code,
-      ]).body
+      if let emailCode {
+        let sent = try api.post("/api/auth/login/2fa/email/send-code", body: [
+          "two_fa_token": twoFaToken,
+        ], headers: consent.headers)
+        guard sent.status == 200, sent.body["ok"] as? Bool == true else {
+          throw serverError(sent, fallback: "email_2fa_delivery_failed")
+        }
+        response = try api.post("/api/auth/login/2fa/verify", body: [
+          "two_fa_token": twoFaToken,
+          "code": emailCode,
+          "factor": "email",
+        ], headers: consent.headers)
+        envelope = response.body
+      } else if let code {
+        response = try api.post("/api/auth/login/2fa/verify", body: [
+          "two_fa_token": twoFaToken,
+          "code": code,
+        ], headers: consent.headers)
+        envelope = response.body
+      } else {
+        throw CLIError.twoFactorRequired
+      }
+      if (envelope["code"] as? NSNumber)?.intValue == agreementsRequiredServerCode {
+        throw serverError(response, fallback: "agreements_required")
+      }
     }
     guard envelope["ok"] as? Bool == true,
           var data = envelope["data"] as? [String: Any],
           let userID = data["user_id"] as? String, !userID.isEmpty,
           let stoken = data["stoken"] as? String, !stoken.isEmpty,
           let ltoken = data["ltoken"] as? String, !ltoken.isEmpty else {
-      let message = (envelope["message"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-      throw CLIError.message(message?.isEmpty == false ? message! : "login_failed")
+      throw serverError(response, fallback: "login_failed")
     }
     let now = Int(Date().timeIntervalSince1970)
     if let seconds = (data["stoken_expires_in"] as? NSNumber)?.intValue, seconds > 0 {
@@ -290,6 +441,33 @@ struct OsmiumCLI {
     }
     try FlutterKeychain.write(root)
     output.success(safeUser(root, status: "authenticated"))
+  }
+
+  private static func optionValue(_ option: String, in arguments: [String]) -> String? {
+    guard let index = arguments.firstIndex(of: option), arguments.indices.contains(index + 1) else {
+      return nil
+    }
+    let value = arguments[index + 1].trimmingCharacters(in: .whitespacesAndNewlines)
+    return value.isEmpty || value.hasPrefix("--") ? nil : value
+  }
+
+  private static func serverError(_ response: HTTPResponse, fallback: String) -> CLIError {
+    let status = response.status
+    let numeric = (response.body["code"] as? NSNumber)?.intValue ?? status
+    let message = (response.body["message"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+    let code: String
+    switch numeric {
+    case 1016: code = "agreements_required"
+    case 2001: code = "forbidden"
+    case 2019: code = "login_key_invalid"
+    case 3008: code = "otp_invalid"
+    case 3013: code = "signature_invalid"
+    case 3014: code = "replay_detected"
+    case 3019: code = "two_factor_invalid"
+    case 3020: code = "two_factor_expired"
+    default: code = fallback
+    }
+    return .server(code: code, status: status, message: message?.isEmpty == false ? message! : fallback)
   }
 
   private static func safeUser(_ root: [String: Any], status: String) -> [String: Any] {

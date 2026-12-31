@@ -24,6 +24,7 @@ import '../../services/session/remote_session_controller.dart';
 import '../../services/signaling/signaling_client.dart';
 import '../../state/app_controller.dart';
 import '../account/account_page.dart';
+import '../account/auth/qr_login_confirm_sheet.dart';
 import '../account/feedback_sheet.dart';
 import '../account/feedback_webview_page.dart';
 import '../connect/connect_page.dart';
@@ -132,6 +133,9 @@ class _MacShellState extends ConsumerState<MacShell>
   );
   StreamSubscription<ExtendedDisplayInviteEvent>? _extDisplayInviteSub;
   StreamSubscription<String>? _deepLinkSub;
+  Future<void>? _appInitialization;
+  QrParsedRequest? _pendingQrRequest;
+  bool _presentingQrRequest = false;
   bool _showingExtDisplayInvite = false;
   bool _handlingDeepLink = false;
   bool _unreachableShown = false;
@@ -155,6 +159,12 @@ class _MacShellState extends ConsumerState<MacShell>
     _messageAccountSub = _account.sessionStream.listen((session) {
       _reviews.update(session?.avatarReview ?? AvatarReview.none);
       if (mounted) _messageCenter.accountChanged();
+      final pending = _pendingQrRequest;
+      if (session != null && pending != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          unawaited(_presentQrRequest(pending));
+        });
+      }
     });
     _messagesSub = app.signaling.messageCenterChanges.listen((change) {
       unawaited(_messageCenter.inboxChanged(change));
@@ -176,7 +186,7 @@ class _MacShellState extends ConsumerState<MacShell>
     _host.confirmSystemTerminal = _confirmSystemTerminal;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      await app.initialize();
+      await _ensureAppInitialized(app);
       if (!mounted) return;
       unawaited(_lan.initialize());
       _applyGamepadConfig();
@@ -232,7 +242,7 @@ class _MacShellState extends ConsumerState<MacShell>
     _handlingDeepLink = true;
     try {
       final app = ref.read(appControllerProvider);
-      if (!app.initialized) await app.initialize();
+      await _ensureAppInitialized(app);
       if (!mounted) return;
       final oauthDone = uri.host.toLowerCase() == 'oauth-done';
       final qrRequest = QrParsedRequest.tryParseExternalDeepLink(
@@ -241,12 +251,54 @@ class _MacShellState extends ConsumerState<MacShell>
       );
       if (!oauthDone && qrRequest == null) return;
       await ref.read(platformBridgeProvider).showMainWindow();
+      if (qrRequest != null) {
+        if (!app.isLoggedIn) {
+          _pendingQrRequest = qrRequest;
+          if (mounted && _destination != ShellDestination.account) {
+            setState(() => _destination = ShellDestination.account);
+          }
+          return;
+        }
+        await _presentQrRequest(qrRequest);
+        return;
+      }
       if (mounted && _destination != ShellDestination.account) {
         setState(() => _destination = ShellDestination.account);
       }
     } finally {
       _handlingDeepLink = false;
     }
+  }
+
+  Future<void> _presentQrRequest(QrParsedRequest request) async {
+    if (!mounted || _presentingQrRequest) return;
+    final app = ref.read(appControllerProvider);
+    if (!app.isLoggedIn) {
+      _pendingQrRequest = request;
+      if (_destination != ShellDestination.account) {
+        setState(() => _destination = ShellDestination.account);
+      }
+      return;
+    }
+    _pendingQrRequest = null;
+    _presentingQrRequest = true;
+    try {
+      await showMacosSheet<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => QrLoginConfirmSheet(request: request),
+      );
+    } finally {
+      _presentingQrRequest = false;
+      _pendingQrRequest = null;
+    }
+  }
+
+  Future<void> _ensureAppInitialized(AppController app) {
+    if (app.initialized) return Future<void>.value();
+    return _appInitialization ??= app.initialize().whenComplete(() {
+      _appInitialization = null;
+    });
   }
 
   Future<bool> _solveReadCaptcha(AccountChallengeInfo challenge) async {

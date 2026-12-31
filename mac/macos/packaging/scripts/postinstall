@@ -4,8 +4,11 @@ set -eu
 LAUNCH_AGENTS_DIR="/Library/LaunchAgents"
 LOGINWINDOW_LABEL="com.osmium.osmiumMac.loginwindow"
 AQUA_LABEL="com.osmium.osmiumMac.agent"
+REPAIR_LABEL="com.osmium.osmiumMac.snapshot-repair"
 LOGINWINDOW_PLIST="${LAUNCH_AGENTS_DIR}/${LOGINWINDOW_LABEL}.plist"
 AQUA_PLIST="${LAUNCH_AGENTS_DIR}/${AQUA_LABEL}.plist"
+REPAIR_PLIST="/Library/LaunchDaemons/${REPAIR_LABEL}.plist"
+REPAIR_SCRIPT="/usr/local/libexec/osmium-repair-unattended-host"
 SUPPORT_DIR="/Library/Application Support/Osmium"
 SNAPSHOT_FILE="${SUPPORT_DIR}/unattended-host.json"
 
@@ -15,6 +18,25 @@ for plist in "$LOGINWINDOW_PLIST" "$AQUA_PLIST"; do
     /bin/chmod 644 "$plist"
   fi
 done
+
+if [ -f "$REPAIR_PLIST" ]; then
+  /usr/sbin/chown 0:0 "$REPAIR_PLIST"
+  /bin/chmod 644 "$REPAIR_PLIST"
+fi
+if [ -f "$REPAIR_SCRIPT" ]; then
+  /usr/sbin/chown 0:0 "$REPAIR_SCRIPT"
+  /bin/chmod 755 "$REPAIR_SCRIPT"
+else
+  echo "postinstall: missing snapshot repair helper: $REPAIR_SCRIPT" >&2
+  exit 1
+fi
+
+if ! /bin/launchctl bootstrap system "$REPAIR_PLIST" >/dev/null 2>&1; then
+  if ! /bin/launchctl print "system/${REPAIR_LABEL}" >/dev/null 2>&1; then
+    echo "postinstall: unable to bootstrap ${REPAIR_LABEL}" >&2
+    exit 1
+  fi
+fi
 
 /bin/mkdir -p "$SUPPORT_DIR"
 
@@ -33,7 +55,12 @@ if [ -n "$CONSOLE_UID" ] && [ "$CONSOLE_UID" -gt 0 ] 2>/dev/null; then
   fi
 
   /bin/launchctl bootout "gui/${CONSOLE_UID}/${AQUA_LABEL}" >/dev/null 2>&1 || true
-  /bin/launchctl bootstrap "gui/${CONSOLE_UID}" "$AQUA_PLIST" >/dev/null 2>&1 || true
+  if ! /bin/launchctl bootstrap "gui/${CONSOLE_UID}" "$AQUA_PLIST" >/dev/null 2>&1; then
+    if ! /bin/launchctl print "gui/${CONSOLE_UID}/${AQUA_LABEL}" >/dev/null 2>&1; then
+      echo "postinstall: unable to bootstrap ${AQUA_LABEL} for uid ${CONSOLE_UID}" >&2
+      exit 1
+    fi
+  fi
 else
   /usr/sbin/chown 0:0 "$SUPPORT_DIR"
   /bin/chmod 700 "$SUPPORT_DIR"

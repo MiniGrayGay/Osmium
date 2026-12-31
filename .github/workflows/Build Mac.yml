@@ -112,6 +112,8 @@ jobs:
           MACOS_APPSTORE_CERT_PWD: ${{ secrets.MACOS_APPSTORE_CERT_PWD }}
           MACOS_INSTALLER_CERT_P12: ${{ secrets.MACOS_INSTALLER_CERT_P12 }}
           MACOS_INSTALLER_CERT_PWD: ${{ secrets.MACOS_INSTALLER_CERT_PWD }}
+          MACOS_DEVELOPER_ID_INSTALLER_CERT_P12: ${{ secrets.MACOS_DEVELOPER_ID_INSTALLER_CERT_P12 }}
+          MACOS_DEVELOPER_ID_INSTALLER_CERT_PWD: ${{ secrets.MACOS_DEVELOPER_ID_INSTALLER_CERT_PWD }}
           MACOS_DIRECT_CERT_P12: ${{ secrets.MACOS_DIRECT_CERT_P12 }}
           MACOS_DIRECT_CERT_PWD: ${{ secrets.MACOS_DIRECT_CERT_PWD }}
         run: |
@@ -140,6 +142,11 @@ jobs:
             security import "$RUNNER_TEMP/direct.p12" -P "$MACOS_DIRECT_CERT_PWD" -A -t cert -f pkcs12 -k "$keychain_path"
           fi
 
+          if [ -n "$MACOS_DEVELOPER_ID_INSTALLER_CERT_P12" ]; then
+            printf '%s' "$MACOS_DEVELOPER_ID_INSTALLER_CERT_P12" | base64 --decode > "$RUNNER_TEMP/developer-installer.p12"
+            security import "$RUNNER_TEMP/developer-installer.p12" -P "$MACOS_DEVELOPER_ID_INSTALLER_CERT_PWD" -A -t cert -f pkcs12 -k "$keychain_path"
+          fi
+
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_pwd" "$keychain_path"
           security list-keychains -d user -s "$keychain_path"
           security default-keychain -s "$keychain_path"
@@ -150,7 +157,9 @@ jobs:
         env:
           MACOS_APPSTORE_SIGNING_IDENTITY: ${{ secrets.MACOS_APPSTORE_SIGNING_IDENTITY }}
           MACOS_INSTALLER_SIGNING_IDENTITY: ${{ secrets.MACOS_INSTALLER_SIGNING_IDENTITY }}
+          MACOS_DEVELOPER_ID_INSTALLER_SIGNING_IDENTITY: ${{ secrets.MACOS_DEVELOPER_ID_INSTALLER_SIGNING_IDENTITY }}
           MACOS_PROVISIONING_PROFILE: ${{ secrets.MACOS_PROVISIONING_PROFILE }}
+          MACOS_DEVELOPER_ID_INSTALLER_CERT_P12: ${{ secrets.MACOS_DEVELOPER_ID_INSTALLER_CERT_P12 }}
           MACOS_DIRECT_CERT_P12: ${{ secrets.MACOS_DIRECT_CERT_P12 }}
           MACOS_DIRECT_SIGNING_IDENTITY: ${{ secrets.MACOS_DIRECT_SIGNING_IDENTITY }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -161,6 +170,16 @@ jobs:
           if [ -z "$MACOS_APPSTORE_SIGNING_IDENTITY" ] || [ -z "$MACOS_INSTALLER_SIGNING_IDENTITY" ] || [ -z "$MACOS_PROVISIONING_PROFILE" ]; then
             echo "::error::Missing required App Store signing secrets"
             exit 1
+          fi
+
+          if [ -n "$MACOS_DIRECT_CERT_P12" ] || [ -n "$MACOS_DIRECT_SIGNING_IDENTITY" ]; then
+            if [ -z "$MACOS_DIRECT_CERT_P12" ] || [ -z "$MACOS_DIRECT_SIGNING_IDENTITY" ] \
+              || [ -z "$MACOS_DEVELOPER_ID_INSTALLER_CERT_P12" ] \
+              || [ -z "$MACOS_DEVELOPER_ID_INSTALLER_SIGNING_IDENTITY" ] \
+              || [ -z "$APPLE_ID" ] || [ -z "$APPLE_APP_SPECIFIC_PWD" ] || [ -z "$APPLE_TEAM_ID" ]; then
+              echo "::error::Direct macOS release requires Developer ID app and installer certificates plus notarization credentials"
+              exit 1
+            fi
           fi
 
           sign_app_bundle() {
@@ -282,9 +301,20 @@ jobs:
 
             direct_pkg="$RUNNER_TEMP/osmium-artifacts/${package}-Direct.pkg"
             OSMIUM_CLI_PATH="$direct_app/Contents/MacOS/osmium-cli" \
-              MACOS_INSTALLER_SIGN_IDENTITY="$MACOS_INSTALLER_SIGNING_IDENTITY" \
+              MACOS_INSTALLER_SIGN_IDENTITY="$MACOS_DEVELOPER_ID_INSTALLER_SIGNING_IDENTITY" \
               bash macos/packaging/build_pkg.sh "$direct_app" "$direct_pkg" "$version"
             pkgutil --check-signature "$direct_pkg"
+            direct_pkg_notary=$(xcrun notarytool submit "$direct_pkg" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PWD" --team-id "$APPLE_TEAM_ID" --wait --output-format json)
+            echo "$direct_pkg_notary"
+            direct_pkg_status=$(printf '%s' "$direct_pkg_notary" | jq -r '.status')
+            direct_pkg_id=$(printf '%s' "$direct_pkg_notary" | jq -r '.id')
+            if [ "$direct_pkg_status" != "Accepted" ]; then
+              xcrun notarytool log "$direct_pkg_id" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PWD" --team-id "$APPLE_TEAM_ID" || true
+              echo "::error::Direct PKG notarization failed with status $direct_pkg_status"
+              exit 1
+            fi
+            xcrun stapler staple "$direct_pkg"
+            spctl -a -vvv -t install --context context:primary-signature "$direct_pkg"
             packages+=("${package}-Direct.pkg")
 
             cp ../LICENSE ../NOTICE "$RUNNER_TEMP/osmium-image/"
@@ -294,19 +324,17 @@ jobs:
             hdiutil create -volname Osmium -srcfolder "$RUNNER_TEMP/osmium-image" -ov -format UDZO "$dmg_path"
             hdiutil verify "$dmg_path"
             codesign --force --timestamp --sign "$MACOS_DIRECT_SIGNING_IDENTITY" "$dmg_path"
-            if [ -n "$APPLE_ID" ] && [ -n "$APPLE_APP_SPECIFIC_PWD" ] && [ -n "$APPLE_TEAM_ID" ]; then
-              notary_out=$(xcrun notarytool submit "$dmg_path" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PWD" --team-id "$APPLE_TEAM_ID" --wait --output-format json)
-              echo "$notary_out"
-              notary_status=$(printf '%s' "$notary_out" | jq -r '.status')
-              notary_id=$(printf '%s' "$notary_out" | jq -r '.id')
-              if [ "$notary_status" != "Accepted" ]; then
-                xcrun notarytool log "$notary_id" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PWD" --team-id "$APPLE_TEAM_ID" || true
-                echo "::error::DMG notarization failed with status $notary_status"
-                exit 1
-              fi
-              xcrun stapler staple "$dmg_path"
-              spctl -a -vvv -t open --context context:primary-signature "$dmg_path"
+            notary_out=$(xcrun notarytool submit "$dmg_path" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PWD" --team-id "$APPLE_TEAM_ID" --wait --output-format json)
+            echo "$notary_out"
+            notary_status=$(printf '%s' "$notary_out" | jq -r '.status')
+            notary_id=$(printf '%s' "$notary_out" | jq -r '.id')
+            if [ "$notary_status" != "Accepted" ]; then
+              xcrun notarytool log "$notary_id" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PWD" --team-id "$APPLE_TEAM_ID" || true
+              echo "::error::DMG notarization failed with status $notary_status"
+              exit 1
             fi
+            xcrun stapler staple "$dmg_path"
+            spctl -a -vvv -t open --context context:primary-signature "$dmg_path"
             packages+=("${package}.dmg")
           else
             echo "::warning::Skipping external DMG because Developer ID signing is not configured. Only the App Store package will be available."

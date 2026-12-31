@@ -23,6 +23,10 @@ CLI = ROOT / "macos" / "CLI" / "OsmiumCLI.swift"
 CLI_ENTITLEMENTS = ROOT / "macos" / "Runner" / "CLI.entitlements"
 PROJECT = ROOT / "macos" / "Runner.xcodeproj" / "project.pbxproj"
 PKG = ROOT / "macos" / "packaging" / "build_pkg.sh"
+POSTINSTALL = ROOT / "macos" / "packaging" / "scripts" / "postinstall"
+PREINSTALL = ROOT / "macos" / "packaging" / "scripts" / "preinstall"
+REPAIR_PLIST = ROOT / "macos" / "packaging" / "com.osmium.osmiumMac.snapshot-repair.plist"
+REPAIR_SCRIPT = ROOT / "macos" / "packaging" / "scripts" / "repair-unattended-host"
 WORKFLOW = ROOT.parent / ".github" / "workflows" / "Build Mac.yml"
 
 
@@ -55,13 +59,26 @@ class MacOSPackagingContractTests(unittest.TestCase):
     def test_cli_contract_is_redacted_and_uses_flutter_keychain_key(self) -> None:
         cli = CLI.read_text(encoding="utf-8")
         secure_storage = SECURE_STORAGE.read_text(encoding="utf-8")
-        for token in ("account", "login-key", "whoami", "--key-stdin", "--code-stdin", "--json"):
+        for token in (
+            "account", "login-key", "whoami", "--key-stdin", "--code-stdin",
+            "--code", "--email-code", "--email-code-stdin", "--accept-agreements",
+            "--json", "agreements_required", "two_factor_required", "forbidden",
+        ):
             self.assertIn(token, cli)
         self.assertIn('osmium_account_session_v1', cli)
         self.assertIn('flutter_secure_storage_service', cli)
         self.assertIn('AccountVault', cli)
         self.assertIn("kSecUseDataProtectionKeychain", cli)
         self.assertIn("redactEmail", cli)
+        self.assertIn("agreementConsent()", cli)
+        self.assertIn('X-Osmium-Terms', cli)
+        self.assertIn('X-Osmium-Privacy', cli)
+        self.assertIn('documents["cross-border"]', cli)
+        self.assertIn('factor": "email"', cli)
+        self.assertIn('login/2fa/email/send-code', cli)
+        self.assertIn('replay_detected', cli)
+        self.assertIn('guard arguments.contains("--key-stdin") else', cli)
+        self.assertNotIn('requires --key-stdin and --code-stdin', cli)
         self.assertNotRegex(cli, r'print\([^\n]*(stoken|ltoken)')
         self.assertIn("accountName: keychainService", secure_storage)
         self.assertIn("groupId: null", secure_storage)
@@ -72,7 +89,19 @@ class MacOSPackagingContractTests(unittest.TestCase):
         self.assertIn("platform.deepLinks.listen", shell)
         self.assertIn("getInitialDeepLink", shell)
         self.assertIn("QrParsedRequest.tryParseExternalDeepLink", shell)
+        self.assertIn("QrLoginConfirmSheet(request: request)", shell)
+        self.assertIn("showMacosSheet<bool>", shell)
+        self.assertIn("_appInitialization ??= app.initialize()", shell)
+        self.assertIn("_ensureAppInitialized(app)", shell)
+        self.assertIn("_pendingQrRequest", shell)
+        self.assertIn("_presentQrRequest", shell)
         self.assertIn("ShellDestination.account", shell)
+
+        qr_sheet = (ROOT / "lib" / "ui" / "account" / "auth" / "qr_login_confirm_sheet.dart").read_text(encoding="utf-8")
+        self.assertIn("registerMobileQrLogin", qr_sheet)
+        self.assertIn("requestQrVerifyChallenge", qr_sheet)
+        self.assertIn("confirmMobileQrLogin", qr_sheet)
+        self.assertIn("qrConfirmCooldown", qr_sheet)
 
     def test_cli_helper_entitlements_are_sandboxed_and_inherited(self) -> None:
         with CLI_ENTITLEMENTS.open("rb") as stream:
@@ -97,7 +126,29 @@ class MacOSPackagingContractTests(unittest.TestCase):
         self.assertIn("OSMIUM_CLI_PATH", pkg)
         self.assertIn("Contents/MacOS/osmium-cli", pkg)
         self.assertIn("usr/local/bin/osmium-cli", pkg)
+        self.assertIn("Library/LaunchDaemons/com.osmium.osmiumMac.snapshot-repair.plist", pkg)
+        self.assertIn("usr/local/libexec/osmium-repair-unattended-host", pkg)
         self.assertIn("pkgutil --payload-files", pkg)
+
+    def test_first_aqua_login_repairs_snapshot_permissions(self) -> None:
+        postinstall = POSTINSTALL.read_text(encoding="utf-8")
+        preinstall = PREINSTALL.read_text(encoding="utf-8")
+        repair_plist = REPAIR_PLIST.read_text(encoding="utf-8")
+        repair_script = REPAIR_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn("snapshot-repair", postinstall)
+        self.assertIn("launchctl bootstrap system", postinstall)
+        self.assertIn("unable to bootstrap", postinstall)
+        self.assertIn("launchctl print", postinstall)
+        self.assertIn("launchctl bootout \"system/${REPAIR_LABEL}\"", preinstall)
+        self.assertIn("StartInterval", repair_plist)
+        self.assertIn("stat -f '%Su' /dev/console", repair_script)
+        self.assertIn("chown \"$CONSOLE_UID:$CONSOLE_GID\" \"$SUPPORT_DIR\"", repair_script)
+        self.assertIn("chmod 700", repair_script)
+
+        native = (ROOT / "macos" / "Runner" / "OsmiumNativePlugin.swift").read_text(encoding="utf-8")
+        self.assertIn("systemServiceSnapshotRepairLabel", native)
+        self.assertIn("bootout system/\\(systemServiceSnapshotRepairLabel)", native)
+        self.assertIn("systemServiceSnapshotRepairScriptPath", native)
 
     def test_workflow_builds_cli_before_signing_dmg_and_pkg(self) -> None:
         workflow = WORKFLOW.read_text(encoding="utf-8")
@@ -108,6 +159,11 @@ class MacOSPackagingContractTests(unittest.TestCase):
         self.assertIn('codesign --force --options runtime --timestamp --sign "$identity" "$target_app/Contents/MacOS/osmium-cli"', workflow)
         self.assertIn("bash macos/packaging/build_pkg.sh", workflow)
         self.assertIn('packages+=("${package}-Direct.pkg")', workflow)
+        self.assertIn("MACOS_DEVELOPER_ID_INSTALLER_CERT_P12", workflow)
+        self.assertIn("MACOS_DEVELOPER_ID_INSTALLER_SIGNING_IDENTITY", workflow)
+        self.assertIn("Direct PKG notarization failed", workflow)
+        self.assertIn('spctl -a -vvv -t install --context context:primary-signature "$direct_pkg"', workflow)
+        self.assertIn('xcrun notarytool submit "$dmg_path"', workflow)
         self.assertIn("codesign --verify --deep --strict", workflow)
 
 

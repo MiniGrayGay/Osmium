@@ -327,7 +327,7 @@ std::string RequestId() {
 void PrintUsage() {
   std::cerr << "Usage: osmium-remote account --json\n"
             << "       osmium-remote account login-key --key-stdin"
-               " [--code-stdin] --json\n";
+               " [--code-stdin] --accept-agreements --json\n";
 }
 
 bool IsFailureResponse(const std::string& response) {
@@ -355,18 +355,21 @@ int main(int argc, char** argv) {
   bool login_key = false;
   bool key_stdin = false;
   bool code_stdin = false;
+  bool accept_agreements = false;
   for (int i = 2; i < argc; ++i) {
     const std::string option(argv[i]);
     if (option == "--json") json = true;
     else if (option == "login-key") login_key = true;
     else if (option == "--key-stdin") key_stdin = true;
     else if (option == "--code-stdin") code_stdin = true;
+    else if (option == "--accept-agreements") accept_agreements = true;
     else {
       PrintUsage();
       return 2;
     }
   }
-  if (!json || (login_key && !key_stdin) || (!login_key && (key_stdin || code_stdin))) {
+  if (!json || (login_key && (!key_stdin || !accept_agreements)) ||
+      (!login_key && (key_stdin || code_stdin || accept_agreements))) {
     PrintUsage();
     return 2;
   }
@@ -388,7 +391,8 @@ int main(int argc, char** argv) {
     }
     request = "{\"command\":\"account.login-key\",\"login_key\":\"" +
               JsonEscape(key) + "\",\"code\":\"" + JsonEscape(code) +
-              "\",\"json\":true,\"request_id\":\"" + RequestId() + "\"}";
+              "\",\"json\":true,\"accept_agreements\":true,\"request_id\":\"" +
+              RequestId() + "\"}";
     SecureClear(&key);
     SecureClear(&code);
   }

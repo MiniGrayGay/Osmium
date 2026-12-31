@@ -243,6 +243,7 @@ bool ValidatePayloadSchema(std::string_view json) {
   std::map<std::string, std::string> strings;
   std::set<std::string> keys;
   bool json_flag = false;
+  bool agreements_flag = false;
   while (true) {
     SkipJsonWhitespace(json, &cursor);
     std::string key;
@@ -254,6 +255,10 @@ bool ValidatePayloadSchema(std::string_view json) {
       if (json.substr(cursor, 4) != "true") return false;
       cursor += 4;
       json_flag = true;
+    } else if (key == "accept_agreements") {
+      if (json.substr(cursor, 4) != "true") return false;
+      cursor += 4;
+      agreements_flag = true;
     } else {
       std::string value;
       if (!ParseJsonString(json, &cursor, &value)) return false;
@@ -280,8 +285,8 @@ bool ValidatePayloadSchema(std::string_view json) {
     return keys.size() == 3 && json_flag;
   }
   if (command == "account.login-key") {
-    return keys.size() == 5 && json_flag && strings.contains("login_key") &&
-        strings.contains("code");
+    return keys.size() == 6 && json_flag && agreements_flag &&
+        strings.contains("login_key") && strings.contains("code");
   }
   return false;
 }

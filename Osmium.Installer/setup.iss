@@ -221,6 +221,14 @@ var
   InstallLock: THandle;
   InnoLock: THandle;
   DownloadPage: TDownloadWizardPage;
+  GInstallHadExistingApp: Boolean;
+  GServiceWasPresent: Boolean;
+  GServiceWasRunning: Boolean;
+  GServiceInstallAttempted: Boolean;
+  GDriversInstallAttempted: Boolean;
+  GInstallFailure: Boolean;
+  GRollbackStarted: Boolean;
+  GRollbackFailed: Boolean;
 
 function GetWindowsArchitectureName: string;
 begin
@@ -435,6 +443,8 @@ function ReadSetupService(Service: THandle; var Status: TOsmiumServiceStatus): B
   external 'QueryServiceStatus@advapi32.dll stdcall';
 function StopSetupService(Service: THandle; Control: Cardinal; var Status: TOsmiumServiceStatus): Boolean;
   external 'ControlService@advapi32.dll stdcall';
+function StartSetupService(Service: THandle; Args: Cardinal; Argv: Cardinal): Boolean;
+  external 'StartServiceW@advapi32.dll stdcall';
 function CloseSetupService(Service: THandle): Boolean;
   external 'CloseServiceHandle@advapi32.dll stdcall';
 
@@ -446,6 +456,8 @@ var
   Requested: Boolean;
 begin
   Result := False;
+  GServiceWasPresent := False;
+  GServiceWasRunning := False;
   Manager := OpenSetupManager(0, 0, 1);
   if Manager = 0 then Exit;
   try
@@ -455,11 +467,14 @@ begin
       Result := DLLGetLastError = 1060;
       Exit;
     end;
+    GServiceWasPresent := True;
     try
       Requested := False;
       for Attempt := 1 to 150 do
       begin
         if not ReadSetupService(Service, Status) then Exit;
+        if (Attempt = 1) and ((Status.CurrentState = 4) or (Status.CurrentState = 7)) then
+          GServiceWasRunning := True;
         if Status.CurrentState = 1 then
         begin
           Result := True;
@@ -492,8 +507,11 @@ begin
   end;
 end;
 
+procedure RollbackInstallation; forward;
+
 procedure DeinitializeSetup;
 begin
+  if GInstallFailure then RollbackInstallation;
   ReleaseInstallLock;
 end;
 
@@ -504,21 +522,92 @@ begin
     SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
 end;
 
+function RestoreOsmiumService: Boolean;
+var
+  Manager, Service: THandle;
+  Status: TOsmiumServiceStatus;
+  Attempt: Integer;
+begin
+  Result := False;
+  Manager := OpenSetupManager(0, 0, 1);
+  if Manager = 0 then Exit;
+  try
+    Service := OpenSetupService(Manager, 'OsmiumSvc', $14); // START + QUERY_STATUS
+    if Service = 0 then Exit;
+    try
+      if not StartSetupService(Service, 0, 0) and (DLLGetLastError <> 1056) then Exit;
+      for Attempt := 1 to 150 do
+      begin
+        if not ReadSetupService(Service, Status) then Exit;
+        if Status.CurrentState = 4 then
+        begin
+          Result := True;
+          Exit;
+        end;
+        Sleep(100);
+      end;
+    finally
+      CloseSetupService(Service);
+    end;
+  finally
+    CloseSetupService(Manager);
+  end;
+end;
+
+procedure RollbackInstallation;
+var
+  ResultCode: Integer;
+  Success: Boolean;
+begin
+  if GRollbackStarted then Exit;
+  GRollbackStarted := True;
+  Success := True;
+
+  // Remove components that this failed transaction may have partially added.
+  if GDriversInstallAttempted and
+     (not ExecRequiredComponent('--uninstall-drivers', ResultCode)) then
+    Success := False;
+  if GServiceInstallAttempted and (not GServiceWasPresent) and
+     (not ExecRequiredComponent('--uninstall-service', ResultCode)) then
+    Success := False;
+
+  if GServiceWasPresent and GServiceWasRunning and (not RestoreOsmiumService) then
+    Success := False;
+
+  // A fresh install has no previous files to preserve, so remove the partial
+  // payload.  Upgrades keep the existing directory and service configuration.
+  if not GInstallHadExistingApp then
+    if not DelTree(ExpandConstant('{app}'), True, True, True) then Success := False;
+
+  GRollbackFailed := not Success;
+  if GRollbackFailed then
+    MsgBox('Osmium setup rollback failed. Review the installation and service state manually.',
+      mbCriticalError, MB_OK);
+end;
+
 procedure InstallRequiredComponents;
 var
   ResultCode: Integer;
 begin
+  GServiceInstallAttempted := True;
   if not ExecRequiredComponent('--install-service', ResultCode) then
   begin
+    GInstallFailure := True;
+    RollbackInstallation;
     MsgBox('Osmium service installation failed. Setup will be aborted.', mbCriticalError, MB_OK);
     Abort;
   end;
 
-  if IsTaskSelected('installdrivers') and
-     (not ExecRequiredComponent('--install-drivers', ResultCode)) then
+  if IsTaskSelected('installdrivers') then
   begin
-    MsgBox('Osmium driver installation failed. Setup will be aborted.', mbCriticalError, MB_OK);
-    Abort;
+    GDriversInstallAttempted := True;
+    if not ExecRequiredComponent('--install-drivers', ResultCode) then
+    begin
+      GInstallFailure := True;
+      RollbackInstallation;
+      MsgBox('Osmium driver installation failed. Setup will be aborted.', mbCriticalError, MB_OK);
+      Abort;
+    end;
   end;
 end;
 
@@ -530,6 +619,7 @@ begin
   Result := '';
   // Hold the updater's exclusive lock across InstallDelete and the entire file copy.
   ReleaseInstallLock;
+  GInstallHadExistingApp := not UpdatePathMissing('{app}');
   if not UpdatePathMissing('{app}') then
   begin
     InstallLock := OpenLockFile(ExpandConstant('{app}\.osmium-update.lock'),

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Security.Cryptography;
 using System.Diagnostics;
+using System.Text.Json;
 using Osmium.Core.Helpers;
 
 namespace Osmium.App.Services;
@@ -8,6 +9,9 @@ namespace Osmium.App.Services;
 internal static class ProtocolActivationHandoff
 {
     private static readonly byte[] Entropy = Encoding.ASCII.GetBytes("Osmium.ProtocolActivation.v1");
+    private const long HandoffTtlSeconds = 180;
+
+    private sealed record HandoffEnvelope(string Uri, long CreatedAtUnixSeconds);
 
     private static string FilePath
     {
@@ -23,7 +27,8 @@ internal static class ProtocolActivationHandoff
     internal static bool Save(Uri uri)
     {
         if (!OsmiumUrlSchema.TryParse(uri, out _)) return false;
-        byte[] plain = Encoding.UTF8.GetBytes(uri.AbsoluteUri);
+        byte[] plain = JsonSerializer.SerializeToUtf8Bytes(new HandoffEnvelope(
+            uri.AbsoluteUri, DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
         try
         {
             byte[]? cipher = DpapiStorageHelper.ProtectBytes(plain, Entropy, "Osmium protocol activation", false);
@@ -64,16 +69,41 @@ internal static class ProtocolActivationHandoff
     {
         string path = FilePath;
         if (!File.Exists(path)) return null;
+        string consumedPath = path + ".consumed-" + Guid.NewGuid().ToString("N");
         try
         {
-            byte[] cipher = File.ReadAllBytes(path);
+            // Rename first so a concurrent startup cannot consume the same
+            // ticket twice.  The consumed name is unique per attempt.
+            File.Move(path, consumedPath);
+            byte[] cipher = File.ReadAllBytes(consumedPath);
             byte[]? plain = DpapiStorageHelper.UnprotectBytes(cipher, Entropy);
             if (plain == null) return null;
             try
             {
-                string text = Encoding.UTF8.GetString(plain);
-                return OsmiumUrlSchema.TryGetUri(text, out var uri) &&
-                       OsmiumUrlSchema.TryParse(uri, out _) ? uri : null;
+                HandoffEnvelope? envelope = null;
+                try
+                {
+                    envelope = JsonSerializer.Deserialize<HandoffEnvelope>(plain);
+                }
+                catch (JsonException)
+                {
+                    // Older builds stored the bare URI.  Fall through to the
+                    // timestamped file-mtime compatibility path below.
+                }
+
+                if (envelope != null)
+                {
+                    long age = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - envelope.CreatedAtUnixSeconds;
+                    if (age is < 0 or > HandoffTtlSeconds ||
+                        !OsmiumUrlSchema.TryGetUri(envelope.Uri, out var uri)) return null;
+                    return OsmiumUrlSchema.TryParse(uri, out _) ? uri : null;
+                }
+
+                string legacy = Encoding.UTF8.GetString(plain);
+                long legacyAge = (long)(DateTime.UtcNow - File.GetLastWriteTimeUtc(consumedPath)).TotalSeconds;
+                if (legacyAge is < 0 or > HandoffTtlSeconds ||
+                    !OsmiumUrlSchema.TryGetUri(legacy, out var legacyUri)) return null;
+                return OsmiumUrlSchema.TryParse(legacyUri, out _) ? legacyUri : null;
             }
             finally
             {
@@ -88,9 +118,17 @@ internal static class ProtocolActivationHandoff
         {
             return null;
         }
+        catch (CryptographicException)
+        {
+            return null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
         finally
         {
-            DpapiStorageHelper.SecureDeleteFile(path);
+            DpapiStorageHelper.SecureDeleteFile(consumedPath);
         }
     }
 

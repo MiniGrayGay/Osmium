@@ -18,6 +18,11 @@ foreach ($required in @(
     'ExecRequiredComponent',
     'Setup will be aborted',
     'PayloadExcludes',
+    'RollbackInstallation',
+    'GServiceWasRunning',
+    'GInstallHadExistingApp',
+    '--uninstall-drivers',
+    'RestoreOsmiumService',
     'ProcessorArchitecture <> paX64',
     'ProcessorArchitecture <> paArm64'
 )) {
@@ -52,6 +57,16 @@ foreach ($required in @('ProtocolActivationHandoff.Take()', 'ProtocolActivationH
 foreach ($required in @('bool Save(Uri uri)', 'ReportSaveFailure', 'if (InitialProtocolUri is { } protocolUri && !ProtocolActivationHandoff.Save(protocolUri))', 'CryptographicException')) {
     if (($program + $handoff) -notlike "*$required*") {
         throw "Fail-soft activation save smoke check failed. Missing: $required"
+    }
+}
+foreach ($required in @('JsonException', 'HandoffEnvelope', 'string legacy = Encoding.UTF8.GetString(plain)', 'File.GetLastWriteTimeUtc(consumedPath)')) {
+    if ($handoff -notlike "*$required*") {
+        throw "Cross-version handoff smoke check failed. Missing: $required"
+    }
+}
+foreach ($required in @('private static async Task Main', 'await mainInstance.RedirectActivationToAsync', 'ConfigureAwait(false)')) {
+    if ($program -notlike "*$required*") {
+        throw "Non-blocking AppInstance redirect smoke check failed. Missing: $required"
     }
 }
 foreach ($required in @('ProtocolActivationHandoff.Clear()', 'ProtocolActivationHandoff.Quarantine()')) {

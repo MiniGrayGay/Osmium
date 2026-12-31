@@ -7,6 +7,7 @@
 #include "LinuxFrameSink.h"
 
 #include <cstring>
+#include <deque>
 #include <string>
 #include <vector>
 #include <fcntl.h>
@@ -14,6 +15,8 @@
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <unistd.h>
+
+const char* TakeOsmiumPendingDeepLink();
 
 namespace {
 using osmium::mobile::CopyLinuxPixelFrame;
@@ -68,6 +71,8 @@ struct DesktopBridge {
   FlEventChannel* input = nullptr;
   FlEventChannel* deepLinks = nullptr;
   FlEventChannel* permissionEvents = nullptr;
+  OsmiumBroker* broker = nullptr;
+  bool deepLinksListening = false;
   OsmiumTexture* texture = nullptr;
   guint inhibition = 0;
 
@@ -90,6 +95,21 @@ struct DesktopBridge {
     }
   }
 };
+
+std::deque<std::string> pending_deep_links;
+DesktopBridge* active_bridge = nullptr;
+
+bool IsOsmiumUri(const char* uri) {
+  if (!uri || !*uri) return false;
+  g_autofree gchar* scheme = g_uri_parse_scheme(uri);
+  return g_ascii_strcasecmp(scheme, "osmium") == 0;
+}
+
+void SendDeepLink(DesktopBridge* bridge, const std::string& uri) {
+  if (!bridge || !bridge->deepLinks || !bridge->deepLinksListening) return;
+  g_autoptr(FlValue) value = fl_value_new_string(uri.c_str());
+  fl_event_channel_send(bridge->deepLinks, value, nullptr, nullptr);
+}
 
 void NotifyTexture(void* data) {
   const auto& bridge = *static_cast<DesktopBridge*>(data);
@@ -310,6 +330,25 @@ FlMethodErrorResponse* StopListeningForPermissionChanges(FlEventChannel*, FlValu
   return nullptr;
 }
 
+FlMethodErrorResponse* ListenForDeepLinks(FlEventChannel* channel, FlValue*,
+                                          gpointer data) {
+  auto* bridge = static_cast<DesktopBridge*>(data);
+  bridge->deepLinksListening = true;
+  while (!pending_deep_links.empty()) {
+    SendDeepLink(bridge, pending_deep_links.front());
+    pending_deep_links.pop_front();
+  }
+  (void)channel;
+  return nullptr;
+}
+
+FlMethodErrorResponse* StopListeningForDeepLinks(FlEventChannel*, FlValue*,
+                                                 gpointer data) {
+  auto* bridge = static_cast<DesktopBridge*>(data);
+  bridge->deepLinksListening = false;
+  return nullptr;
+}
+
 struct FileWindow {
   GtkWindow* window;
   FlMethodChannel* channel;
@@ -393,7 +432,15 @@ void Methods(FlMethodChannel*, FlMethodCall* call, gpointer data) {
   auto& bridge = *static_cast<DesktopBridge*>(data);
   if (HandleSessionClipboard(bridge.window, call)) return;
   const std::string method = fl_method_call_get_name(call);
-  if (method == "openFileTransferWindow") {
+  if (method == "getInitialDeepLink") {
+    const auto* initial = TakeOsmiumPendingDeepLink();
+    if (!initial) {
+      Respond(call);
+    } else {
+      g_autoptr(FlValue) value = fl_value_new_string(initial);
+      Respond(call, value);
+    }
+  } else if (method == "openFileTransferWindow") {
     const auto* port = StringArg(call, "port");
     const auto* title = StringArg(call, "title");
     if (!bridge.application || !port || !*port || !title) {
@@ -522,25 +569,54 @@ void Methods(FlMethodChannel*, FlMethodCall* call, gpointer data) {
 }
 } // namespace
 
-void RegisterOsmiumPlugin(FlView* view, GtkWindow* window) {
+void QueueOsmiumDeepLink(const char* uri) {
+  if (!IsOsmiumUri(uri)) return;
+  if (active_bridge && active_bridge->deepLinksListening) {
+    SendDeepLink(active_bridge, uri);
+    return;
+  }
+  if (pending_deep_links.size() >= 64) pending_deep_links.pop_front();
+  pending_deep_links.emplace_back(uri);
+}
+
+const char* TakeOsmiumPendingDeepLink() {
+  static std::string result;
+  if (pending_deep_links.empty()) {
+    result.clear();
+    return nullptr;
+  }
+  result = std::move(pending_deep_links.front());
+  pending_deep_links.pop_front();
+  return result.c_str();
+}
+
+void RegisterOsmiumPlugin(FlView* view, GtkWindow* window, OsmiumBroker* broker) {
   auto* engine = fl_view_get_engine(view);
   auto* messenger = fl_engine_get_binary_messenger(engine);
   auto* bridge = new DesktopBridge{
       window, gtk_window_get_application(window),
-      FL_TEXTURE_REGISTRAR(g_object_ref(fl_engine_get_texture_registrar(engine)))};
+      FL_TEXTURE_REGISTRAR(g_object_ref(fl_engine_get_texture_registrar(engine))),
+      nullptr, nullptr, nullptr, nullptr, broker};
+  active_bridge = bridge;
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   bridge->methods = fl_method_channel_new(messenger, "com.osmium.mac/native", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(bridge->methods, Methods, bridge, nullptr);
   bridge->input = fl_event_channel_new(messenger, "com.osmium.mac/input_events", FL_METHOD_CODEC(codec));
   bridge->deepLinks = fl_event_channel_new(messenger, "com.osmium.mac/deep_links", FL_METHOD_CODEC(codec));
+  fl_event_channel_set_stream_handlers(bridge->deepLinks,
+      ListenForDeepLinks, StopListeningForDeepLinks, bridge, nullptr);
   bridge->permissionEvents = fl_event_channel_new(
       messenger, "com.osmium.mac/host_permission_changes", FL_METHOD_CODEC(codec));
   fl_event_channel_set_stream_handlers(bridge->permissionEvents,
       ListenForPermissionChanges, StopListeningForPermissionChanges, nullptr, nullptr);
+  if (broker) broker->SetFlutterChannel(bridge->methods);
   g_signal_connect(view, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer data) {
     auto* bridge = static_cast<DesktopBridge*>(data);
+    if (active_bridge == bridge) active_bridge = nullptr;
+    if (bridge->broker) bridge->broker->ClearFlutterChannel();
     osmium::linux_desktop::SetWaylandPermissionChangedCallback({});
     fl_event_channel_set_stream_handlers(bridge->permissionEvents, nullptr, nullptr, nullptr, nullptr);
+    fl_event_channel_set_stream_handlers(bridge->deepLinks, nullptr, nullptr, nullptr, nullptr);
     osmium::linux_desktop::ReleaseWaylandPermissions();
     bridge->PreventSleep(false);
     bridge->DestroySurface();

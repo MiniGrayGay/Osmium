@@ -20,7 +20,8 @@ if [[ -r /etc/os-release ]]; then
   fi
 fi
 
-if [[ ! -x "$bundle/osmium" || ! -f "$bundle/data/icudtl.dat" ||
+if [[ ! -x "$bundle/osmium" || ! -x "$bundle/osmium-remote" ||
+      ! -f "$bundle/data/icudtl.dat" ||
       ! -f "$bundle/lib/libapp.so" || ! -f "$bundle/lib/libflutter_linux_gtk.so" ||
       ! -f "$bundle/lib/libosmium_linux_engine.so" ]]; then
   echo "The release bundle is incomplete: $bundle" >&2
@@ -28,6 +29,10 @@ if [[ ! -x "$bundle/osmium" || ! -f "$bundle/data/icudtl.dat" ||
 fi
 
 machine=$(readelf -h "$bundle/osmium" | awk -F ': *' '/^[[:space:]]*Machine:/ {print $2}')
+if [[ $(readelf -h "$bundle/osmium-remote" | awk -F ': *' '/^[[:space:]]*Machine:/ {print $2}') != "$machine" ]]; then
+  echo "Wrong ELF architecture: $bundle/osmium-remote" >&2
+  exit 1
+fi
 case "$machine" in
   'Advanced Micro Devices X86-64') arch=amd64 ;;
   AArch64) arch=arm64 ;;
@@ -49,16 +54,24 @@ if [[ $artifact != "$package" ]]; then
   version+="~ubuntu22.04"
 fi
 dpkg --validate-version "$version"
-work=$(mktemp -d)
-trap 'rm -rf -- "$work"' EXIT
+work_root=${OSMIUM_PACKAGE_TMPDIR:-"$repo/linux/build/package-tmp"}
+mkdir -p -- "$work_root"
+chmod 700 -- "$work_root"
+work=$(mktemp -d "$work_root/work.XXXXXXXX")
+cleanup() {
+  rm -rf -- "$work"
+}
+trap cleanup EXIT
 stage="debian/$package"
 app_dir="usr/lib/$package"
 cd "$work"
 
 mkdir -p "$stage/DEBIAN" "$stage/$app_dir" "$stage/usr/bin"
 install -m0755 "$bundle/osmium" "$stage/$app_dir/osmium"
+install -m0755 "$bundle/osmium-remote" "$stage/$app_dir/osmium-remote"
 cp -a "$bundle/data" "$bundle/lib" "$stage/$app_dir/"
-ln -s "../lib/$package/osmium" "$stage/usr/bin/$package"
+ln -s "../lib/$package/osmium" "$stage/usr/bin/osmium"
+ln -s "../lib/$package/osmium-remote" "$stage/usr/bin/$package"
 
 install -Dm644 "$repo/assets/osmium_logo.png" \
   "$stage/usr/share/icons/hicolor/512x512/apps/com.osmium.desktop.png"
@@ -96,20 +109,34 @@ Section: net
 Priority: optional
 Maintainer: Osmium Linux Build <osmium@localhost>
 Installed-Size: $installed_size
-Depends: $depends
+Depends: $depends, desktop-file-utils, shared-mime-info
 Recommends: gnome-keyring, libgl1-mesa-dri, zenity | kdialog, xdg-desktop-portal, pipewire, xclip
 Suggests: xdg-desktop-portal-gnome | xdg-desktop-portal-kde
 Homepage: https://www.osmium.org.cn
 Description: Osmium remote desktop
  Remote desktop assistance and game streaming for Ubuntu.
 CONTROL
+(cat >"$stage/DEBIAN/postinst" <<'POSTINST'
+#!/bin/sh
+set -e
+
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database /usr/share/applications >/dev/null 2>&1 || :
+fi
+if command -v update-mime-database >/dev/null 2>&1 && [ -d /usr/share/mime ]; then
+  update-mime-database /usr/share/mime >/dev/null 2>&1 || :
+fi
+exit 0
+POSTINST
+)
+chmod 0755 "$stage/DEBIAN/postinst"
 (cd "$stage" && find usr -type f -print0 | sort -z | xargs -0 md5sum >DEBIAN/md5sums)
 
 name="${artifact}_${version}_${arch}.deb"
 dpkg-deb --root-owner-group --build "$stage" "$work/$name" >&2
 mkdir -p -- "$output"
 pending=$(mktemp "$output/.$name.XXXXXX")
-trap 'rm -f -- "$pending"; rm -rf -- "$work"' EXIT
+trap 'rm -f -- "$pending"; cleanup' EXIT
 install -m0644 "$work/$name" "$pending"
 mv -fT -- "$pending" "$output/$name"
 realpath -- "$output/$name"

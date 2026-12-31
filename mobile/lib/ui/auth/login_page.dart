@@ -255,6 +255,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         Navigator.of(context).pop(true);
         return;
       }
+      if (res.message == 'agreements_required') {
+        _loginTicketStarted = false;
+      }
       setState(() {
         _error = res.message.isNotEmpty
             ? res.message

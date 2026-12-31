@@ -142,6 +142,7 @@ class _MacShellState extends ConsumerState<MacShell>
   late final LanHostService _lan;
   late final _account = ref.read(accountServiceProvider);
   LinuxBrokerHandler? _linuxBroker;
+  LoginTicket? _pendingLoginTicket;
 
   @override
   void initState() {
@@ -156,6 +157,7 @@ class _MacShellState extends ConsumerState<MacShell>
     _deepLinkSub = bridge.deepLinks.listen((link) {
       unawaited(_handleLoginDeepLink(link));
     });
+    _account.agreements.addListener(_retryPendingLoginTicket);
     _reviews.update(_account.session?.avatarReview ?? AvatarReview.none);
     _reviewSub = app.signaling.avatarReviewChanges.listen((_) => _reviews.request());
     _messageAccountSub = _account.sessionStream.listen((session) {
@@ -216,6 +218,7 @@ class _MacShellState extends ConsumerState<MacShell>
     _unreachableSub?.cancel();
     _deepLinkSub?.cancel();
     _linuxBroker?.dispose();
+    _account.agreements.removeListener(_retryPendingLoginTicket);
     _messagesSub?.cancel();
     _reviewSub?.cancel();
     _reviews.dispose();
@@ -237,6 +240,17 @@ class _MacShellState extends ConsumerState<MacShell>
   Future<void> _handleLoginDeepLink(String raw) async {
     final ticket = LoginTicket.tryParse(raw);
     if (ticket == null) return;
+    await _processLoginTicket(ticket);
+  }
+
+  void _retryPendingLoginTicket() {
+    if (!_account.agreements.accepted) return;
+    final ticket = _pendingLoginTicket;
+    if (ticket == null || !mounted) return;
+    unawaited(_processLoginTicket(ticket));
+  }
+
+  Future<void> _processLoginTicket(LoginTicket ticket) async {
     final app = ref.read(appControllerProvider);
     if (!app.initialized) await app.initialize();
     if (!mounted) return;
@@ -244,6 +258,12 @@ class _MacShellState extends ConsumerState<MacShell>
       ticket: ticket,
       identity: app.identity,
     );
+    if (result.message == 'agreements_required') {
+      _pendingLoginTicket = ticket;
+    } else if (result.ok || result.message == 'unsupported_ticket_exchange' ||
+        result.message == 'invalid_login_ticket') {
+      _pendingLoginTicket = null;
+    }
     if (mounted && !result.ok && result.message.isNotEmpty) {
       OsmiumToast.show(context, result.message);
     }

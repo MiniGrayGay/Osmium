@@ -67,5 +67,11 @@ void main() {
     expect(encoded, contains('"state":"state-a"'));
     expect(encoded, contains('"created_at":123'));
     expect(encoded, isNot(contains('Instance of')));
+    final consumed = SecureStorageService.encodeConsumedLoginTickets({
+      'ticket-a': 123,
+      'ticket-b': 456,
+    });
+    expect(consumed, contains('"consumed_at":123'));
+    expect(consumed, contains('"consumed_at":456'));
   });
 }

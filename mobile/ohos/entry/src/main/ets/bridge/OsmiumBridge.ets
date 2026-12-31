@@ -42,7 +42,7 @@ export class OsmiumBridge {
     this.input = new Events(bus, 'com.osmium.mobile/input_events', () => this.controls.start(),
       () => this.controls.close())
     this.controls = new SessionInput(this.input)
-    this.links = new Events(bus, 'com.osmium.mobile/deep_links')
+    this.links = new Events(bus, 'com.osmium.mobile/deep_links', () => this.flushLinks())
     this.network = new NetworkObserver(bus)
     this.playback = new RemotePlayback(context, this.input)
     this.calls = [
@@ -69,6 +69,13 @@ export class OsmiumBridge {
     else {
       if (this.pendingLinks.length >= this.maxPendingLinks) this.pendingLinks.shift()
       this.pendingLinks.push(link)
+    }
+  }
+
+  private flushLinks(): void {
+    while (this.links.listening && this.pendingLinks.length > 0) {
+      const link = this.pendingLinks.shift()
+      if (link) this.links.send(link)
     }
   }
 

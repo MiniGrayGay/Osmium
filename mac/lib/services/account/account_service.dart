@@ -2550,6 +2550,18 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     );
   }
 
+  /// Controlled deep-link entry point. Native URL delivery is optional on
+  /// Linux/macOS, so callers must use this gate instead of bypassing account
+  /// ticket state directly.
+  Future<AccountApiResult<AccountSessionData>> processLoginTicket({
+    required LoginTicket ticket,
+    required DeviceIdentity identity,
+  }) => loginWithTicket(
+    ticket: ticket.ticket,
+    state: ticket.state,
+    identity: identity,
+  );
+
   Future<AccountApiResult<LoginKeysListData>> fetchLoginKeys() async {
     if (!isLoggedIn) {
       return AccountApiResult(

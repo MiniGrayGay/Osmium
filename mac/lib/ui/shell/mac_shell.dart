@@ -239,9 +239,8 @@ class _MacShellState extends ConsumerState<MacShell>
     final app = ref.read(appControllerProvider);
     if (!app.initialized) await app.initialize();
     if (!mounted) return;
-    final result = await _account.loginWithTicket(
-      ticket: ticket.ticket,
-      state: ticket.state,
+    final result = await _account.processLoginTicket(
+      ticket: ticket,
       identity: app.identity,
     );
     if (mounted && !result.ok && result.message.isNotEmpty) {

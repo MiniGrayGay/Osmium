@@ -18,7 +18,7 @@ class SecureStorageService {
   static const _loginTicketTtl = Duration(minutes: 10);
   Future<void> _ticketTail = Future<void>.value();
   final _inFlightLoginTickets = <String>{};
-  final _consumedLoginTickets = <String>{};
+  final _consumedLoginTickets = <String, int>{};
 
   late final AccountVault _vault = AccountVault(_storage);
   AccountVault get sessions => _vault;
@@ -100,39 +100,46 @@ class SecureStorageService {
     return age > _loginTicketTtl.inMilliseconds || age < -60000;
   }
 
-  Future<Set<String>> _loadConsumedTickets() async {
+  Future<Map<String, int>> _loadConsumedTickets() async {
     try {
       final raw = await _storage.read(key: _consumedLoginTicketsKey);
-      if (raw == null || raw.isEmpty) return <String>{};
+      if (raw == null || raw.isEmpty) return <String, int>{};
       final decoded = jsonDecode(raw);
-      if (decoded is! List) return <String>{};
+      if (decoded is! List) return <String, int>{};
       final now = DateTime.now().millisecondsSinceEpoch;
-      final valid = <String>{};
+      final valid = <String, int>{};
       for (final value in decoded) {
         if (value is! Map) continue;
         final ticket = value['ticket']?.toString().trim() ?? '';
         final at = int.tryParse(value['consumed_at']?.toString() ?? '') ?? 0;
-        if (ticket.isNotEmpty && at > 0 && now - at <= _loginTicketTtl.inMilliseconds) {
-          valid.add(ticket);
+        final age = now - at;
+        if (ticket.isNotEmpty && at > 0 &&
+            age >= 0 && age <= _loginTicketTtl.inMilliseconds) {
+          valid[ticket] = at;
         }
       }
       return valid;
     } catch (_) {
-      return <String>{};
+      return <String, int>{};
     }
   }
 
   Future<void> _persistConsumedTickets() async {
-    final now = DateTime.now().millisecondsSinceEpoch;
     final values = [
-      for (final ticket in _consumedLoginTickets)
-        {'ticket': ticket, 'consumed_at': now},
+      for (final entry in _consumedLoginTickets.entries)
+        {'ticket': entry.key, 'consumed_at': entry.value},
     ];
     await _storage.write(
       key: _consumedLoginTicketsKey,
       value: jsonEncode(values),
     );
   }
+
+  static String encodeConsumedLoginTickets(Map<String, int> tickets) =>
+      jsonEncode([
+        for (final entry in tickets.entries)
+          {'ticket': entry.key, 'consumed_at': entry.value},
+      ]);
 
   /// Serializes ticket records explicitly because [LoginTicket] itself is not
   /// JSON encodable.  The queue never writes a live object instance.
@@ -172,8 +179,11 @@ class SecureStorageService {
     }
     final safeTicket = validated;
     final operation = _ticketTail.then((_) async {
-      _consumedLoginTickets.addAll(await _loadConsumedTickets());
-      if (_consumedLoginTickets.contains(safeTicket.ticket) ||
+      _consumedLoginTickets
+        ..clear()
+        ..addAll(await _loadConsumedTickets());
+      await _persistConsumedTickets();
+      if (_consumedLoginTickets.containsKey(safeTicket.ticket) ||
           _isExpired(safeTicket)) {
         return;
       }
@@ -216,9 +226,17 @@ class SecureStorageService {
     if (_isExpired(ticket) || _inFlightLoginTickets.contains(ticket.ticket)) {
       return false;
     }
-    _consumedLoginTickets.addAll(await _loadConsumedTickets());
-    if (_consumedLoginTickets.contains(ticket.ticket)) return false;
+    // Claim synchronously before the first await so concurrent deep-link
+    // deliveries cannot both start a one-time exchange.
     _inFlightLoginTickets.add(ticket.ticket);
+    _consumedLoginTickets
+      ..clear()
+      ..addAll(await _loadConsumedTickets());
+    await _persistConsumedTickets();
+    if (_consumedLoginTickets.containsKey(ticket.ticket)) {
+      _inFlightLoginTickets.remove(ticket.ticket);
+      return false;
+    }
     return true;
   }
 
@@ -228,8 +246,11 @@ class SecureStorageService {
   }) async {
     _inFlightLoginTickets.remove(ticket.ticket);
     if (!consumed) return;
-    _consumedLoginTickets.addAll(await _loadConsumedTickets());
-    _consumedLoginTickets.add(ticket.ticket);
+    _consumedLoginTickets
+      ..clear()
+      ..addAll(await _loadConsumedTickets());
+    _consumedLoginTickets[ticket.ticket] =
+        DateTime.now().millisecondsSinceEpoch;
     await _persistConsumedTickets();
     await removePendingLoginTicket(ticket);
   }

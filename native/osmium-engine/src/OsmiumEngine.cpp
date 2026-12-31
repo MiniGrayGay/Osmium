@@ -434,7 +434,8 @@ namespace
         OsmiumHostCallbacks callbacks{};
 
         HostCapture capture;
-        HostPrivacyScreen privacyScreen;
+        HostInputInjector injector;
+        HostPrivacyScreen privacyScreen{injector};
         ink::HostInk annotation;
         HostEncodeWorker primaryWorker;
         std::array<std::unique_ptr<HostEncodeWorker>, 2> recoveryWorkers;
@@ -444,7 +445,6 @@ namespace
         HostVideoProgress videoSendProgress;
         std::atomic<bool> sharedNvencDevice{false};
         HostAudioCapture audio;
-        HostInputInjector injector;
         HostTextFocus textFocus;
         UsbIpVirtualDevices virtualUsb;
         HostSystemAgent systemAgent;
@@ -1955,7 +1955,6 @@ namespace
                         result = "PRIVACY_SCREEN_UNAVAILABLE";
                     }
                 }
-                ctx->injector.SetSuppressTouchFeedback(ctx->privacyScreen.IsActive());
                 std::lock_guard<std::mutex> lock(ctx->cfgMutex);
                 ctx->privacyScreenStarting = false;
                 ctx->lastActionMsg = std::move(result);
@@ -2039,7 +2038,6 @@ namespace
         ctx->injector.SetInputBackend(proto::InputBackend::UserMode);
         DetachHostInput(ctx, attached);
         ctx->privacyScreen.Hide();
-        ctx->injector.SetSuppressTouchFeedback(false);
     }
 
     struct HostVideoSender
@@ -4138,7 +4136,6 @@ namespace
             }
             if (privacyActive != lastPrivacyActivity)
             {
-                ctx->injector.SetSuppressTouchFeedback(privacyActive);
                 pipeline.Reset();
                 if (!privacyActive && ctx->allowMirroring) ctx->reconfigNeeded.store(true);
                 ctx->Encoder().ForceKeyFrame();

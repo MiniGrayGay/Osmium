@@ -14,6 +14,7 @@ namespace osmium
     namespace
     {
         constexpr uint64_t kRefreshMs = 50;
+        constexpr uint64_t kLegacyRetryMs = 1000;
         constexpr uint64_t kMinTapDurationUs = 24000;
 
 
@@ -114,7 +115,8 @@ namespace osmium
         if (m_SuppressFeedback == suppress) return;
         m_SuppressFeedback = suppress;
         if (!m_Thread.joinable()) return;
-        m_FeedbackDirty = true;
+        m_Queue.clear();
+        m_ReleaseRequested = true;
         m_Cv.notify_one();
     }
 
@@ -166,10 +168,13 @@ namespace osmium
         std::unique_lock<std::mutex> lock(m_Mutex);
         while (!m_Stop)
         {
-            auto ready = [&]() { return m_Stop || m_ReleaseRequested || m_FeedbackDirty || !m_Queue.empty(); };
+            auto ready = [&]() { return m_Stop || m_ReleaseRequested || !m_Queue.empty(); };
             if (m_Contacts.empty())
             {
-                m_Cv.wait(lock, ready);
+                if (!m_ActiveSuppressFeedback && m_LegacyFeedback == TOUCH_FEEDBACK_NONE)
+                    m_Cv.wait_for(lock, std::chrono::milliseconds(kLegacyRetryMs), ready);
+                else
+                    m_Cv.wait(lock, ready);
             }
             else
             {
@@ -177,30 +182,30 @@ namespace osmium
             }
             if (m_Stop) break;
 
-            std::deque<Frame> frames;
-            frames.swap(m_Queue);
+            Frame frame;
+            const bool hasFrame = !m_Queue.empty();
+            if (hasFrame)
+            {
+                frame = m_Queue.front();
+                m_Queue.pop_front();
+            }
             const bool release = std::exchange(m_ReleaseRequested, false);
-            const bool feedbackChanged = std::exchange(m_FeedbackDirty, false);
             const bool suppressFeedback = m_SuppressFeedback;
             const uint64_t lastClientMs = m_LastClientFrameMs;
             m_Rect = m_DisplayRect;
             lock.unlock();
 
-            if (release)
+            if (release || m_ActiveSuppressFeedback != suppressFeedback)
             {
                 CancelAll();
                 DestroyDevice();
+                m_SyntheticFailed = false;
+                m_LegacyRetryAtMs = 0;
+                m_ActiveSuppressFeedback = suppressFeedback;
             }
-            else if (feedbackChanged && m_ActiveSuppressFeedback != suppressFeedback)
-            {
-                CancelAll();
-                DestroyDevice();
-            }
-            m_ActiveSuppressFeedback = suppressFeedback;
-            for (const auto& frame : frames)
-            {
-                Apply(frame, true);
-            }
+            if (m_Contacts.empty() && !m_ActiveSuppressFeedback && m_LegacyFeedback == TOUCH_FEEDBACK_NONE)
+                ConfigureLegacyFeedback(TOUCH_FEEDBACK_DEFAULT);
+            if (hasFrame) Apply(frame, true);
             if (!m_Contacts.empty())
             {
                 const uint64_t nowMs = NowMillis();
@@ -222,6 +227,11 @@ namespace osmium
 
         CancelAll();
         DestroyDevice();
+        if (m_LegacyFeedback == TOUCH_FEEDBACK_NONE)
+        {
+            m_LegacyRetryAtMs = 0;
+            ConfigureLegacyFeedback(TOUCH_FEEDBACK_DEFAULT);
+        }
         if (m_Desk)
         {
             CloseDesktop(m_Desk);
@@ -439,31 +449,29 @@ namespace osmium
             OSM_LOG_WARN("CreateSyntheticPointerDevice failed (err=%lu), using InjectTouchInput", GetLastError());
         }
         if (!api.HasLegacy()) return false;
-        const DWORD legacyFeedback = m_ActiveSuppressFeedback ? TOUCH_FEEDBACK_NONE : TOUCH_FEEDBACK_DEFAULT;
-        if (!m_LegacyInitialized || m_LegacySuppressFeedback != m_ActiveSuppressFeedback)
+        const DWORD mode = m_ActiveSuppressFeedback ? TOUCH_FEEDBACK_NONE : TOUCH_FEEDBACK_DEFAULT;
+        if (m_LegacyFeedback == mode) return true;
+        if (m_Contacts.empty() && ConfigureLegacyFeedback(mode)) return true;
+        return !m_ActiveSuppressFeedback && m_LegacyFeedback == TOUCH_FEEDBACK_NONE;
+    }
+
+    bool HostTouchInjector::ConfigureLegacyFeedback(DWORD mode)
+    {
+        const auto now = NowMillis();
+        if (now < m_LegacyRetryAtMs) return false;
+        if (!Api().legacyInit(proto::kMaxTouchContacts, mode))
         {
-            if (api.legacyInit(proto::kMaxTouchContacts, legacyFeedback) != FALSE)
-            {
-                const bool firstInit = !m_LegacyInitialized;
-                m_LegacyInitialized = true;
-                m_LegacySuppressFeedback = m_ActiveSuppressFeedback;
-                if (firstInit)
-                {
-                    OSM_LOG_INFO("Host touch input active (InjectTouchInput, feedback=%s)",
-                                 m_ActiveSuppressFeedback ? "none" : "default");
-                }
-            }
-            else if (!m_LegacyInitialized && !m_LoggedFail)
-            {
-                m_LoggedFail = true;
-                OSM_LOG_WARN("InitializeTouchInjection failed (err=%lu)", GetLastError());
-            }
-            else if (m_LegacyInitialized)
-            {
-                m_LegacySuppressFeedback = m_ActiveSuppressFeedback;
-            }
+            if (m_LegacyRetryAtMs == 0)
+                OSM_LOG_WARN("InitializeTouchInjection failed (mode=%lu, previous=%lu, err=%lu)",
+                             mode, m_LegacyFeedback, GetLastError());
+            m_LegacyRetryAtMs = now + kLegacyRetryMs;
+            return false;
         }
-        return m_LegacyInitialized;
+        m_LegacyFeedback = mode;
+        m_LegacyRetryAtMs = 0;
+        OSM_LOG_INFO("Host touch input active (InjectTouchInput, feedback=%s)",
+                     mode == TOUCH_FEEDBACK_NONE ? "none" : "default");
+        return true;
     }
 
     void HostTouchInjector::DestroyDevice()

@@ -77,6 +77,8 @@ namespace osmium
         bool EnsureAgentConnectedLocked();
         void CloseAgentPipeLocked();
         bool SendAgentMessageLocked(AgentInputOp op, const void* payload, size_t payloadLen);
+        bool SyncAgentTouchFeedbackLocked();
+        void RememberLegacyTouchesLocked(const uint8_t* data, size_t len);
         bool TryForwardPacketToAgent(const uint8_t* data, size_t len);
         bool TryForwardReleaseAllToAgent();
 
@@ -127,6 +129,7 @@ namespace osmium
         std::mutex m_AgentMutex;
         HANDLE m_AgentPipe = INVALID_HANDLE_VALUE;
         AgentInputProtocol m_AgentProtocol = AgentInputProtocol::Unavailable;
+        proto::InputTouchPayload m_LegacyTouchCancel{};
         uint64_t m_LastAgentProbeMs = 0;
         std::atomic<bool> m_AgentRectDirty{true};
         bool m_LoggedAgentErr = false;

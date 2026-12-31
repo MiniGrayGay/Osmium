@@ -79,6 +79,41 @@ bool ProtectedSocket(const std::string& path) {
          parent.st_uid == getuid() && (parent.st_mode & 0077) == 0;
 }
 
+bool SocketReadyOrRemoveStale(const std::string& path) {
+  if (!ProtectedSocket(path)) return false;
+  struct stat before {};
+  if (lstat(path.c_str(), &before) != 0) return false;
+  const int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+  if (fd < 0) return false;
+  const int flags = fcntl(fd, F_GETFL, 0);
+  if (flags < 0 || fcntl(fd, F_SETFL, flags | O_NONBLOCK) != 0) {
+    close(fd);
+    return false;
+  }
+  sockaddr_un address {};
+  address.sun_family = AF_UNIX;
+  std::strncpy(address.sun_path, path.c_str(), sizeof(address.sun_path) - 1);
+  bool live = connect(fd, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0;
+  if (!live && errno == EINPROGRESS) {
+    pollfd descriptor {fd, POLLOUT, 0};
+    live = poll(&descriptor, 1, 100) > 0;
+    if (live) {
+      int error = 0;
+      socklen_t length = sizeof(error);
+      live = getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &length) == 0 && error == 0;
+    }
+  }
+  close(fd);
+  if (live) return true;
+  struct stat after {};
+  if (lstat(path.c_str(), &after) == 0 && after.st_dev == before.st_dev &&
+      after.st_ino == before.st_ino && S_ISSOCK(after.st_mode) &&
+      after.st_uid == getuid() && (after.st_mode & 0077) == 0) {
+    unlink(path.c_str());
+  }
+  return false;
+}
+
 std::optional<std::string> ReadAuthToken(const std::string& socket_path) {
   const auto path = socket_path + ".auth";
   struct stat info {};
@@ -292,11 +327,11 @@ std::optional<std::string> RequestWithColdStart(const char* argv0,
                          payload + "}";
     return SendRequest(*path, request, kBrokerWaitMs);
   };
-  if (ProtectedSocket(*path)) return send_once();
+  if (SocketReadyOrRemoveStale(*path)) return send_once();
   if (!StartGui(argv0)) return std::nullopt;
   const auto deadline = Clock::now() + std::chrono::milliseconds(kBrokerWaitMs);
   while (Clock::now() < deadline) {
-    if (ProtectedSocket(*path)) return send_once();
+    if (SocketReadyOrRemoveStale(*path)) return send_once();
     const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
         deadline - Clock::now()).count();
     usleep(static_cast<useconds_t>(std::min<int64_t>(100, remaining) * 1000));
@@ -381,11 +416,14 @@ int main(int argc, char** argv) {
   } else {
     std::string key;
     if (!ReadSecretLine(&key)) {
+      SecureClear(&key);
       std::cerr << "login key must be provided on stdin\n";
       return 2;
     }
     std::string code;
     if (code_stdin && !ReadSecretLine(&code)) {
+      SecureClear(&key);
+      SecureClear(&code);
       std::cerr << "verification code must be provided on stdin\n";
       return 2;
     }

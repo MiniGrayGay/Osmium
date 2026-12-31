@@ -83,6 +83,12 @@ std::string ErrorJson(const gchar* message) {
   return R"({"ok":false,"error":"broker_unavailable"})";
 }
 
+void SecureClearString(std::string* value) {
+  if (!value) return;
+  std::fill(value->begin(), value->end(), '\0');
+  value->clear();
+}
+
 std::optional<std::string> JsonStringField(std::string_view json,
                                            std::string_view field) {
   const std::string needle = "\"" + std::string(field) + "\"";
@@ -240,7 +246,7 @@ bool ValidatePayloadSchema(std::string_view json) {
   size_t cursor = 0;
   SkipJsonWhitespace(json, &cursor);
   if (cursor >= json.size() || json[cursor++] != '{') return false;
-  std::map<std::string, std::string> strings;
+  std::set<std::string> string_keys;
   std::set<std::string> keys;
   bool json_flag = false;
   bool agreements_flag = false;
@@ -262,7 +268,8 @@ bool ValidatePayloadSchema(std::string_view json) {
     } else {
       std::string value;
       if (!ParseJsonString(json, &cursor, &value)) return false;
-      strings.emplace(key, std::move(value));
+      string_keys.insert(key);
+      SecureClearString(&value);
     }
     SkipJsonWhitespace(json, &cursor);
     if (cursor >= json.size()) return false;
@@ -273,22 +280,66 @@ bool ValidatePayloadSchema(std::string_view json) {
     if (json[cursor++] != ',') return false;
   }
   SkipJsonWhitespace(json, &cursor);
-  if (cursor != json.size() || !strings.contains("command") ||
-      !strings.contains("request_id") || !IsRequestId(strings.at("request_id"))) {
+  if (cursor != json.size() || !string_keys.contains("command") ||
+      !string_keys.contains("request_id")) {
     return false;
   }
-  const auto& command = strings.at("command");
-  if (command == "open") {
-    return keys.size() == 3 && !json_flag && strings.contains("uri");
+  const auto command = JsonStringField(json, "command");
+  const auto request_id = JsonStringField(json, "request_id");
+  if (!command || !request_id || !IsRequestId(*request_id)) return false;
+  if (*command == "open") {
+    return keys.size() == 3 && !json_flag && string_keys.contains("uri");
   }
-  if (command == "account") {
+  if (*command == "account") {
     return keys.size() == 3 && json_flag;
   }
-  if (command == "account.login-key") {
+  if (*command == "account.login-key") {
     return keys.size() == 6 && json_flag && agreements_flag &&
-        strings.contains("login_key") && strings.contains("code");
+        string_keys.contains("login_key") && string_keys.contains("code");
   }
   return false;
+}
+
+std::optional<std::string> StripJsonStringField(std::string_view json,
+                                                std::string_view omitted) {
+  size_t cursor = 0;
+  SkipJsonWhitespace(json, &cursor);
+  if (cursor >= json.size() || json[cursor++] != '{') return std::nullopt;
+  std::vector<std::string> members;
+  while (true) {
+    SkipJsonWhitespace(json, &cursor);
+    const auto member_start = cursor;
+    std::string key;
+    if (!ParseJsonString(json, &cursor, &key)) return std::nullopt;
+    SkipJsonWhitespace(json, &cursor);
+    if (cursor >= json.size() || json[cursor++] != ':') return std::nullopt;
+    SkipJsonWhitespace(json, &cursor);
+    std::string string_value;
+    if (cursor < json.size() && json[cursor] == '"') {
+      if (!ParseJsonString(json, &cursor, &string_value)) return std::nullopt;
+    } else if (json.substr(cursor, 4) == "true") {
+      cursor += 4;
+    } else {
+      return std::nullopt;
+    }
+    if (key != omitted) members.emplace_back(json.substr(member_start, cursor - member_start));
+    SkipJsonWhitespace(json, &cursor);
+    if (cursor >= json.size()) return std::nullopt;
+    if (json[cursor] == '}') {
+      ++cursor;
+      break;
+    }
+    if (json[cursor++] != ',') return std::nullopt;
+  }
+  SkipJsonWhitespace(json, &cursor);
+  if (cursor != json.size() || members.empty()) return std::nullopt;
+  std::string result = "{";
+  for (size_t i = 0; i < members.size(); ++i) {
+    if (i) result += ',';
+    result += members[i];
+  }
+  result += '}';
+  return result;
 }
 }  // namespace
 
@@ -299,6 +350,7 @@ struct OsmiumBroker::Client {
   gint64 expires_at = 0;
 
   ~Client() {
+    if (connection) g_object_unref(connection);
     std::fill(request.begin(), request.end(), '\0');
     std::fill(request_id.begin(), request_id.end(), '\0');
   }
@@ -345,7 +397,6 @@ OsmiumBroker::~OsmiumBroker() {
   Stop();
   ClearFlutterChannel();
   for (auto* client : pending_) {
-    if (client->connection) g_object_unref(client->connection);
     delete client;
   }
   pending_.clear();
@@ -649,7 +700,12 @@ void OsmiumBroker::Dispatch(Client* client) {
     return;
   }
 
-  g_autoptr(FlValue) value = fl_value_new_string(client->request.c_str());
+  const auto flutter_payload = StripJsonStringField(client->request, "request_id");
+  if (!flutter_payload) {
+    Complete(client, R"({"ok":false,"error":"broker_unavailable"})");
+    return;
+  }
+  g_autoptr(FlValue) value = fl_value_new_string(flutter_payload->c_str());
   auto* pending = new FlutterRequest{
       lifetime_, G_SOCKET_CONNECTION(g_object_ref(client->connection)),
       request_id.value_or("")};

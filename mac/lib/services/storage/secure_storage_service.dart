@@ -5,6 +5,9 @@ import 'package:osmium_network/device_secrets.dart';
 import '../../core/models/account_models.dart';
 
 class SecureStorageService {
+  // Keep these values explicit because the native osmium-cli target reads the
+  // same Flutter AccountVault item directly from Keychain.
+  static const keychainService = 'flutter_secure_storage_service';
   static const _kFixedAccessCodeKey = 'osmium_fixed_access_code_v1';
   static const _kTemporaryCodeKey = 'osmium_temporary_code_v1';
 
@@ -12,7 +15,13 @@ class SecureStorageService {
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
     // The data-protection keychain needs keychain-access-groups, which an
     // ad-hoc signature cannot carry; the login keychain still encrypts.
-    mOptions: MacOsOptions(useDataProtectionKeyChain: false),
+    mOptions: MacOsOptions(
+      accountName: keychainService,
+      // No access group is used. This keeps the login keychain item readable
+      // by both the app and the signed osmium-cli helper.
+      groupId: null,
+      useDataProtectionKeyChain: false,
+    ),
   );
 
   late final AccountVault _vault = AccountVault(DeviceSecrets(_storage));

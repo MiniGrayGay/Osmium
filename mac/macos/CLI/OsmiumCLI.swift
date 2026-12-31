@@ -7,6 +7,9 @@ import Security
 // a Flutter engine.
 private let accountSessionKey = "osmium_account_session_v1"
 private let flutterSecureStorageService = "flutter_secure_storage_service"
+// SecureStorageService intentionally leaves kSecAttrAccessGroup unset.
+// Keeping the default login keychain (rather than an app-group keychain) is
+// what lets this helper share AccountVault with the Flutter app.
 private let appBundleIdentifier = "com.osmium.osmiumMac"
 private let defaultAPIBaseURL = "https://api.osmium.org.cn"
 private let clientVersion = "1.4.1.0"

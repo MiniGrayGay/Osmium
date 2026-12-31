@@ -83,7 +83,7 @@ jobs:
           install -m 755 "$cli" "$app/Contents/MacOS/osmium-cli"
           # Sign the embedded helper before the app-level verification. The
           # distribution signing step below replaces this ad-hoc signature.
-          codesign --force --sign - "$app/Contents/MacOS/osmium-cli"
+          codesign --force --entitlements macos/Runner/CLI.entitlements --sign - "$app/Contents/MacOS/osmium-cli"
 
       - name: Verify built universal app
         run: |
@@ -179,7 +179,7 @@ jobs:
 
             if [ -d "$target_app/Contents/PlugIns" ]; then
               find "$target_app/Contents/PlugIns" -depth -type d \( -name "*.appex" -o -name "*.bundle" \) -print0 | while IFS= read -r -d '' p; do
-                if [ "$p" = "$appstore_app/Contents/PlugIns/ClipboardFileProvider.appex" ]; then
+                if [ "$(basename "$p")" = "ClipboardFileProvider.appex" ]; then
                   codesign --force --options runtime --timestamp --entitlements macos/ClipboardFileProvider/ClipboardFileProvider.entitlements --sign "$identity" "$p"
                 else
                   codesign --force --options runtime --timestamp --sign "$identity" "$p"
@@ -200,7 +200,11 @@ jobs:
             fi
 
             if [ -x "$target_app/Contents/MacOS/osmium-cli" ]; then
-              codesign --force --options runtime --timestamp --sign "$identity" "$target_app/Contents/MacOS/osmium-cli"
+              if [ "$(basename "$target_app")" = "Osmium.app" ] && [ "$target_app" = "$appstore_app" ]; then
+                codesign --force --options runtime --timestamp --entitlements macos/Runner/CLI.entitlements --sign "$identity" "$target_app/Contents/MacOS/osmium-cli"
+              else
+                codesign --force --options runtime --timestamp --sign "$identity" "$target_app/Contents/MacOS/osmium-cli"
+              fi
             fi
 
             codesign --force --options runtime --timestamp --entitlements "$entitlements" --sign "$identity" "$target_app"
@@ -275,6 +279,13 @@ jobs:
             direct_team="${APPLE_TEAM_ID:-$team_id}"
             requirement="anchor apple generic and identifier \"com.osmium.osmiumMac\" and certificate leaf[subject.OU] = \"$direct_team\" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"
             codesign --verify --strict --all-architectures -R="$requirement" "$direct_app"
+
+            direct_pkg="$RUNNER_TEMP/osmium-artifacts/${package}-Direct.pkg"
+            OSMIUM_CLI_PATH="$direct_app/Contents/MacOS/osmium-cli" \
+              MACOS_INSTALLER_SIGN_IDENTITY="$MACOS_INSTALLER_SIGNING_IDENTITY" \
+              bash macos/packaging/build_pkg.sh "$direct_app" "$direct_pkg" "$version"
+            pkgutil --check-signature "$direct_pkg"
+            packages+=("${package}-Direct.pkg")
 
             cp ../LICENSE ../NOTICE "$RUNNER_TEMP/osmium-image/"
             ln -s /Applications "$RUNNER_TEMP/osmium-image/Applications"

@@ -8,7 +8,6 @@ still need a macOS runner.
 from __future__ import annotations
 
 import plistlib
-import re
 import unittest
 from pathlib import Path
 
@@ -18,7 +17,11 @@ INFO_PLIST = ROOT / "macos" / "Runner" / "Info.plist"
 APP_DELEGATE = ROOT / "macos" / "Runner" / "AppDelegate.swift"
 DEEP_LINK_ROUTER = ROOT / "macos" / "Runner" / "OsmiumDeepLinkRouter.swift"
 NATIVE_PLUGIN = ROOT / "macos" / "Runner" / "OsmiumNativePlugin.swift"
+MAC_SHELL = ROOT / "lib" / "ui" / "shell" / "mac_shell.dart"
+SECURE_STORAGE = ROOT / "lib" / "services" / "storage" / "secure_storage_service.dart"
 CLI = ROOT / "macos" / "CLI" / "OsmiumCLI.swift"
+CLI_ENTITLEMENTS = ROOT / "macos" / "Runner" / "CLI.entitlements"
+PROJECT = ROOT / "macos" / "Runner.xcodeproj" / "project.pbxproj"
 PKG = ROOT / "macos" / "packaging" / "build_pkg.sh"
 WORKFLOW = ROOT.parent / ".github" / "workflows" / "Build Mac.yml"
 
@@ -51,6 +54,7 @@ class MacOSPackagingContractTests(unittest.TestCase):
 
     def test_cli_contract_is_redacted_and_uses_flutter_keychain_key(self) -> None:
         cli = CLI.read_text(encoding="utf-8")
+        secure_storage = SECURE_STORAGE.read_text(encoding="utf-8")
         for token in ("account", "login-key", "whoami", "--key-stdin", "--code-stdin", "--json"):
             self.assertIn(token, cli)
         self.assertIn('osmium_account_session_v1', cli)
@@ -59,6 +63,34 @@ class MacOSPackagingContractTests(unittest.TestCase):
         self.assertIn("kSecUseDataProtectionKeychain", cli)
         self.assertIn("redactEmail", cli)
         self.assertNotRegex(cli, r'print\([^\n]*(stoken|ltoken)')
+        self.assertIn("accountName: keychainService", secure_storage)
+        self.assertIn("groupId: null", secure_storage)
+        self.assertIn("useDataProtectionKeyChain: false", secure_storage)
+
+    def test_dart_consumer_handles_stream_and_cold_start(self) -> None:
+        shell = MAC_SHELL.read_text(encoding="utf-8")
+        self.assertIn("platform.deepLinks.listen", shell)
+        self.assertIn("getInitialDeepLink", shell)
+        self.assertIn("QrParsedRequest.tryParseExternalDeepLink", shell)
+        self.assertIn("ShellDestination.account", shell)
+
+    def test_cli_helper_entitlements_are_sandboxed_and_inherited(self) -> None:
+        with CLI_ENTITLEMENTS.open("rb") as stream:
+            entitlements = plistlib.load(stream)
+        self.assertTrue(entitlements["com.apple.security.app-sandbox"])
+        self.assertTrue(entitlements["com.apple.security.inherit"])
+        self.assertTrue(entitlements["com.apple.security.network.client"])
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn("--entitlements macos/Runner/CLI.entitlements --sign -", workflow)
+        self.assertIn("$(basename \"$p\")\" = \"ClipboardFileProvider.appex\"", workflow)
+        self.assertNotIn('$p" = "$appstore_app/Contents/PlugIns/ClipboardFileProvider.appex"', workflow)
+
+    def test_cli_target_matches_macos_12_support(self) -> None:
+        project = PROJECT.read_text(encoding="utf-8")
+        start = project.index('8A0C1A0A6A4B4D3A9E1A0008 /* Debug */')
+        end = project.index('/* End XCBuildConfiguration section */', start)
+        cli_configs = project[start:end]
+        self.assertEqual(cli_configs.count("MACOSX_DEPLOYMENT_TARGET = 12.0;"), 3)
 
     def test_pkg_contains_cli_and_path_launcher(self) -> None:
         pkg = PKG.read_text(encoding="utf-8")
@@ -74,6 +106,8 @@ class MacOSPackagingContractTests(unittest.TestCase):
         self.assertIn('test -x "$app/Contents/MacOS/osmium-cli"', workflow)
         self.assertIn('lipo "$app/Contents/MacOS/osmium-cli" -verify_arch arm64 x86_64', workflow)
         self.assertIn('codesign --force --options runtime --timestamp --sign "$identity" "$target_app/Contents/MacOS/osmium-cli"', workflow)
+        self.assertIn("bash macos/packaging/build_pkg.sh", workflow)
+        self.assertIn('packages+=("${package}-Direct.pkg")', workflow)
         self.assertIn("codesign --verify --deep --strict", workflow)
 
 

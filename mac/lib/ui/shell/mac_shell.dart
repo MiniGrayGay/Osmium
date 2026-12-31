@@ -131,7 +131,9 @@ class _MacShellState extends ConsumerState<MacShell>
       .postMessageNotification(message.id, message.title, message.preview),
   );
   StreamSubscription<ExtendedDisplayInviteEvent>? _extDisplayInviteSub;
+  StreamSubscription<String>? _deepLinkSub;
   bool _showingExtDisplayInvite = false;
+  bool _handlingDeepLink = false;
   bool _unreachableShown = false;
   bool _checkingUpdate = false;
   bool _storageCaptchaOpen = false;
@@ -162,6 +164,10 @@ class _MacShellState extends ConsumerState<MacShell>
     ) {
       unawaited(_handleExtendedDisplayInvite(invite));
     });
+    final platform = ref.read(platformBridgeProvider);
+    _deepLinkSub = platform.deepLinks.listen((link) {
+      unawaited(_routeDeepLink(link));
+    });
     _host.confirmIncoming = _confirmIncoming;
     _account.solveReadCaptcha = _solveReadCaptcha;
     _account.mailDelivery.onRejected = _showMailRejection;
@@ -176,6 +182,8 @@ class _MacShellState extends ConsumerState<MacShell>
       _applyGamepadConfig();
       unawaited(_checkForUpdate());
       unawaited(_messageCenter.refresh());
+      final initialLink = await platform.getInitialDeepLink();
+      if (initialLink != null) await _routeDeepLink(initialLink);
     });
   }
 
@@ -201,6 +209,7 @@ class _MacShellState extends ConsumerState<MacShell>
     _messageAccountSub?.cancel();
     _messageCenter.dispose();
     _extDisplayInviteSub?.cancel();
+    _deepLinkSub?.cancel();
     if (_host.confirmIncoming == _confirmIncoming) _host.confirmIncoming = null;
     if (_account.solveReadCaptcha == _solveReadCaptcha) {
       _account.solveReadCaptcha = null;
@@ -211,6 +220,33 @@ class _MacShellState extends ConsumerState<MacShell>
     if (_host.confirmShell == _confirmShell) _host.confirmShell = null;
     if (_host.confirmSystemTerminal == _confirmSystemTerminal) _host.confirmSystemTerminal = null;
     super.dispose();
+  }
+
+  /// Routes macOS URL events into the account destination. The account page
+  /// owns the login/OAuth flows, while this shell keeps cold-start and running
+  /// instance links from being dropped by the native EventChannel.
+  Future<void> _routeDeepLink(String rawLink) async {
+    if (_handlingDeepLink || !mounted) return;
+    final uri = Uri.tryParse(rawLink);
+    if (uri == null || uri.scheme.toLowerCase() != 'osmium') return;
+    _handlingDeepLink = true;
+    try {
+      final app = ref.read(appControllerProvider);
+      if (!app.initialized) await app.initialize();
+      if (!mounted) return;
+      final oauthDone = uri.host.toLowerCase() == 'oauth-done';
+      final qrRequest = QrParsedRequest.tryParseExternalDeepLink(
+        rawLink,
+        expectedBaseUrl: app.accountService.apiBaseUrl,
+      );
+      if (!oauthDone && qrRequest == null) return;
+      await ref.read(platformBridgeProvider).showMainWindow();
+      if (mounted && _destination != ShellDestination.account) {
+        setState(() => _destination = ShellDestination.account);
+      }
+    } finally {
+      _handlingDeepLink = false;
+    }
   }
 
   Future<bool> _solveReadCaptcha(AccountChallengeInfo challenge) async {

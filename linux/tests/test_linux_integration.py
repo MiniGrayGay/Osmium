@@ -59,6 +59,9 @@ class LinuxBrokerContractTests(unittest.TestCase):
         self.assertIn('SetFlutterReady', broker)
         self.assertIn('pending->connection = nullptr', broker)
         self.assertIn('if (connection) g_object_unref(connection)', broker)
+        self.assertIn('XDG_CACHE_HOME', cli)
+        self.assertIn('RemoveStaleSocket', cli)
+        self.assertIn('if (!RemoveStaleSocket(*path))', cli)
 
     def test_flutter_broker_waits_for_handler_ready(self) -> None:
         broker = (ROOT / "linux" / "runner" / "osmium_broker.cc").read_text(encoding="utf-8")

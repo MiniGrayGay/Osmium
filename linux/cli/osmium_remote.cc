@@ -42,9 +42,16 @@ std::optional<std::string> RuntimeSocketPath() {
   if (runtime && *runtime) {
     path = std::string(runtime) + "/osmium-remote";
   } else {
+    const char* cache = std::getenv("XDG_CACHE_HOME");
     const char* home = std::getenv("HOME");
-    if (!home || !*home) return std::nullopt;
-    path = std::string(home) + "/.cache/osmium/runtime";
+    if (cache && *cache) {
+      path = cache;
+      if (path.back() != '/') path.push_back('/');
+      path += "osmium/runtime";
+    } else {
+      if (!home || !*home) return std::nullopt;
+      path = std::string(home) + "/.cache/osmium/runtime";
+    }
   }
   if (path.back() != '/') path.push_back('/');
   path += "osmium-remote.sock";
@@ -77,6 +84,35 @@ bool ProtectedSocket(const std::string& path) {
   struct stat parent {};
   return lstat(directory.c_str(), &parent) == 0 && S_ISDIR(parent.st_mode) &&
          parent.st_uid == getuid() && (parent.st_mode & 0077) == 0;
+}
+
+// Returns true when the path was stale and removed. A successful probe means
+// the broker is alive, so callers must keep retrying and must never unlink it.
+bool RemoveStaleSocket(const std::string& path) {
+  struct stat info {};
+  if (lstat(path.c_str(), &info) != 0) return errno == ENOENT;
+  if (!S_ISSOCK(info.st_mode) || info.st_uid != getuid() ||
+      (info.st_mode & 0077) != 0) return false;
+  const int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+  if (fd >= 0) {
+    sockaddr_un address {};
+    address.sun_family = AF_UNIX;
+    std::strncpy(address.sun_path, path.c_str(), sizeof(address.sun_path) - 1);
+    if (connect(fd, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0) {
+      close(fd);
+      return false;
+    }
+    close(fd);
+  }
+  if (unlink(path.c_str()) != 0 && errno != ENOENT) return false;
+  const auto auth = path + ".auth";
+  struct stat auth_info {};
+  if (lstat(auth.c_str(), &auth_info) == 0 &&
+      S_ISREG(auth_info.st_mode) && auth_info.st_uid == getuid() &&
+      (auth_info.st_mode & 0077) == 0) {
+    unlink(auth.c_str());
+  }
+  return true;
 }
 
 std::optional<std::string> ReadAuthToken(const std::string& socket_path) {
@@ -292,7 +328,20 @@ std::optional<std::string> RequestWithColdStart(const char* argv0,
                          payload + "}";
     return SendRequest(*path, request, kBrokerWaitMs);
   };
-  if (ProtectedSocket(*path)) return send_once();
+  if (ProtectedSocket(*path)) {
+    if (auto response = send_once()) return response;
+    // A protected path may still be a live but temporarily busy broker. Probe
+    // before unlinking, then retry the live endpoint without starting another
+    // GUI instance.
+    if (!RemoveStaleSocket(*path)) {
+      const auto deadline = Clock::now() + std::chrono::milliseconds(kBrokerWaitMs);
+      while (Clock::now() < deadline) {
+        if (auto response = send_once()) return response;
+        usleep(100 * 1000);
+      }
+      return std::nullopt;
+    }
+  }
   if (!StartGui(argv0)) return std::nullopt;
   const auto deadline = Clock::now() + std::chrono::milliseconds(kBrokerWaitMs);
   while (Clock::now() < deadline) {

@@ -117,6 +117,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
   bool _unreachableVisible = false;
   bool _handlingDeepLink = false;
   bool _processingLoginTicket = false;
+  bool _pendingLoginTicketDrain = false;
   bool _remoteSessionOpen = false;
   bool _checkingForUpdate = false;
   MobileUpdate? _pendingUpdate;
@@ -308,9 +309,14 @@ class _HomeShellState extends ConsumerState<HomeShell>
     if (_handlingDeepLink) {
       final login = LoginTicket.tryParse(rawLink);
       if (login != null) {
+        _pendingLoginTicketDrain = true;
         unawaited(ref.read(secureStorageProvider).enqueueLoginTicket(login).then((result) {
           if (result == null && mounted) {
             showMiuixToast(context, 'ticket_storage_unavailable');
+          }
+          if (result == true && mounted && !_processingLoginTicket) {
+            _pendingLoginTicketDrain = false;
+            unawaited(_processQueuedLoginTicket());
           }
         }));
       }
@@ -419,6 +425,10 @@ class _HomeShellState extends ConsumerState<HomeShell>
       }
     } finally {
       _processingLoginTicket = false;
+      if (_pendingLoginTicketDrain && mounted) {
+        _pendingLoginTicketDrain = false;
+        unawaited(_processQueuedLoginTicket());
+      }
     }
   }
 

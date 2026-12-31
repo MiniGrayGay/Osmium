@@ -114,8 +114,15 @@ public static class Program
         WaitForPreviousProcessExit(args);
 
         InitialProtocolUri = FindProtocolUri(args) ?? ProtocolActivationHandoff.Take();
-        if (InitialProtocolUri is { } protocolUri)
-            ProtocolActivationHandoff.Save(protocolUri);
+        if (InitialProtocolUri is { } protocolUri && !ProtocolActivationHandoff.Save(protocolUri))
+        {
+            // Persistence is only needed to bridge a startup update.  If DPAPI
+            // or the user data directory is unavailable, reject this URI in
+            // memory and continue normal WinUI startup without risking a stale
+            // replay on a future launch.
+            InitialProtocolUri = null;
+            ProtocolActivationHandoff.Quarantine();
+        }
 
         LaunchedAtStartup =
             args != null && args.Any(a => string.Equals(a, "--startup", StringComparison.OrdinalIgnoreCase));

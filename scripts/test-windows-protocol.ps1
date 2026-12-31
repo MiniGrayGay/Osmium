@@ -48,6 +48,11 @@ foreach ($required in @('ProtocolActivationHandoff.Take()', 'ProtocolActivationH
         throw "Activation handoff smoke check failed. Missing: $required"
     }
 }
+foreach ($required in @('bool Save(Uri uri)', 'ReportSaveFailure', 'if (InitialProtocolUri is { } protocolUri && !ProtocolActivationHandoff.Save(protocolUri))', 'CryptographicException')) {
+    if (($program + $handoff) -notlike "*$required*") {
+        throw "Fail-soft activation save smoke check failed. Missing: $required"
+    }
+}
 foreach ($required in @('ProtocolActivationHandoff.Clear()', 'ProtocolActivationHandoff.Quarantine()')) {
     if (($app + $handoff) -notlike "*$required*") {
         throw "Activation stale-handoff smoke check failed. Missing: $required"

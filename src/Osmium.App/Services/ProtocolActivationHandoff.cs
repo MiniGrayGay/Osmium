@@ -1,5 +1,6 @@
 using System.Text;
 using System.Security.Cryptography;
+using System.Diagnostics;
 using Osmium.Core.Helpers;
 
 namespace Osmium.App.Services;
@@ -19,20 +20,45 @@ internal static class ProtocolActivationHandoff
         }
     }
 
-    internal static void Save(Uri uri)
+    internal static bool Save(Uri uri)
     {
-        if (!OsmiumUrlSchema.TryParse(uri, out _)) return;
+        if (!OsmiumUrlSchema.TryParse(uri, out _)) return false;
         byte[] plain = Encoding.UTF8.GetBytes(uri.AbsoluteUri);
         try
         {
             byte[]? cipher = DpapiStorageHelper.ProtectBytes(plain, Entropy, "Osmium protocol activation", false);
-            if (cipher != null) DpapiStorageHelper.WriteBytesAtomic(FilePath, cipher);
+            if (cipher == null) return false;
+            DpapiStorageHelper.WriteBytesAtomic(FilePath, cipher);
+            return true;
+        }
+        catch (IOException error)
+        {
+            ReportSaveFailure(error);
+            return false;
+        }
+        catch (UnauthorizedAccessException error)
+        {
+            ReportSaveFailure(error);
+            return false;
+        }
+        catch (CryptographicException error)
+        {
+            ReportSaveFailure(error);
+            return false;
+        }
+        catch (InvalidOperationException error)
+        {
+            ReportSaveFailure(error);
+            return false;
         }
         finally
         {
             CryptographicOperations.ZeroMemory(plain);
         }
     }
+
+    private static void ReportSaveFailure(Exception error) =>
+        Trace.WriteLine($"Protocol activation handoff unavailable: {error.GetType().Name} (0x{error.HResult:X8})");
 
     internal static Uri? Take()
     {

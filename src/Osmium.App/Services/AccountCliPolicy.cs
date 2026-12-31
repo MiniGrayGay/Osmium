@@ -4,11 +4,11 @@ namespace Osmium.App.Services;
 
 internal static class AccountCliPolicy
 {
-    internal static bool IsLoginKeyFlags(bool keyStdin, bool codeStdin, bool json) =>
+    internal static bool IsLoginKeyFlags(bool keyStdin, bool codeStdin, bool acceptAgreements, bool json) =>
         json && keyStdin;
 
-    internal static bool IsWhoAmIFlags(bool keyStdin, bool codeStdin, bool json) =>
-        json && !keyStdin && !codeStdin;
+    internal static bool IsWhoAmIFlags(bool keyStdin, bool codeStdin, bool acceptAgreements, bool json) =>
+        json && !keyStdin && !codeStdin && !acceptAgreements;
 
     internal static bool ShouldReadCode(bool codeStdin, bool requiresTwoFa) =>
         codeStdin && requiresTwoFa;

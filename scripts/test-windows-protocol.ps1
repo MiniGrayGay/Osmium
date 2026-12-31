@@ -17,7 +17,9 @@ foreach ($required in @(
     'procedure InstallRequiredComponents',
     'ExecRequiredComponent',
     'Setup will be aborted',
-    'PayloadExcludes'
+    'PayloadExcludes',
+    'ProcessorArchitecture <> paX64',
+    'ProcessorArchitecture <> paArm64'
 )) {
     if ($source -notlike "*$required*") {
         throw "Installer protocol smoke check failed. Missing: $required"
@@ -31,10 +33,24 @@ foreach ($required in @('Registry.CurrentUser', 'Software\Classes\osmium', 'Dele
     }
 }
 
+$cli = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/Osmium.App/Services/DeploymentCli.cs') -Raw
+foreach ($required in @('--accept-agreements', 'TryAcceptCurrentAgreements', 'SetAgreementConsent')) {
+    if ($cli -notlike "*$required*") {
+        throw "Agreement consent smoke check failed. Missing: $required"
+    }
+}
+
 $program = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/Osmium.App/Program.cs') -Raw
+$app = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/Osmium.App/App.xaml.cs') -Raw
+$handoff = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/Osmium.App/Services/ProtocolActivationHandoff.cs') -Raw
 foreach ($required in @('ProtocolActivationHandoff.Take()', 'ProtocolActivationHandoff.Save(protocolUri)')) {
     if ($program -notlike "*$required*") {
         throw "Activation handoff smoke check failed. Missing: $required"
+    }
+}
+foreach ($required in @('ProtocolActivationHandoff.Clear()', 'ProtocolActivationHandoff.Quarantine()')) {
+    if (($app + $handoff) -notlike "*$required*") {
+        throw "Activation stale-handoff smoke check failed. Missing: $required"
     }
 }
 

@@ -69,4 +69,23 @@ internal static class ProtocolActivationHandoff
     }
 
     internal static void Clear() => DpapiStorageHelper.SecureDeleteFile(FilePath);
+
+    internal static void Quarantine()
+    {
+        string path = FilePath;
+        if (!File.Exists(path)) return;
+        string rejected = path + ".rejected";
+        try
+        {
+            File.Move(path, rejected, overwrite: true);
+        }
+        catch (IOException)
+        {
+            Clear();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            Clear();
+        }
+    }
 }

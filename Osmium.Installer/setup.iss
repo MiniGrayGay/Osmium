@@ -245,9 +245,9 @@ begin
     MessageText := FmtMessage(CustomMessage('WindowsBuildTooOld'), [
       Format('%d.%d.%d', [Version.Major, Version.Minor, Version.Build])])
 #if TargetArch == "arm64"
-  else if not IsArm64 then
+  else if ProcessorArchitecture <> paArm64 then
 #else
-  else if not IsX64Compatible then
+  else if ProcessorArchitecture <> paX64 then
 #endif
     MessageText := FmtMessage(CustomMessage('WrongArchitecture'), [GetWindowsArchitectureName])
   else

@@ -178,7 +178,10 @@ public partial class App : Application
         MainWindowInstance?.DispatcherQueue?.TryEnqueue(() =>
         {
             MainWindowInstance?.RestoreFromTray();
-            RouteActivation(Program.FindProtocolUri(e));
+            if (RouteActivation(Program.FindProtocolUri(e)))
+                ProtocolActivationHandoff.Clear();
+            else
+                ProtocolActivationHandoff.Quarantine();
         });
     }
 
@@ -238,8 +241,10 @@ public partial class App : Application
                 // AppInstance redirected activation.
                 MainWindowInstance.DispatcherQueue.TryEnqueue(() =>
                 {
-                    RouteActivation(initialUri);
-                    ProtocolActivationHandoff.Clear();
+                    if (RouteActivation(initialUri))
+                        ProtocolActivationHandoff.Clear();
+                    else
+                        ProtocolActivationHandoff.Quarantine();
                 });
             }
         }
@@ -248,9 +253,9 @@ public partial class App : Application
         if (!Program.StartupUpdateChecked) _ = CheckForUpdateAsync();
     }
 
-    private void RouteActivation(Uri? uri)
+    private bool RouteActivation(Uri? uri)
     {
-        if (MainWindowInstance is not { } window || !OsmiumUrlSchema.TryParse(uri, out var route)) return;
+        if (MainWindowInstance is not { } window || !OsmiumUrlSchema.TryParse(uri, out var route)) return false;
 
         window.RestoreFromTray();
         switch (route.Kind)
@@ -266,6 +271,8 @@ public partial class App : Application
                 window.NavigateToAccount();
                 break;
         }
+
+        return true;
     }
 
     public LanguageRestartAction RequestLanguageRestart(string targetLanguage)

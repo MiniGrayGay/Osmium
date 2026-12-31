@@ -78,6 +78,8 @@ internal static class DeploymentCli
 
     private static int RunAccount(string[] args)
     {
+        if (args is ["--help"] or ["-h"])
+            return Result(new { help = LocalizationService.GetString("Cli_AccountHelp") });
         if (args.Length == 0) return Error("Cli_Input", 2);
         return args[0].ToLowerInvariant() switch
         {
@@ -102,6 +104,8 @@ internal static class DeploymentCli
             var settings = new SettingsService();
             using var log = new LoggingService(settings.DataDirectory);
             using var account = new AccountService(settings, log);
+            if (flags.AcceptAgreements && !TryAcceptCurrentAgreements(account))
+                return AgreementsFailure();
 
             // Always make the first request without a code.  This lets a
             // passwordless account finish without a second stdin read and
@@ -164,7 +168,7 @@ internal static class DeploymentCli
     private static bool ParseAccountFlags(string[] args, bool requireKey, out AccountCliFlags flags)
     {
         flags = default;
-        bool keyStdin = false, codeStdin = false, json = false;
+        bool keyStdin = false, codeStdin = false, acceptAgreements = false, json = false;
         foreach (string arg in args)
         {
             switch (arg.ToLowerInvariant())
@@ -175,6 +179,9 @@ internal static class DeploymentCli
                 case "--code-stdin" when !codeStdin:
                     codeStdin = true;
                     break;
+                case "--accept-agreements" when !acceptAgreements:
+                    acceptAgreements = true;
+                    break;
                 case "--json" when !json:
                     json = true;
                     break;
@@ -183,10 +190,10 @@ internal static class DeploymentCli
             }
         }
 
-        flags = new AccountCliFlags(keyStdin, codeStdin, json);
+        flags = new AccountCliFlags(keyStdin, codeStdin, acceptAgreements, json);
         return requireKey
-            ? AccountCliPolicy.IsLoginKeyFlags(keyStdin, codeStdin, json)
-            : AccountCliPolicy.IsWhoAmIFlags(keyStdin, codeStdin, json);
+            ? AccountCliPolicy.IsLoginKeyFlags(keyStdin, codeStdin, acceptAgreements, json)
+            : AccountCliPolicy.IsWhoAmIFlags(keyStdin, codeStdin, acceptAgreements, json);
     }
 
     private static string? ReadSecretLine(int maxLength)
@@ -208,6 +215,25 @@ internal static class DeploymentCli
             return AccountSnapshot(account);
         return AccountFailure(result, account);
     }
+
+    private static bool TryAcceptCurrentAgreements(AccountService account)
+    {
+        var agreements = account.GetAgreementsAsync().GetAwaiter().GetResult();
+        if (agreements == null) return false;
+        account.SetAgreementConsent(account.GetServiceBaseUri(), agreements);
+        return account.HasAgreementConsent;
+    }
+
+    private static int AgreementsFailure() => Result(new
+    {
+        ok = false,
+        authenticated = false,
+        status = "AGREEMENTS_REQUIRED",
+        error = "AGREEMENTS_REQUIRED",
+        code = OsmiumErrorCode.AgreementsRequired,
+        httpStatus = 428,
+        agreementsRequired = true
+    }, 1);
 
     private static int AccountFailure<T>(AccountApiResult<T> result, AccountService account)
     {
@@ -253,7 +279,7 @@ internal static class DeploymentCli
         });
     }
 
-    private readonly record struct AccountCliFlags(bool KeyStdin, bool CodeStdin, bool Json);
+    private readonly record struct AccountCliFlags(bool KeyStdin, bool CodeStdin, bool AcceptAgreements, bool Json);
 
     private static int Status(SettingsService profile, string? generated = null)
     {

@@ -113,19 +113,27 @@ internal static class DeploymentCli
             var first = account.LoginWithKeyAsync(key).GetAwaiter().GetResult();
             if (first.RequiresTwoFa)
             {
-                if (!AccountCliPolicy.ShouldReadCode(flags.CodeStdin, first.RequiresTwoFa) ||
+                if ((!flags.CodeStdin && !flags.EmailCodeStdin) ||
                     first.TwoFaChallenge is not { TwoFaToken.Length: > 0 } challenge)
                     return AccountFailure(first, account);
 
+                bool useEmail = flags.EmailCodeStdin;
+                if (useEmail)
+                {
+                    var sent = account.SendTwoFaEmailAsync(challenge.TwoFaToken).GetAwaiter().GetResult();
+                    if (sent.RequiresCaptcha || !sent.Ok)
+                        return AccountFailure(sent, account, "email");
+                }
+
                 // Read the optional code only after the service explicitly
-                // asks for TWO_FA_REQUIRED.  A no-2FA login therefore never
-                // blocks waiting for a code that it cannot use.
+                // asks for TWO_FA_REQUIRED and, for email mode, after the
+                // service confirms that the email was sent.
                 string? code = ReadSecretLine(8);
                 if (code == null || !IsTotpInput(code)) return Error("Cli_Input", 2);
-                var verified = account.VerifyTwoFaLoginAsync(challenge.TwoFaToken, code).GetAwaiter().GetResult();
+                var verified = account.VerifyTwoFaLoginAsync(challenge.TwoFaToken, code, useEmail).GetAwaiter().GetResult();
                 if (verified.Ok && verified.Data is { Stoken.Length: > 0, Ltoken.Length: > 0 } session)
                     account.ApplyLoginSession(session.Email, session);
-                return AccountResult(verified, account);
+                return AccountResult(verified, account, useEmail ? "email" : "totp");
             }
 
             if (first.Ok && first.Data is { Stoken.Length: > 0, Ltoken.Length: > 0 })
@@ -168,7 +176,7 @@ internal static class DeploymentCli
     private static bool ParseAccountFlags(string[] args, bool requireKey, out AccountCliFlags flags)
     {
         flags = default;
-        bool keyStdin = false, codeStdin = false, acceptAgreements = false, json = false;
+        bool keyStdin = false, codeStdin = false, emailCodeStdin = false, acceptAgreements = false, json = false;
         foreach (string arg in args)
         {
             switch (arg.ToLowerInvariant())
@@ -178,6 +186,9 @@ internal static class DeploymentCli
                     break;
                 case "--code-stdin" when !codeStdin:
                     codeStdin = true;
+                    break;
+                case "--email-code-stdin" when !emailCodeStdin:
+                    emailCodeStdin = true;
                     break;
                 case "--accept-agreements" when !acceptAgreements:
                     acceptAgreements = true;
@@ -190,10 +201,10 @@ internal static class DeploymentCli
             }
         }
 
-        flags = new AccountCliFlags(keyStdin, codeStdin, acceptAgreements, json);
+        flags = new AccountCliFlags(keyStdin, codeStdin, emailCodeStdin, acceptAgreements, json);
         return requireKey
-            ? AccountCliPolicy.IsLoginKeyFlags(keyStdin, codeStdin, acceptAgreements, json)
-            : AccountCliPolicy.IsWhoAmIFlags(keyStdin, codeStdin, acceptAgreements, json);
+            ? AccountCliPolicy.IsLoginKeyFlags(keyStdin, codeStdin, emailCodeStdin, acceptAgreements, json)
+            : AccountCliPolicy.IsWhoAmIFlags(keyStdin, codeStdin, emailCodeStdin, acceptAgreements, json);
     }
 
     private static string? ReadSecretLine(int maxLength)
@@ -209,11 +220,12 @@ internal static class DeploymentCli
     private static bool IsTotpInput(string value) =>
         value.Length is 6 or 8 && value.All(char.IsAsciiDigit);
 
-    private static int AccountResult(AccountApiResult<AccountLoginSessionData> result, AccountService account)
+    private static int AccountResult(AccountApiResult<AccountLoginSessionData> result, AccountService account,
+        string? factor = null)
     {
         if (result.Ok && result.Data is { Stoken.Length: > 0, Ltoken.Length: > 0 })
             return AccountSnapshot(account);
-        return AccountFailure(result, account);
+        return AccountFailure(result, account, factor);
     }
 
     private static bool TryAcceptCurrentAgreements(AccountService account)
@@ -235,7 +247,7 @@ internal static class DeploymentCli
         agreementsRequired = true
     }, 1);
 
-    private static int AccountFailure<T>(AccountApiResult<T> result, AccountService account)
+    private static int AccountFailure<T>(AccountApiResult<T> result, AccountService account, string? factor = null)
     {
         string name = AccountCliPolicy.ErrorName(result.Code);
 
@@ -250,6 +262,7 @@ internal static class DeploymentCli
             httpStatus = result.HttpStatusCode,
             twoFaRequired = result.RequiresTwoFa,
             captchaRequired = result.RequiresCaptcha,
+            factor,
             retryAfterSeconds = result.RetryAfter.HasValue
                 ? (int?)Math.Max(0, (int)Math.Ceiling(result.RetryAfter.Value.TotalSeconds))
                 : null
@@ -279,7 +292,8 @@ internal static class DeploymentCli
         });
     }
 
-    private readonly record struct AccountCliFlags(bool KeyStdin, bool CodeStdin, bool AcceptAgreements, bool Json);
+    private readonly record struct AccountCliFlags(bool KeyStdin, bool CodeStdin, bool EmailCodeStdin,
+        bool AcceptAgreements, bool Json);
 
     private static int Status(SettingsService profile, string? generated = null)
     {

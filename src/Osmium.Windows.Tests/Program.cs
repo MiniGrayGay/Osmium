@@ -41,15 +41,26 @@ foreach (string malformed in new[]
 
 Check(login.ToString() == "Login", "route values are not included in diagnostics");
 
-Check(AccountCliPolicy.IsLoginKeyFlags(keyStdin: true, codeStdin: false, acceptAgreements: false, json: true),
+Check(AccountCliPolicy.IsLoginKeyFlags(keyStdin: true, codeStdin: false, emailCodeStdin: false,
+        acceptAgreements: false, json: true),
     "login-key accepts key-only stdin");
-Check(!AccountCliPolicy.IsLoginKeyFlags(keyStdin: false, codeStdin: false, acceptAgreements: false, json: true),
+Check(!AccountCliPolicy.IsLoginKeyFlags(keyStdin: false, codeStdin: false, emailCodeStdin: false,
+        acceptAgreements: false, json: true),
     "login-key still requires key stdin");
-Check(AccountCliPolicy.IsLoginKeyFlags(keyStdin: true, codeStdin: false, acceptAgreements: true, json: true),
+Check(AccountCliPolicy.IsLoginKeyFlags(keyStdin: true, codeStdin: false, emailCodeStdin: false,
+        acceptAgreements: true, json: true),
     "login-key explicit agreements flag");
-Check(AccountCliPolicy.IsWhoAmIFlags(keyStdin: false, codeStdin: false, acceptAgreements: false, json: true),
+Check(AccountCliPolicy.IsLoginKeyFlags(keyStdin: true, codeStdin: false, emailCodeStdin: true,
+        acceptAgreements: false, json: true),
+    "login-key email code flags");
+Check(!AccountCliPolicy.IsLoginKeyFlags(keyStdin: true, codeStdin: true, emailCodeStdin: true,
+        acceptAgreements: false, json: true),
+    "login-key rejects mixed TOTP and email flags");
+Check(AccountCliPolicy.IsWhoAmIFlags(keyStdin: false, codeStdin: false, emailCodeStdin: false,
+        acceptAgreements: false, json: true),
     "whoami JSON flags");
-Check(!AccountCliPolicy.IsWhoAmIFlags(keyStdin: false, codeStdin: false, acceptAgreements: true, json: true),
+Check(!AccountCliPolicy.IsWhoAmIFlags(keyStdin: false, codeStdin: false, emailCodeStdin: false,
+        acceptAgreements: true, json: true),
     "whoami rejects agreement flag");
 Check(!AccountCliPolicy.ShouldReadCode(codeStdin: true, requiresTwoFa: false),
     "no-2FA does not read code stdin");

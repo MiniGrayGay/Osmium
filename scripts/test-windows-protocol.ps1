@@ -34,7 +34,7 @@ foreach ($required in @('Registry.CurrentUser', 'Software\Classes\osmium', 'Dele
 }
 
 $cli = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/Osmium.App/Services/DeploymentCli.cs') -Raw
-foreach ($required in @('--accept-agreements', 'TryAcceptCurrentAgreements', 'SetAgreementConsent')) {
+foreach ($required in @('--accept-agreements', '--email-code-stdin', 'TryAcceptCurrentAgreements', 'SetAgreementConsent', 'SendTwoFaEmailAsync', 'factor')) {
     if ($cli -notlike "*$required*") {
         throw "Agreement consent smoke check failed. Missing: $required"
     }

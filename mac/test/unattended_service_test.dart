@@ -340,6 +340,21 @@ void main() {
       expect(await storage.loadTemporaryCode(), 'TEMP02');
       expect(await storage.loadFixedAccessCode(), 'Fixed02');
     });
+
+    test('EphemeralSecureStorageService gates login tickets in memory', () async {
+      final storage = EphemeralSecureStorageService();
+      final ticket = LoginTicket(
+        'ticket-ephemeral',
+        state: 'state-ephemeral',
+        createdAtMs: DateTime.now().millisecondsSinceEpoch,
+      );
+      expect(await storage.enqueueLoginTicket(ticket), isTrue);
+      expect((await storage.loadPendingLoginTickets())?.single.ticket,
+          'ticket-ephemeral');
+      expect(await storage.beginLoginTicket(ticket), isTrue);
+      expect(await storage.completeLoginTicket(ticket, consumed: true), isTrue);
+      expect(await storage.beginLoginTicket(ticket), isFalse);
+    });
   });
 
   group('MacSystemServiceStatus & ActionResult', () {

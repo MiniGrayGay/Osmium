@@ -2870,6 +2870,81 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     }
   }
 
+  /// Unified queue gate for deep-link ticket exchanges. It owns enqueue,
+  /// in-flight claiming, consumption, and persistence failure reporting.
+  Future<AccountApiResult<AccountSessionData>> processLoginTicket({
+    required LoginTicket ticket,
+    required DeviceIdentity identity,
+  }) async {
+    final queued = await _secureStorage.enqueueLoginTicket(ticket);
+    if (queued == null) {
+      return const AccountApiResult(
+        ok: false,
+        httpStatusCode: 503,
+        message: 'ticket_storage_unavailable',
+      );
+    }
+    if (!queued) {
+      await _secureStorage.loadPendingLoginTickets();
+      return const AccountApiResult(
+        ok: false,
+        httpStatusCode: 409,
+        message: 'login_ticket_expired_or_consumed',
+      );
+    }
+    final pending = await _secureStorage.loadPendingLoginTickets();
+    if (pending == null) {
+      return const AccountApiResult(
+        ok: false,
+        httpStatusCode: 503,
+        message: 'ticket_storage_unavailable',
+      );
+    }
+    final current = pending.where((item) => item.ticket == ticket.ticket).firstOrNull;
+    if (current == null) {
+      return const AccountApiResult(
+        ok: false,
+        httpStatusCode: 409,
+        message: 'login_ticket_expired_or_consumed',
+      );
+    }
+    final started = await _secureStorage.beginLoginTicket(current);
+    if (started != true) {
+      return AccountApiResult(
+        ok: false,
+        httpStatusCode: started == null ? 503 : 409,
+        message: started == null
+            ? 'ticket_storage_unavailable'
+            : 'login_ticket_in_flight_or_consumed',
+      );
+    }
+    try {
+      final result = await loginWithTicket(
+        ticket: current.ticket,
+        state: current.state,
+        identity: identity,
+      );
+      final permanent = result.ok ||
+          result.message == 'unsupported_ticket_exchange' ||
+          result.message == 'invalid_login_ticket';
+      final persisted = await _secureStorage.completeLoginTicket(
+        current,
+        consumed: permanent,
+      );
+      if (permanent && !persisted) {
+        return const AccountApiResult(
+          ok: false,
+          httpStatusCode: 503,
+          message: 'ticket_storage_unavailable',
+        );
+      }
+      return result;
+    } catch (_) {
+      await _secureStorage.completeLoginTicket(current, consumed: false);
+      rethrow;
+    }
+  }
+
   Future<AccountApiResult<LoginKeysListData>> fetchLoginKeys() async {
     if (!isLoggedIn) {
       return AccountApiResult(

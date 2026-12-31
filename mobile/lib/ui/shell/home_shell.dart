@@ -308,9 +308,11 @@ class _HomeShellState extends ConsumerState<HomeShell>
     if (_handlingDeepLink) {
       final login = LoginTicket.tryParse(rawLink);
       if (login != null) {
-        unawaited(
-          ref.read(secureStorageProvider).enqueueLoginTicket(login),
-        );
+        unawaited(ref.read(secureStorageProvider).enqueueLoginTicket(login).then((result) {
+          if (result == null && mounted) {
+            showMiuixToast(context, 'ticket_storage_unavailable');
+          }
+        }));
       }
       return;
     }
@@ -324,7 +326,18 @@ class _HomeShellState extends ConsumerState<HomeShell>
       final login = LoginTicket.tryParse(rawLink);
       if (login != null) {
         final storage = ref.read(secureStorageProvider);
-        await storage.enqueueLoginTicket(login);
+        final queued = await storage.enqueueLoginTicket(login);
+        if (queued != true) {
+          if (mounted) {
+            showMiuixToast(
+              context,
+              queued == null
+                  ? 'ticket_storage_unavailable'
+                  : 'login_ticket_expired_or_consumed',
+            );
+          }
+          return;
+        }
         await _processQueuedLoginTicket();
         return;
       }
@@ -357,6 +370,10 @@ class _HomeShellState extends ConsumerState<HomeShell>
     try {
       final storage = ref.read(secureStorageProvider);
       final pending = await storage.loadPendingLoginTickets();
+      if (pending == null) {
+        if (mounted) showMiuixToast(context, 'ticket_storage_unavailable');
+        return;
+      }
       if (pending.isEmpty || !mounted) return;
       final ticket = pending.first;
       final app = ref.read(appControllerProvider);
@@ -364,18 +381,22 @@ class _HomeShellState extends ConsumerState<HomeShell>
         // Do not present a login screen for a protocol that the server/client
         // pair cannot exchange yet.  Consume the failed one-time ticket so a
         // cold-start queue cannot repeatedly pretend this flow is available.
-        final result = await app.accountService.loginWithTicket(
-          ticket: ticket.ticket,
-          state: ticket.state,
+        final result = await app.accountService.processLoginTicket(
+          ticket: ticket,
           identity: app.identity,
         );
-        await storage.completeLoginTicket(ticket, consumed: true);
         if (mounted && result.message.isNotEmpty) {
           showMiuixToast(context, result.message);
         }
         return;
       }
-      if (!await storage.beginLoginTicket(ticket)) return;
+      final started = await storage.beginLoginTicket(ticket);
+      if (started != true) {
+        if (mounted && started == null) {
+          showMiuixToast(context, 'ticket_storage_unavailable');
+        }
+        return;
+      }
       var consumed = false;
       try {
         final loggedIn = await Navigator.of(context).push<bool>(
@@ -388,7 +409,13 @@ class _HomeShellState extends ConsumerState<HomeShell>
         // A successful exchange consumes the one-time ticket. Keep it in the
         // encrypted queue after cancellation or a transient failure so retry
         // remains possible until the short TTL expires.
-        await storage.completeLoginTicket(ticket, consumed: consumed);
+        final persisted = await storage.completeLoginTicket(
+          ticket,
+          consumed: consumed,
+        );
+        if (!persisted && mounted) {
+          showMiuixToast(context, 'ticket_storage_unavailable');
+        }
       }
     } finally {
       _processingLoginTicket = false;

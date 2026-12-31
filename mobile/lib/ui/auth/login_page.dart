@@ -570,8 +570,13 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       );
       if (!mounted) return;
       if (res.needsCaptcha && res.challenge != null) {
-        await _runCaptcha(res.challenge!);
+        final verified = await _runCaptcha(res.challenge!);
         if (!mounted) return;
+        final nextToken = (verified?['two_fa_token'] ?? '').toString().trim();
+        if (nextToken.isNotEmpty) {
+          _openTwoFaDialog(nextToken);
+          return;
+        }
         if (accountSvc.isLoggedIn) {
           setState(() => _twoFaVisible = false);
           Navigator.of(context).pop(true);

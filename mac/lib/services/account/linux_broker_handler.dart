@@ -107,9 +107,8 @@ class LinuxBrokerHandler {
       ).toString(),
     );
     if (parsed == null) return _failure('invalid_login_ticket');
-    final result = await _account.loginWithTicket(
-      ticket: parsed.ticket,
-      state: parsed.state,
+    final result = await _account.processLoginTicket(
+      ticket: parsed,
       identity: _identity(),
     );
     return result.ok && _account.sessionSnapshot != null

@@ -12,6 +12,7 @@ class SecureStorageService {
   static const _kTemporaryCodeKey = 'osmium_temporary_code_v1';
   static const _kPendingLoginTicketsKey = 'osmium_pending_login_tickets_v1';
   static const _kConsumedLoginTicketsKey = 'osmium_consumed_login_tickets_v1';
+  static const _maxPendingLoginTickets = 4;
   static const _loginTicketTtl = Duration(minutes: 10);
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage(
@@ -120,6 +121,7 @@ class SecureStorageService {
           continue;
         }
         result.add(value);
+        if (result.length == _maxPendingLoginTickets) break;
       }
       if (changed) {
         if (result.isEmpty) {
@@ -195,7 +197,7 @@ class SecureStorageService {
       final next = <LoginTicket>[
         value,
         ...current.where((item) => !_sameTicket(item, value)),
-      ];
+      ].take(_maxPendingLoginTickets).toList(growable: false);
       await _storage.write(
         key: _kPendingLoginTicketsKey,
         value: encodePendingLoginTickets(next),
@@ -232,29 +234,42 @@ class SecureStorageService {
     return true;
   }
 
-  Future<void> completeLoginTicket(
+  Future<bool> completeLoginTicket(
     LoginTicket ticket, {
     required bool consumed,
   }) async {
     _inFlightLoginTickets.remove(ticket.ticket);
-    if (!consumed) return;
+    if (!consumed) return true;
     final previous = await _loadConsumedLoginTickets();
-    if (previous == null) return;
+    if (previous == null) return false;
     _consumedLoginTickets
       ..clear()
       ..addAll(previous)
       ..[ticket.ticket] = DateTime.now().millisecondsSinceEpoch;
-    await _persistConsumedLoginTickets();
+    try {
+      await _persistConsumedLoginTickets();
+    } catch (_) {
+      return false;
+    }
     final current = await loadPendingLoginTickets();
-    if (current == null) return;
+    if (current == null) return false;
     final next = current.where((item) => !_sameTicket(item, ticket)).toList();
     if (next.isEmpty) {
-      await _storage.delete(key: _kPendingLoginTicketsKey);
+      try {
+        await _storage.delete(key: _kPendingLoginTicketsKey);
+      } catch (_) {
+        return false;
+      }
     } else {
-      await _storage.write(
-        key: _kPendingLoginTicketsKey,
-        value: encodePendingLoginTickets(next),
-      );
+      try {
+        await _storage.write(
+          key: _kPendingLoginTicketsKey,
+          value: encodePendingLoginTickets(next),
+        );
+      } catch (_) {
+        return false;
+      }
     }
+    return true;
   }
 }

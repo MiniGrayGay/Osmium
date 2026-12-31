@@ -2608,7 +2608,17 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       final permanent = result.ok ||
           result.message == 'unsupported_ticket_exchange' ||
           result.message == 'invalid_login_ticket';
-      await _secureStorage.completeLoginTicket(current, consumed: permanent);
+      final persisted = await _secureStorage.completeLoginTicket(
+        current,
+        consumed: permanent,
+      );
+      if (permanent && !persisted) {
+        return const AccountApiResult(
+          ok: false,
+          httpStatusCode: 503,
+          message: 'ticket_storage_unavailable',
+        );
+      }
       return result;
     } catch (_) {
       await _secureStorage.completeLoginTicket(current, consumed: false);

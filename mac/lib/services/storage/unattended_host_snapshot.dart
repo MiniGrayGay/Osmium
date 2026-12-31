@@ -386,8 +386,8 @@ class EphemeralSecureStorageService extends SecureStorageService {
     return age > _ticketTtl.inMilliseconds || age < -60000;
   }
 
-  static bool _same(LoginTicket left, LoginTicket right) =>
-      left.ticket == right.ticket;
+  static String _identity(LoginTicket ticket) => '${ticket.ticket}\u0000${ticket.state}';
+  static bool _same(LoginTicket left, LoginTicket right) => _identity(left) == _identity(right);
 
   void _pruneConsumed() {
     final now = DateTime.now().millisecondsSinceEpoch;
@@ -430,7 +430,7 @@ class EphemeralSecureStorageService extends SecureStorageService {
             state: value.state,
             createdAtMs: existing.createdAtMs,
           );
-    if (_expired(queued) || _consumedTickets.containsKey(queued.ticket)) return false;
+    if (_expired(queued) || _consumedTickets.containsKey(_identity(queued))) return false;
     _pendingTickets.removeWhere((item) => _same(item, queued));
     _pendingTickets.insert(0, queued);
     if (_pendingTickets.length > _maxPendingTickets) {
@@ -442,9 +442,10 @@ class EphemeralSecureStorageService extends SecureStorageService {
   @override
   Future<bool?> beginLoginTicket(LoginTicket ticket) async {
     _pruneConsumed();
-    if (_expired(ticket) || !_inFlightTickets.add(ticket.ticket)) return false;
-    if (_consumedTickets.containsKey(ticket.ticket)) {
-      _inFlightTickets.remove(ticket.ticket);
+    final identity = _identity(ticket);
+    if (_expired(ticket) || !_inFlightTickets.add(identity)) return false;
+    if (_consumedTickets.containsKey(identity)) {
+      _inFlightTickets.remove(identity);
       return false;
     }
     return true;
@@ -456,9 +457,10 @@ class EphemeralSecureStorageService extends SecureStorageService {
     required bool consumed,
   }) async {
     _pruneConsumed();
-    _inFlightTickets.remove(ticket.ticket);
+    final identity = _identity(ticket);
+    _inFlightTickets.remove(identity);
     if (!consumed) return true;
-    _consumedTickets[ticket.ticket] = DateTime.now().millisecondsSinceEpoch;
+    _consumedTickets[identity] = DateTime.now().millisecondsSinceEpoch;
     _pendingTickets.removeWhere((item) => _same(item, ticket));
     return true;
   }

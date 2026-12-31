@@ -60,7 +60,8 @@ class SecureStorageService {
       ? _storage.delete(key: _kFixedAccessCodeKey)
       : _storage.write(key: _kFixedAccessCodeKey, value: code);
 
-  static bool _sameTicket(LoginTicket a, LoginTicket b) => a.ticket == b.ticket;
+  static String _identity(LoginTicket ticket) => '${ticket.ticket}\u0000${ticket.state}';
+  static bool _sameTicket(LoginTicket a, LoginTicket b) => _identity(a) == _identity(b);
 
   static bool _expired(LoginTicket ticket) {
     final created = ticket.createdAtMs;
@@ -189,13 +190,13 @@ class SecureStorageService {
         ..clear()
         ..addAll(consumed);
       await _persistConsumedLoginTickets();
-      if (_consumedLoginTickets.containsKey(parsedTicket.ticket)) {
+      if (_consumedLoginTickets.containsKey(_identity(parsedTicket))) {
         return false;
       }
       final current = await loadPendingLoginTickets();
       if (current == null) return false;
       final existing = current
-          .where((item) => item.ticket == parsedTicket.ticket)
+          .where((item) => _sameTicket(item, parsedTicket))
           .firstOrNull;
       final value = LoginTicket(
         parsedTicket.ticket,
@@ -223,22 +224,28 @@ class SecureStorageService {
   }
 
   Future<bool?> beginLoginTicket(LoginTicket ticket) async {
-    if (_expired(ticket) || _inFlightLoginTickets.contains(ticket.ticket)) {
+    final identity = _identity(ticket);
+    if (_expired(ticket) || _inFlightLoginTickets.contains(identity)) {
       return false;
     }
     // Claim before keychain I/O to make duplicate deep-link delivery atomic.
-    _inFlightLoginTickets.add(ticket.ticket);
+    _inFlightLoginTickets.add(identity);
     final consumed = await _loadConsumedLoginTickets();
     if (consumed == null) {
-      _inFlightLoginTickets.remove(ticket.ticket);
+      _inFlightLoginTickets.remove(identity);
       return null;
     }
     _consumedLoginTickets
       ..clear()
       ..addAll(consumed);
-    await _persistConsumedLoginTickets();
-    if (_consumedLoginTickets.containsKey(ticket.ticket)) {
-      _inFlightLoginTickets.remove(ticket.ticket);
+    try {
+      await _persistConsumedLoginTickets();
+    } catch (_) {
+      _inFlightLoginTickets.remove(identity);
+      return null;
+    }
+    if (_consumedLoginTickets.containsKey(identity)) {
+      _inFlightLoginTickets.remove(identity);
       return false;
     }
     return true;
@@ -248,14 +255,15 @@ class SecureStorageService {
     LoginTicket ticket, {
     required bool consumed,
   }) async {
-    _inFlightLoginTickets.remove(ticket.ticket);
+    final identity = _identity(ticket);
+    _inFlightLoginTickets.remove(identity);
     if (!consumed) return true;
     final previous = await _loadConsumedLoginTickets();
     if (previous == null) return false;
     _consumedLoginTickets
       ..clear()
       ..addAll(previous)
-      ..[ticket.ticket] = DateTime.now().millisecondsSinceEpoch;
+      ..[identity] = DateTime.now().millisecondsSinceEpoch;
     try {
       await _persistConsumedLoginTickets();
     } catch (_) {

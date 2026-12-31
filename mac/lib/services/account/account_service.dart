@@ -2521,9 +2521,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     }
   }
 
-  /// The desktop deep-link consumer keeps ticket exchange behind an adapter.
-  /// No server ticket endpoint is available yet, so never treat a ticket as a
-  /// login key or issue a speculative network request.
+  /// Exchanges a one-time deep-link ticket using the same envelope and
+  /// agreement gates as the other anonymous sign-in flows.
   Future<AccountApiResult<AccountSessionData>> loginWithTicket({
     required String ticket,
     String state = '',
@@ -2542,12 +2541,50 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         message: 'invalid_login_ticket',
       );
     }
-    return const AccountApiResult(
-      ok: false,
-      httpStatusCode: 501,
-      code: OsmiumErrorCode.unsupportedTicketExchange,
-      message: 'unsupported_ticket_exchange',
-    );
+    try {
+      final resp = await _dio.post<dynamic>(
+        '/api/auth/login/ticket',
+        data: {
+          'ticket': ticket.trim(),
+          'state': state.trim(),
+          'target': 'desktop',
+          'scope': 'client',
+          'target_scope': 'client',
+          'platform': _oauthPlatform,
+          'device_id': identity.deviceId,
+          'device_name': identity.deviceName,
+          'os_version': OsmiumConstants.osVersion,
+          'device_secret': identity.deviceSecret,
+        },
+        options: Options(followRedirects: false),
+      );
+      final parsed = _parseEnvelope<AccountSessionData>(
+        resp,
+        AccountSessionData.fromLoginPayload,
+      );
+      if (parsed.needsCaptcha || parsed.requiresTwoFa) return parsed;
+      if (!parsed.ok) {
+        return AccountApiResult(
+          ok: false,
+          httpStatusCode: parsed.httpStatusCode,
+          code: parsed.code,
+          retryAfterSec: parsed.retryAfterSec,
+          message: _formatAccountError(
+            parsed.code,
+            parsed.httpStatusCode,
+            parsed.message.isNotEmpty ? parsed.message : appStrings.signInFailed,
+            retryAfterSec: parsed.retryAfterSec,
+          ),
+        );
+      }
+      return await _finishSignIn(parsed, parsed.data);
+    } catch (e) {
+      return AccountApiResult(
+        ok: false,
+        httpStatusCode: 0,
+        message: appStrings.networkException(e),
+      );
+    }
   }
 
   /// Controlled deep-link entry point. Native URL delivery is optional on
@@ -2581,7 +2618,9 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         message: 'ticket_storage_unavailable',
       );
     }
-    final current = pending.where((item) => item.ticket == ticket.ticket).firstOrNull;
+    final current = pending.where(
+      (item) => item.ticket == ticket.ticket && item.state == ticket.state,
+    ).firstOrNull;
     if (current == null) {
       return const AccountApiResult(
         ok: false,

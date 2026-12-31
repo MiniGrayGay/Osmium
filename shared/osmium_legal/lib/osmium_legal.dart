@@ -12,6 +12,7 @@ class AgreementGate extends Interceptor with ChangeNotifier {
   static const _protected = {
     '/api/auth/login',
     '/api/auth/login/key',
+    '/api/auth/login/ticket',
     '/api/auth/login/2fa/verify',
     '/api/auth/login/2fa/email/send-code',
     '/api/auth/login/passkey/options',

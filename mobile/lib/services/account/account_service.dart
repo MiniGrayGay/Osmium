@@ -36,7 +36,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     AccountSessionData? savedSession,
     LoginTicketExchangeAdapter? ticketExchange,
   }) : _session = savedSession,
-       _ticketExchange = ticketExchange ?? const UnsupportedLoginTicketExchange() {
+       _providedTicketExchange = ticketExchange {
     _dio =
         dio ??
         Dio(
@@ -53,12 +53,21 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
           ),
         );
     agreements = AgreementGate(_dio);
+    _ticketExchange = _providedTicketExchange ?? HttpLoginTicketExchange(
+      dio: _dio,
+      osVersion: mobilePlatformName,
+      parse: (response) => _parseEnvelope<Map<String, dynamic>>(
+        response,
+        (data) => data,
+      ),
+    );
   }
 
   late final AgreementGate agreements;
 
   final SecureStorageService _secureStorage;
-  final LoginTicketExchangeAdapter _ticketExchange;
+  final LoginTicketExchangeAdapter? _providedTicketExchange;
+  late final LoginTicketExchangeAdapter _ticketExchange;
   late final Dio _dio;
   final mailDelivery = MailDeliveryMonitor();
   String _apiBaseUrl = OsmiumConstants.defaultApiBaseUrl;
@@ -2900,7 +2909,9 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         message: 'ticket_storage_unavailable',
       );
     }
-    final current = pending.where((item) => item.ticket == ticket.ticket).firstOrNull;
+    final current = pending.where(
+      (item) => item.ticket == ticket.ticket && item.state == ticket.state,
+    ).firstOrNull;
     if (current == null) {
       return const AccountApiResult(
         ok: false,

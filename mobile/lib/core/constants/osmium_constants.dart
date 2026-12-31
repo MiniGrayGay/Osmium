@@ -60,6 +60,7 @@ class OsmiumErrorCode {
   static const int recoveryEmailAlreadyUsed = 2021;
   static const int recoveryEmailSameAsPrimary = 2022;
   static const int otpExpired = 3007;
+  static const int ticketExpired = 3006;
   static const int otpInvalid = 3008;
   static const int otpTooManyAttempts = 3009;
   static const int otpCooldown = 3010;

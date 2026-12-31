@@ -3,6 +3,7 @@ import 'package:osmium_network/account_session.dart';
 import 'package:osmium_mobile/services/account/login_ticket_exchange.dart';
 import 'package:osmium_mobile/core/models/device_identity.dart';
 import 'package:osmium_mobile/services/storage/secure_storage_service.dart';
+import 'package:osmium_mobile/services/account/account_service.dart';
 
 void main() {
   group('login deep links', () {
@@ -57,6 +58,12 @@ void main() {
     expect(result.ok, isFalse);
     expect(result.httpStatusCode, 501);
     expect(result.message, 'unsupported_ticket_exchange');
+  });
+
+  test('default ticket adapter targets the real exchange endpoint', () {
+    final service = AccountService(SecureStorageService());
+    addTearDown(service.dispose);
+    expect(service.supportsLoginTicketExchange, isTrue);
   });
 
   test('ticket queue serialization writes explicit maps', () {

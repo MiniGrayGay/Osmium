@@ -12,7 +12,8 @@ final class OsmiumNativeBridge: NSObject, FlutterStreamHandler, FlutterSceneLife
   private let inputEvents = OsmiumInputEvents()
   private var video: OsmiumVideoTexture?
   private var linkSink: FlutterEventSink?
-  private var pendingLink: String?
+  private var pendingLinks: [String] = []
+  private let maxPendingLinks = 8
   private var lastWrite: (stamp: Data, revision: Int)?
   private var deferredClear: Data?
   private let remoteClipboardMarker = "org.osmium.clipboard.remote"
@@ -55,25 +56,49 @@ final class OsmiumNativeBridge: NSObject, FlutterStreamHandler, FlutterSceneLife
   }
 
   func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) -> Bool {
-    let links = contexts.map(\.url).filter { $0.scheme?.lowercased() == "osmium" }
+    let links = contexts.map(\.url).filter(isSupportedDeepLink)
     for url in links { receiveLink(url) }
     return !links.isEmpty
   }
 
+  private func isSupportedDeepLink(_ url: URL) -> Bool {
+    guard url.scheme?.lowercased() == "osmium",
+          let host = url.host?.lowercased(),
+          ["qr-login", "oauth-done", "login"].contains(host) else { return false }
+    let forbidden = Set(["key", "login_key", "loginkey", "totp", "otp",
+                         "two_fa_token", "twofatoken"])
+    let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+    guard let components else { return false }
+    if host == "login" {
+      guard url.user == nil, url.port == nil, url.fragment == nil,
+            url.path.isEmpty,
+            components.queryItems?.count == 2,
+            Set(components.queryItems?.map(\.name) ?? []) == Set(["ticket", "state"]),
+            components.queryItems?.allSatisfy({ !($0.value ?? "").isEmpty }) == true else {
+        return false
+      }
+    }
+    return !(components.queryItems ?? []).contains {
+      forbidden.contains($0.name.lowercased())
+    }
+  }
+
   private func receiveLink(_ url: URL) {
+    guard isSupportedDeepLink(url) else { return }
+    let link = url.absoluteString
     if let linkSink {
-      linkSink(url.absoluteString)
+      linkSink(link)
     } else {
-      pendingLink = url.absoluteString
+      if pendingLinks.count >= maxPendingLinks { pendingLinks.removeFirst() }
+      pendingLinks.append(link)
     }
   }
 
   func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
     linkSink = events
-    if let pendingLink {
-      self.pendingLink = nil
-      events(pendingLink)
-    }
+    let links = pendingLinks
+    pendingLinks.removeAll(keepingCapacity: true)
+    for link in links { events(link) }
     return nil
   }
 
@@ -202,9 +227,7 @@ final class OsmiumNativeBridge: NSObject, FlutterStreamHandler, FlutterSceneLife
       let bytes = args?["bytes"] as? FlutterStandardTypedData
       result(bytes.flatMap { compressAvatar($0.data) })
     case "getInitialDeepLink":
-      let link = pendingLink
-      pendingLink = nil
-      result(link)
+      result(pendingLinks.isEmpty ? nil : pendingLinks.removeFirst())
     case "openExternalUrl":
       guard let raw = args?["url"] as? String, let url = URL(string: raw),
             let scheme = url.scheme?.lowercased(), ["https", "http"].contains(scheme) else {

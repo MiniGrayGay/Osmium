@@ -37,6 +37,7 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.ArrayDeque
 import java.util.concurrent.Executors
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -64,7 +65,8 @@ class MainActivity : FlutterActivity() {
     private var pointerCaptureActive = false
     private var pointerCaptureDesired = false
     private var captureTargetView: View? = null
-    private var initialDeepLink: String? = null
+    private val pendingDeepLinks = ArrayDeque<String>()
+    private val maxPendingDeepLinks = 8
     private var deepLinkSink: EventChannel.EventSink? = null
     private var vpnStatus: VpnStatusStream? = null
     private var lanNetworks: LanNetworks? = null
@@ -73,7 +75,7 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         getSystemService(InputManager::class.java)?.registerInputDeviceListener(inputBridge, null)
-        extractDeepLink(intent)?.let { initialDeepLink = it }
+        extractDeepLink(intent)?.let(::enqueueDeepLink)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes.layoutInDisplayCutoutMode =
@@ -113,19 +115,21 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         val link = extractDeepLink(intent) ?: return
+        enqueueDeepLink(link)
+    }
+
+    private fun enqueueDeepLink(link: String) {
         val sink = deepLinkSink
         if (sink != null) {
             runOnUiThread { sink.success(link) }
         } else {
-            initialDeepLink = link
+            if (pendingDeepLinks.size >= maxPendingDeepLinks) pendingDeepLinks.removeFirst()
+            pendingDeepLinks.addLast(link)
         }
     }
 
     private fun extractDeepLink(intent: Intent?): String? {
-        if (intent == null || intent.action != Intent.ACTION_VIEW) return null
-        val uri = intent.data ?: return null
-        if (!uri.scheme.equals("osmium", ignoreCase = true)) return null
-        return uri.toString()
+        return DeepLinkPolicy.extract(intent)
     }
 
     private fun resolveDeviceBrandModel(): String {
@@ -258,6 +262,9 @@ class MainActivity : FlutterActivity() {
         ).setStreamHandler(object : EventChannel.StreamHandler {
             override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
                 deepLinkSink = events
+                if (events != null) {
+                    while (pendingDeepLinks.isNotEmpty()) events.success(pendingDeepLinks.removeFirst())
+                }
             }
 
             override fun onCancel(arguments: Any?) {
@@ -351,9 +358,7 @@ class MainActivity : FlutterActivity() {
                     result.success(null)
                 }
                 "getInitialDeepLink" -> {
-                    val link = initialDeepLink
-                    initialDeepLink = null
-                    result.success(link)
+                    result.success(pendingDeepLinks.pollFirst())
                 }
                 "openExternalUrl" -> {
                     val rawUrl = call.argument<String>("url")?.trim() ?: ""

@@ -1,12 +1,32 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:osmium_network/account_session.dart';
 import 'package:osmium_mac/core/models/account_models.dart';
 import 'package:osmium_mac/core/models/device_identity.dart';
 import 'package:osmium_mac/core/models/osmium_settings.dart';
 import 'package:osmium_mac/services/storage/unattended_host_snapshot.dart';
+import 'package:osmium_mac/services/storage/secure_storage_service.dart';
 
 void main() {
+  test('login ticket tombstones preserve each consumed timestamp', () {
+    final encoded = SecureStorageService.encodeConsumedLoginTickets({
+      'ticket-a': 100,
+      'ticket-b': 200,
+    });
+    expect(encoded, contains('"ticket":"ticket-a"'));
+    expect(encoded, contains('"consumed_at":100'));
+    expect(encoded, contains('"consumed_at":200'));
+    final pending = SecureStorageService.encodePendingLoginTickets([
+      const LoginTicket('ticket-a', state: 'state-a', createdAtMs: 123),
+    ]);
+    expect(pending, contains('"created_at":123'));
+    expect(
+      LoginTicket.tryParse('osmium://login?ticket=t&state=s&extra=x'),
+      isNull,
+    );
+  });
+
   group('UnattendedLaunchMode', () {
     test('detects normal, background, and loginWindow arguments', () {
       expect(UnattendedLaunchMode.fromArgs(const []), UnattendedLaunchMode.normal);
@@ -173,6 +193,8 @@ void main() {
       expect(decoded.accountSession?.userId, 'usr_123456');
       expect(decoded.accountSession?.stoken, 'stoken-secret-value');
       expect(decoded.hasUnattendedCredential, isTrue);
+      expect(validSession.toJson().containsKey('stoken'), isFalse);
+      expect(snapshot.toJson()['account_session'], containsPair('stoken', 'stoken-secret-value'));
 
       final badVersion = Map<String, dynamic>.from(snapshot.toJson())
         ..['schema_version'] = 999;
@@ -303,10 +325,13 @@ void main() {
 
     test('EphemeralSecureStorageService stores credentials in memory only', () async {
       final storage = EphemeralSecureStorageService(
+        initialSession: validSession,
         fixedAccessCode: 'Fixed01',
         temporaryCode: 'TEMP01',
       );
-      expect(await storage.loadAccountSession(), isNull);
+      final restored = await storage.loadAccountSession();
+      expect(restored?.stoken, 'stoken-secret-value');
+      expect(restored?.ltoken, 'ltoken-secret-value');
       expect(await storage.loadFixedAccessCode(), 'Fixed01');
       expect(await storage.loadTemporaryCode(), 'TEMP01');
 
@@ -314,6 +339,62 @@ void main() {
       await storage.saveFixedAccessCode('Fixed02');
       expect(await storage.loadTemporaryCode(), 'TEMP02');
       expect(await storage.loadFixedAccessCode(), 'Fixed02');
+    });
+
+    test('EphemeralSecureStorageService gates login tickets in memory', () async {
+      final storage = EphemeralSecureStorageService();
+      final ticket = LoginTicket(
+        'ticket-ephemeral',
+        state: 'state-ephemeral',
+        createdAtMs: DateTime.now().millisecondsSinceEpoch,
+      );
+      expect(await storage.enqueueLoginTicket(ticket), isTrue);
+      expect((await storage.loadPendingLoginTickets())?.single.ticket,
+          'ticket-ephemeral');
+      expect(await storage.beginLoginTicket(ticket), isTrue);
+      expect(await storage.completeLoginTicket(ticket, consumed: true), isTrue);
+      expect(await storage.beginLoginTicket(ticket), isFalse);
+    });
+
+    test('duplicate ticket delivery keeps the first created_at', () async {
+      final storage = EphemeralSecureStorageService();
+      final first = LoginTicket(
+        'ticket-duplicate',
+        state: 'state',
+        createdAtMs: DateTime.now().millisecondsSinceEpoch - 9 * 60 * 1000,
+      );
+      expect(await storage.enqueueLoginTicket(first), isTrue);
+      expect(
+        await storage.enqueueLoginTicket(
+          LoginTicket(
+            'ticket-duplicate',
+            state: 'state',
+            createdAtMs: DateTime.now().millisecondsSinceEpoch,
+          ),
+        ),
+        isTrue,
+      );
+      final pending = await storage.loadPendingLoginTickets();
+      expect(pending?.single.createdAtMs, first.createdAtMs);
+    });
+
+    test('pending ticket survives a cold-start load until consumed', () async {
+      final storage = EphemeralSecureStorageService();
+      final ticket = LoginTicket(
+        'ticket-cold-start',
+        state: 'state-cold-start',
+        createdAtMs: DateTime.now().millisecondsSinceEpoch,
+      );
+      expect(await storage.enqueueLoginTicket(ticket), isTrue);
+      expect((await storage.loadPendingLoginTickets())?.single.ticket,
+          'ticket-cold-start');
+      expect(await storage.beginLoginTicket(ticket), isTrue);
+      expect(await storage.completeLoginTicket(ticket, consumed: false), isTrue);
+      expect((await storage.loadPendingLoginTickets())?.single.ticket,
+          'ticket-cold-start');
+      expect(await storage.beginLoginTicket(ticket), isTrue);
+      expect(await storage.completeLoginTicket(ticket, consumed: true), isTrue);
+      expect(await storage.loadPendingLoginTickets(), isEmpty);
     });
   });
 

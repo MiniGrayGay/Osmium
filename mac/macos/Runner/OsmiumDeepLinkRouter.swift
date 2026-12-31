@@ -1,0 +1,75 @@
+import Cocoa
+import FlutterMacOS
+
+/// Delivers `osmium://` links to the Flutter engine while retaining links that
+/// arrive before the engine has subscribed to the EventChannel.
+///
+/// AppKit can deliver an open-URL Apple event during application launch, before
+/// `MainFlutterWindow.awakeFromNib` has registered the native plugin. Keeping
+/// this small router outside the plugin makes cold-start and running-instance
+/// delivery use the same path.
+final class OsmiumDeepLinkRouter {
+  static let shared = OsmiumDeepLinkRouter()
+
+  private var pending: [String] = []
+  private var sinks: [UUID: FlutterEventSink] = [:]
+
+  private init() {}
+
+  func receive(_ url: URL) {
+    guard url.scheme?.lowercased() == "osmium" else { return }
+    let link = url.absoluteString
+    guard !link.isEmpty else { return }
+    if sinks.isEmpty {
+      pending.append(link)
+      return
+    }
+    for sink in sinks.values {
+      sink(link)
+    }
+  }
+
+  @discardableResult
+  func takeInitial() -> String? {
+    guard !pending.isEmpty else { return nil }
+    return pending.removeFirst()
+  }
+
+  func addSink(_ sink: @escaping FlutterEventSink) -> UUID {
+    let token = UUID()
+    sinks[token] = sink
+    let queued = pending
+    pending.removeAll(keepingCapacity: true)
+    for link in queued {
+      sink(link)
+    }
+    return token
+  }
+
+  func removeSink(_ token: UUID) {
+    sinks.removeValue(forKey: token)
+  }
+}
+
+final class OsmiumDeepLinkStreamHandler: NSObject, FlutterStreamHandler {
+  private var token: UUID?
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    token = OsmiumDeepLinkRouter.shared.addSink(events)
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    if let token {
+      OsmiumDeepLinkRouter.shared.removeSink(token)
+      self.token = nil
+    }
+    return nil
+  }
+
+  deinit {
+    if let token {
+      OsmiumDeepLinkRouter.shared.removeSink(token)
+    }
+  }
+}

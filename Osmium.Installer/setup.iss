@@ -19,6 +19,11 @@
 #define AppExe        "Osmium.exe"
 #define AppId         "{{D84B93F2-6C1E-4A95-8B27-5E3C1094F6A2}"
 #define MinimumWindowsBuild 17763
+#if TargetArch == "arm64"
+  #define PayloadExcludes ",drivers\\usbip2_ude\\*"
+#else
+  #define PayloadExcludes ""
+#endif
 #ifndef SrcDir
   #define SrcDir      "..\src\Osmium.App\bin\" + TargetPlatform + "\Release\net10.0-windows10.0.26100.0\" + TargetRid
 #endif
@@ -150,7 +155,8 @@ Name: "autostart";      Description: "{cm:TaskAutoStart}";             GroupDesc
 
 [Files]
 Source: "{#SrcDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SrcDir}\*";          DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,*.lib,*.exp,*.xml,BuildHost-*,obj\*"
+Source: "{#SrcDir}\*";          DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,*.lib,*.exp,*.xml,BuildHost-*,obj\*{#PayloadExcludes}"
+Source: "{#SrcDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: InstallRequiredComponents
 
 [Icons]
 Name: "{group}\{#AppName}";          Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: startmenu
@@ -161,10 +167,17 @@ Name: "{autodesktop}\{#AppName}";    Filename: "{app}\{#AppExe}"; WorkingDir: "{
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
     ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\{#AppExe}"" --startup"; \
     Flags: uninsdeletevalue; Tasks: autostart
+Root: HKCU; Subkey: "Software\Classes\osmium"; \
+    ValueType: string; ValueData: "URL:Osmium Protocol"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\osmium"; \
+    ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Classes\osmium\DefaultIcon"; \
+    ValueType: string; ValueData: "{app}\{#AppExe},0"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\osmium\shell\open\command"; \
+    ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""; Flags: uninsdeletekey
 
 [Run]
-Filename: "{app}\{#AppExe}"; Parameters: "--install-service"; StatusMsg: "{cm:InstallingService}"; Flags: runhidden waituntilterminated; BeforeInstall: ReleaseInstallLock
-Filename: "{app}\{#AppExe}"; Parameters: "--install-drivers"; StatusMsg: "{cm:InstallingDrivers}"; Flags: runhidden waituntilterminated; Tasks: installdrivers
+Filename: "{app}\{#AppExe}"; Parameters: "--register-protocol"; Flags: runhidden waituntilterminated runasoriginaluser
 Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Description: "{cm:LaunchOsmium}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent runasoriginaluser; Check: IsRemoteUpdate
 
@@ -208,6 +221,14 @@ var
   InstallLock: THandle;
   InnoLock: THandle;
   DownloadPage: TDownloadWizardPage;
+  GInstallHadExistingApp: Boolean;
+  GServiceWasPresent: Boolean;
+  GServiceWasRunning: Boolean;
+  GServiceInstallAttempted: Boolean;
+  GDriversInstallAttempted: Boolean;
+  GInstallFailure: Boolean;
+  GRollbackStarted: Boolean;
+  GRollbackFailed: Boolean;
 
 function GetWindowsArchitectureName: string;
 begin
@@ -232,9 +253,9 @@ begin
     MessageText := FmtMessage(CustomMessage('WindowsBuildTooOld'), [
       Format('%d.%d.%d', [Version.Major, Version.Minor, Version.Build])])
 #if TargetArch == "arm64"
-  else if not IsArm64 then
+  else if ProcessorArchitecture <> paArm64 then
 #else
-  else if not IsX64Compatible then
+  else if ProcessorArchitecture <> paX64 then
 #endif
     MessageText := FmtMessage(CustomMessage('WrongArchitecture'), [GetWindowsArchitectureName])
   else
@@ -422,6 +443,8 @@ function ReadSetupService(Service: THandle; var Status: TOsmiumServiceStatus): B
   external 'QueryServiceStatus@advapi32.dll stdcall';
 function StopSetupService(Service: THandle; Control: Cardinal; var Status: TOsmiumServiceStatus): Boolean;
   external 'ControlService@advapi32.dll stdcall';
+function StartSetupService(Service: THandle; Args: Cardinal; Argv: Cardinal): Boolean;
+  external 'StartServiceW@advapi32.dll stdcall';
 function CloseSetupService(Service: THandle): Boolean;
   external 'CloseServiceHandle@advapi32.dll stdcall';
 
@@ -433,6 +456,8 @@ var
   Requested: Boolean;
 begin
   Result := False;
+  GServiceWasPresent := False;
+  GServiceWasRunning := False;
   Manager := OpenSetupManager(0, 0, 1);
   if Manager = 0 then Exit;
   try
@@ -442,11 +467,14 @@ begin
       Result := DLLGetLastError = 1060;
       Exit;
     end;
+    GServiceWasPresent := True;
     try
       Requested := False;
       for Attempt := 1 to 150 do
       begin
         if not ReadSetupService(Service, Status) then Exit;
+        if (Attempt = 1) and ((Status.CurrentState = 4) or (Status.CurrentState = 7)) then
+          GServiceWasRunning := True;
         if Status.CurrentState = 1 then
         begin
           Result := True;
@@ -479,9 +507,108 @@ begin
   end;
 end;
 
+procedure RollbackInstallation; forward;
+
 procedure DeinitializeSetup;
 begin
+  if GInstallFailure then RollbackInstallation;
   ReleaseInstallLock;
+end;
+
+function ExecRequiredComponent(Parameters: String; var ResultCode: Integer): Boolean;
+begin
+  ReleaseInstallLock;
+  Result := Exec(ExpandConstant('{app}\{#AppExe}'), Parameters, ExpandConstant('{app}'),
+    SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+function RestoreOsmiumService: Boolean;
+var
+  Manager, Service: THandle;
+  Status: TOsmiumServiceStatus;
+  Attempt: Integer;
+begin
+  Result := False;
+  Manager := OpenSetupManager(0, 0, 1);
+  if Manager = 0 then Exit;
+  try
+    Service := OpenSetupService(Manager, 'OsmiumSvc', $14); // START + QUERY_STATUS
+    if Service = 0 then Exit;
+    try
+      if not StartSetupService(Service, 0, 0) and (DLLGetLastError <> 1056) then Exit;
+      for Attempt := 1 to 150 do
+      begin
+        if not ReadSetupService(Service, Status) then Exit;
+        if Status.CurrentState = 4 then
+        begin
+          Result := True;
+          Exit;
+        end;
+        Sleep(100);
+      end;
+    finally
+      CloseSetupService(Service);
+    end;
+  finally
+    CloseSetupService(Manager);
+  end;
+end;
+
+procedure RollbackInstallation;
+var
+  ResultCode: Integer;
+  Success: Boolean;
+begin
+  if GRollbackStarted then Exit;
+  GRollbackStarted := True;
+  Success := True;
+
+  // Remove components that this failed transaction may have partially added.
+  if GDriversInstallAttempted and
+     (not ExecRequiredComponent('--uninstall-drivers', ResultCode)) then
+    Success := False;
+  if GServiceInstallAttempted and (not GServiceWasPresent) and
+     (not ExecRequiredComponent('--uninstall-service', ResultCode)) then
+    Success := False;
+
+  if GServiceWasPresent and GServiceWasRunning and (not RestoreOsmiumService) then
+    Success := False;
+
+  // A fresh install has no previous files to preserve, so remove the partial
+  // payload.  Upgrades keep the existing directory and service configuration.
+  if not GInstallHadExistingApp then
+    if not DelTree(ExpandConstant('{app}'), True, True, True) then Success := False;
+
+  GRollbackFailed := not Success;
+  if GRollbackFailed then
+    MsgBox('Osmium setup rollback failed. Review the installation and service state manually.',
+      mbCriticalError, MB_OK);
+end;
+
+procedure InstallRequiredComponents;
+var
+  ResultCode: Integer;
+begin
+  GServiceInstallAttempted := True;
+  if not ExecRequiredComponent('--install-service', ResultCode) then
+  begin
+    GInstallFailure := True;
+    RollbackInstallation;
+    MsgBox('Osmium service installation failed. Setup will be aborted.', mbCriticalError, MB_OK);
+    Abort;
+  end;
+
+  if IsTaskSelected('installdrivers') then
+  begin
+    GDriversInstallAttempted := True;
+    if not ExecRequiredComponent('--install-drivers', ResultCode) then
+    begin
+      GInstallFailure := True;
+      RollbackInstallation;
+      MsgBox('Osmium driver installation failed. Setup will be aborted.', mbCriticalError, MB_OK);
+      Abort;
+    end;
+  end;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -492,6 +619,7 @@ begin
   Result := '';
   // Hold the updater's exclusive lock across InstallDelete and the entire file copy.
   ReleaseInstallLock;
+  GInstallHadExistingApp := not UpdatePathMissing('{app}');
   if not UpdatePathMissing('{app}') then
   begin
     InstallLock := OpenLockFile(ExpandConstant('{app}\.osmium-update.lock'),
@@ -616,7 +744,14 @@ begin
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  ResultCode: Integer;
 begin
   if CurUninstallStep = usUninstall then
+  begin
+    if FileExists(ExpandConstant('{app}\{#AppExe}')) then
+      ExecAsOriginalUser(ExpandConstant('{app}\{#AppExe}'), '--unregister-protocol',
+        ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}');
+  end;
 end;

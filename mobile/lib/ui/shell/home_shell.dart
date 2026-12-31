@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
+import 'package:osmium_network/account_session.dart';
 
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
 import 'package:osmium_mobile/core/mobile_platform.dart';
@@ -17,6 +18,7 @@ import 'package:osmium_mobile/core/constants/osmium_constants.dart';
 import 'package:osmium_mobile/services/session/remote_session_controller.dart';
 import 'package:osmium_mobile/services/signaling/signaling_client.dart';
 import 'package:osmium_mobile/services/update/mobile_update_service.dart';
+import 'package:osmium_mobile/services/storage/secure_storage_service.dart';
 import 'package:osmium_mobile/state/app_controller.dart';
 import 'package:osmium_mobile/ui/auth/login_page.dart';
 import 'package:osmium_mobile/ui/auth/phone_approvals.dart';
@@ -114,6 +116,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
   bool _showingExtDisplayInvite = false;
   bool _unreachableVisible = false;
   bool _handlingDeepLink = false;
+  bool _processingLoginTicket = false;
+  bool _pendingLoginTicketDrain = false;
   bool _remoteSessionOpen = false;
   bool _checkingForUpdate = false;
   MobileUpdate? _pendingUpdate;
@@ -195,6 +199,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
       if (initialLink != null && mounted) {
         await _handleExternalDeepLink(initialLink);
       }
+      if (mounted) await _processQueuedLoginTicket();
     });
   }
 
@@ -300,7 +305,23 @@ class _HomeShellState extends ConsumerState<HomeShell>
   }
 
   Future<void> _handleExternalDeepLink(String rawLink) async {
-    if (_handlingDeepLink || !mounted) return;
+    if (!mounted) return;
+    if (_handlingDeepLink) {
+      final login = LoginTicket.tryParse(rawLink);
+      if (login != null) {
+        _pendingLoginTicketDrain = true;
+        unawaited(ref.read(secureStorageProvider).enqueueLoginTicket(login).then((result) {
+          if (result == null && mounted) {
+            showMiuixToast(context, 'ticket_storage_unavailable');
+          }
+          if (result == true && mounted && !_processingLoginTicket) {
+            _pendingLoginTicketDrain = false;
+            unawaited(_processQueuedLoginTicket());
+          }
+        }));
+      }
+      return;
+    }
     _handlingDeepLink = true;
     try {
       final app = ref.read(appControllerProvider);
@@ -308,6 +329,24 @@ class _HomeShellState extends ConsumerState<HomeShell>
         await app.initialize();
       }
       if (!mounted) return;
+      final login = LoginTicket.tryParse(rawLink);
+      if (login != null) {
+        final storage = ref.read(secureStorageProvider);
+        final queued = await storage.enqueueLoginTicket(login);
+        if (queued != true) {
+          if (mounted) {
+            showMiuixToast(
+              context,
+              queued == null
+                  ? 'ticket_storage_unavailable'
+                  : 'login_ticket_expired_or_consumed',
+            );
+          }
+          return;
+        }
+        await _processQueuedLoginTicket();
+        return;
+      }
       final parsed = QrParsedRequest.tryParseExternalDeepLink(
         rawLink,
         expectedBaseUrl: app.accountService.apiBaseUrl,
@@ -328,6 +367,74 @@ class _HomeShellState extends ConsumerState<HomeShell>
       );
     } finally {
       _handlingDeepLink = false;
+    }
+  }
+
+  Future<void> _processQueuedLoginTicket() async {
+    if (_processingLoginTicket || !mounted) return;
+    _processingLoginTicket = true;
+    try {
+      final storage = ref.read(secureStorageProvider);
+      final pending = await storage.loadPendingLoginTickets();
+      if (pending == null) {
+        if (mounted) showMiuixToast(context, 'ticket_storage_unavailable');
+        return;
+      }
+      if (pending.isEmpty || !mounted) return;
+      final ticket = pending.first;
+      final app = ref.read(appControllerProvider);
+      if (!app.accountService.supportsLoginTicketExchange) {
+        // Do not present a login screen for a protocol that the server/client
+        // pair cannot exchange yet.  Consume the failed one-time ticket so a
+        // cold-start queue cannot repeatedly pretend this flow is available.
+        final result = await app.accountService.processLoginTicket(
+          ticket: ticket,
+          identity: app.identity,
+        );
+        if (mounted && result.message.isNotEmpty) {
+          showMiuixToast(context, result.message);
+        }
+        if (result.ok || result.message == 'unsupported_ticket_exchange' ||
+            result.message == 'invalid_login_ticket' ||
+            result.message == 'login_ticket_expired_or_consumed') {
+          _pendingLoginTicketDrain = true;
+        }
+        return;
+      }
+      final started = await storage.beginLoginTicket(ticket);
+      if (started != true) {
+        if (mounted && started == null) {
+          showMiuixToast(context, 'ticket_storage_unavailable');
+        }
+        return;
+      }
+      var consumed = false;
+      try {
+        final loggedIn = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => LoginPage(initialLoginTicket: ticket),
+          ),
+        );
+        consumed = loggedIn == true;
+      } finally {
+        // A successful exchange consumes the one-time ticket. Keep it in the
+        // encrypted queue after cancellation or a transient failure so retry
+        // remains possible until the short TTL expires.
+        final persisted = await storage.completeLoginTicket(
+          ticket,
+          consumed: consumed,
+        );
+        if (!persisted && mounted) {
+          showMiuixToast(context, 'ticket_storage_unavailable');
+        }
+        if (consumed && mounted) _pendingLoginTicketDrain = true;
+      }
+    } finally {
+      _processingLoginTicket = false;
+      if (_pendingLoginTicketDrain && mounted) {
+        _pendingLoginTicketDrain = false;
+        unawaited(_processQueuedLoginTicket());
+      }
     }
   }
 

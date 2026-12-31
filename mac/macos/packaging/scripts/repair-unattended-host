@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+
+SUPPORT_DIR="/Library/Application Support/Osmium"
+SNAPSHOT_FILE="${SUPPORT_DIR}/unattended-host.json"
+CONSOLE_USER="$(/usr/bin/stat -f '%Su' /dev/console 2>/dev/null || true)"
+
+if [ -z "$CONSOLE_USER" ] || [ "$CONSOLE_USER" = "root" ] || [ "$CONSOLE_USER" = "loginwindow" ]; then
+  exit 0
+fi
+
+CONSOLE_UID="$(/usr/bin/id -u "$CONSOLE_USER" 2>/dev/null || true)"
+CONSOLE_GID="$(/usr/bin/id -g "$CONSOLE_USER" 2>/dev/null || true)"
+if [ -z "$CONSOLE_UID" ] || [ -z "$CONSOLE_GID" ] || [ "$CONSOLE_UID" -le 0 ] 2>/dev/null; then
+  exit 0
+fi
+
+/bin/mkdir -p "$SUPPORT_DIR"
+/usr/sbin/chown "$CONSOLE_UID:$CONSOLE_GID" "$SUPPORT_DIR"
+/bin/chmod 700 "$SUPPORT_DIR"
+if [ -f "$SNAPSHOT_FILE" ]; then
+  /usr/sbin/chown "$CONSOLE_UID:$CONSOLE_GID" "$SNAPSHOT_FILE"
+  /bin/chmod 600 "$SNAPSHOT_FILE"
+fi

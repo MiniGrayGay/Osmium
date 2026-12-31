@@ -45,7 +45,9 @@ public partial class App : Application
     // Several remote windows can be open at once (issue #28): one per controlled device.
     private readonly Dictionary<string, RemoteSessionWindow> _remoteWindows = new(StringComparer.Ordinal);
     private readonly HashSet<RemoteSessionWindow> _connectionWindows = [];
+    private readonly HashSet<string> _handledLoginStates = new(StringComparer.Ordinal);
     private readonly object _remoteWindowsLock = new();
+    private readonly object _loginStatesLock = new();
     private int _executingRestart;
 
     public bool IsRemoteControlInProgress =>
@@ -178,6 +180,10 @@ public partial class App : Application
         MainWindowInstance?.DispatcherQueue?.TryEnqueue(() =>
         {
             MainWindowInstance?.RestoreFromTray();
+            if (RouteActivation(Program.FindProtocolUri(e)))
+                ProtocolActivationHandoff.Clear();
+            else
+                ProtocolActivationHandoff.Quarantine();
         });
     }
 
@@ -229,10 +235,65 @@ public partial class App : Application
             }
             MainWindowInstance.Activate();
             CrashReports.TrackView(typeof(MainWindow), CrashUiAction.Activated);
+
+            if (Program.InitialProtocolUri is { } initialUri)
+            {
+                // On a cold shell launch the URI arrives in argv.  Queue it
+                // after the first frame so navigation uses the same path as an
+                // AppInstance redirected activation.
+                MainWindowInstance.DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (RouteActivation(initialUri))
+                        ProtocolActivationHandoff.Clear();
+                    else
+                        ProtocolActivationHandoff.Quarantine();
+                });
+            }
         }
 
         _ = InputDriverSetup.InstallMissingOnLaunchAsync();
         if (!Program.StartupUpdateChecked) _ = CheckForUpdateAsync();
+    }
+
+    private bool RouteActivation(Uri? uri)
+    {
+        if (MainWindowInstance is not { } window || !OsmiumUrlSchema.TryParse(uri, out var route)) return false;
+
+        window.RestoreFromTray();
+        switch (route.Kind)
+        {
+            case OsmiumUrlRouteKind.Account:
+                window.NavigateToAccount();
+                break;
+            case OsmiumUrlRouteKind.Login:
+                window.NavigateToAccount();
+                if (route.Ticket != null && route.State != null && TryUseLoginState(route.State))
+                    _ = ExchangeLoginTicketAsync(route.Ticket, route.State);
+                break;
+        }
+
+        return true;
+    }
+
+    private bool TryUseLoginState(string state)
+    {
+        lock (_loginStatesLock)
+        {
+            return _handledLoginStates.Add(state);
+        }
+    }
+
+    private async Task ExchangeLoginTicketAsync(string ticket, string state)
+    {
+        try
+        {
+            await Engine.AccountService.LoginWithTicketAsync(ticket, state).ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            // Never include the ticket or state in diagnostics.
+            Engine.Logging.Warn($"Login ticket exchange failed: {error.GetType().Name}");
+        }
     }
 
     public LanguageRestartAction RequestLanguageRestart(string targetLanguage)

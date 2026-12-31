@@ -27,7 +27,8 @@ export class OsmiumBridge {
   private links: Events
   private network: NetworkObserver
   private playback: RemotePlayback
-  private initialLink?: string
+  private pendingLinks: string[] = []
+  private readonly maxPendingLinks: number = 8
 
   private context: common.UIAbilityContext
 
@@ -41,7 +42,7 @@ export class OsmiumBridge {
     this.input = new Events(bus, 'com.osmium.mobile/input_events', () => this.controls.start(),
       () => this.controls.close())
     this.controls = new SessionInput(this.input)
-    this.links = new Events(bus, 'com.osmium.mobile/deep_links')
+    this.links = new Events(bus, 'com.osmium.mobile/deep_links', () => this.flushLinks())
     this.network = new NetworkObserver(bus)
     this.playback = new RemotePlayback(context, this.input)
     this.calls = [
@@ -60,9 +61,35 @@ export class OsmiumBridge {
   }
 
   onLink(link?: string): void {
-    if (!link || link.length > 4096 || !/^osmium:\/\/(qr-login|oauth-done)(?:[/?#]|$)/i.test(link)) return
+    if (!link || link.length > 4096 ||
+      !/^osmium:\/\/(qr-login|oauth-done|login)(?:[/?#]|$)/i.test(link) ||
+      (/^osmium:\/\/login/i.test(link) && !this.safeLoginLink(link)) ||
+      /(?:[?&](?:key|login_key|loginkey|totp|otp|two_fa_token|twofatoken)=)/i.test(link)) return
     if (this.links.listening) this.links.send(link)
-    else this.initialLink = link
+    else {
+      if (this.pendingLinks.length >= this.maxPendingLinks) this.pendingLinks.shift()
+      this.pendingLinks.push(link)
+    }
+  }
+
+  private flushLinks(): void {
+    while (this.links.listening && this.pendingLinks.length > 0) {
+      const link = this.pendingLinks.shift()
+      if (link) this.links.send(link)
+    }
+  }
+
+  private safeLoginLink(link: string): boolean {
+    const match = link.match(/^osmium:\/\/login\?([^#]+)$/i)
+    if (!match) return false
+    const pairs = match[1].split('&')
+    if (pairs.length !== 2) return false
+    const names = pairs.map((pair: string) => pair.split('=')[0])
+    if (names.sort().join('&') !== 'state&ticket') return false
+    return pairs.every((pair: string) => {
+      const index = pair.indexOf('=')
+      return index > 0 && index < pair.length - 1
+    })
   }
 
   backgroundChanged(value: boolean): void {
@@ -82,9 +109,7 @@ export class OsmiumBridge {
       case 'getDisplayPixelSize': return VideoSurface.metrics()
       case 'getDeviceBrandModel': return deviceInfo.brand + ' ' + deviceInfo.productModel
       case 'getInitialDeepLink': {
-        const link = this.initialLink
-        this.initialLink = undefined
-        return link ?? null
+        return this.pendingLinks.length > 0 ? this.pendingLinks.shift() : null
       }
       case 'keepAwake': {
         const main = await window.getLastWindow(this.context)

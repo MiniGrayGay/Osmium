@@ -7,6 +7,13 @@
 #include "LinuxFrameSink.h"
 
 #include <cstring>
+#include <deque>
+#include <algorithm>
+#include <fstream>
+#include <map>
+#include <memory>
+#include <optional>
+#include <set>
 #include <string>
 #include <vector>
 #include <fcntl.h>
@@ -14,6 +21,8 @@
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <unistd.h>
+
+const char* TakeOsmiumPendingDeepLink();
 
 namespace {
 using osmium::mobile::CopyLinuxPixelFrame;
@@ -68,6 +77,8 @@ struct DesktopBridge {
   FlEventChannel* input = nullptr;
   FlEventChannel* deepLinks = nullptr;
   FlEventChannel* permissionEvents = nullptr;
+  OsmiumBroker* broker = nullptr;
+  bool deepLinksListening = false;
   OsmiumTexture* texture = nullptr;
   guint inhibition = 0;
 
@@ -90,6 +101,261 @@ struct DesktopBridge {
     }
   }
 };
+
+std::deque<std::string> pending_deep_links;
+std::map<std::string, gint64> consumed_deep_links;
+bool consumed_deep_links_loaded = false;
+DesktopBridge* active_bridge = nullptr;
+
+bool IsDigits(const std::string& value) {
+  return value.size() >= 10 && value.size() <= 13 &&
+      std::all_of(value.begin(), value.end(), [](unsigned char c) {
+        return c >= '0' && c <= '9';
+      });
+}
+
+bool IsOpaqueId(const std::string& value) {
+  return value.size() >= 8 && value.size() <= 128 &&
+      std::all_of(value.begin(), value.end(), [](unsigned char c) {
+        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+            (c >= '0' && c <= '9') || c == '_' || c == '-';
+      });
+}
+
+bool IsSignature(const std::string& value) {
+  return !value.empty() && value.size() <= 128 &&
+      std::all_of(value.begin(), value.end(), [](unsigned char c) {
+        return c >= 0x21 && c <= 0x7e;
+      });
+}
+
+bool IsApprovedLoginValue(const std::string& value, size_t maximum) {
+  return !value.empty() && value.size() <= maximum &&
+      std::all_of(value.begin(), value.end(), [](unsigned char c) {
+        return c >= 0x21 && c <= 0x7e;
+      });
+}
+
+bool ValidateOsmiumUri(const char* uri) {
+  if (!uri || !*uri || std::strlen(uri) > 2048 ||
+      !g_utf8_validate(uri, -1, nullptr)) {
+    return false;
+  }
+  g_autoptr(GError) error = nullptr;
+  std::unique_ptr<GUri, decltype(&g_uri_unref)> parsed(
+      g_uri_parse(uri, G_URI_FLAGS_NONE, &error), &g_uri_unref);
+  const auto* scheme = parsed ? g_uri_get_scheme(parsed.get()) : nullptr;
+  const auto* host = parsed ? g_uri_get_host(parsed.get()) : nullptr;
+  if (!parsed || !scheme || !host ||
+      g_ascii_strcasecmp(scheme, "osmium") != 0 ||
+      (g_uri_get_path(parsed.get()) && *g_uri_get_path(parsed.get()) &&
+       g_strcmp0(g_uri_get_path(parsed.get()), "/") != 0) ||
+      (g_uri_get_userinfo(parsed.get()) && *g_uri_get_userinfo(parsed.get())) ||
+      g_uri_get_port(parsed.get()) != -1 ||
+      (g_uri_get_fragment(parsed.get()) && *g_uri_get_fragment(parsed.get()))) {
+    return false;
+  }
+
+  const auto* query = g_uri_get_query(parsed.get());
+  if (!query || !*query) return false;
+  std::map<std::string, std::string> params;
+  gchar** parts = g_strsplit(query, "&", -1);
+  bool valid = true;
+  for (gchar** part = parts; valid && part && *part; ++part) {
+    const auto* equals = std::strchr(*part, '=');
+    if (!equals || equals == *part) {
+      valid = false;
+      break;
+    }
+    const std::string raw_key(*part, equals - *part);
+    const std::string raw_value(equals + 1);
+    g_autofree gchar* key = g_uri_unescape_string(raw_key.c_str(), nullptr);
+    g_autofree gchar* value = g_uri_unescape_string(raw_value.c_str(), nullptr);
+    if (!key || !value || !*key || !g_utf8_validate(key, -1, nullptr) ||
+        !g_utf8_validate(value, -1, nullptr) || params.contains(key)) {
+      valid = false;
+      break;
+    }
+    params.emplace(key, value);
+  }
+  g_strfreev(parts);
+  if (!valid) return false;
+
+  if (g_ascii_strcasecmp(host, "qr-login") == 0) {
+    if (params.size() != 9) return false;
+    static const std::set<std::string> allowed = {
+        "v", "qid", "ts", "exp", "nonce", "sig", "ext_ts",
+        "ext_nonce", "ext_sig"};
+    for (const auto& [key, value] : params) {
+      if (!allowed.contains(key)) return false;
+      if (key == "qid" || key == "nonce" || key == "ext_nonce") {
+        if (!IsOpaqueId(value)) return false;
+      } else if (key == "ts" || key == "exp" || key == "ext_ts") {
+        if (!IsDigits(value)) return false;
+      } else if (key == "sig" || key == "ext_sig") {
+        if (!IsSignature(value)) return false;
+      }
+    }
+    if (params.at("v") != "1") return false;
+    const auto ts = g_ascii_strtoull(params.at("ts").c_str(), nullptr, 10);
+    const auto exp = g_ascii_strtoull(params.at("exp").c_str(), nullptr, 10);
+    return exp > ts;
+  }
+
+  // The login callback is intentionally narrower than QR links.  Only the
+  // server-issued ticket and its CSRF state cross the native boundary.  In
+  // particular, token, password, code, secret and arbitrary query fields are
+  // rejected by the exact two-key whitelist.
+  if (g_ascii_strcasecmp(host, "login") == 0) {
+    return params.size() == 2 && params.contains("ticket") &&
+        params.contains("state") &&
+        IsApprovedLoginValue(params.at("ticket"), 1024) &&
+        IsApprovedLoginValue(params.at("state"), 512);
+  }
+  return false;
+}
+
+std::string DeepLinkSeenPath() {
+  const auto* runtime = g_get_user_runtime_dir();
+  const auto* fallback = g_get_user_cache_dir();
+  std::string root = runtime && *runtime
+      ? runtime
+      : (fallback ? std::string(fallback) + "/osmium/runtime" : "");
+  if (root.empty()) return {};
+  if (root.back() != '/') root.push_back('/');
+  return root + "osmium-remote/deep-links.seen";
+}
+
+void LoadConsumedDeepLinks() {
+  if (consumed_deep_links_loaded) return;
+  consumed_deep_links_loaded = true;
+  const auto path = DeepLinkSeenPath();
+  if (path.empty()) return;
+  std::ifstream input(path);
+  if (!input) return;
+  const auto now = g_get_real_time();
+  std::string line;
+  while (std::getline(input, line)) {
+    const auto separator = line.find(' ');
+    if (separator == std::string::npos) continue;
+    const auto expiry = g_ascii_strtoll(line.substr(0, separator).c_str(), nullptr, 10);
+    const auto digest = line.substr(separator + 1);
+    if (expiry > now && digest.size() == 64) consumed_deep_links[digest] = expiry;
+  }
+}
+
+std::optional<std::string> NormalizeDeepLink(const char* uri) {
+  g_autoptr(GError) error = nullptr;
+  std::unique_ptr<GUri, decltype(&g_uri_unref)> parsed(
+      g_uri_parse(uri, G_URI_FLAGS_NONE, &error), &g_uri_unref);
+  if (!parsed) return std::nullopt;
+  const auto* host = g_uri_get_host(parsed.get());
+  const auto* query = g_uri_get_query(parsed.get());
+  if (!host || !query) return std::nullopt;
+  std::map<std::string, std::string> params;
+  gchar** parts = g_strsplit(query, "&", -1);
+  for (gchar** part = parts; part && *part; ++part) {
+    const auto* equals = std::strchr(*part, '=');
+    if (!equals) {
+      g_strfreev(parts);
+      return std::nullopt;
+    }
+    const std::string raw_key(*part, equals - *part);
+    const std::string raw_value(equals + 1);
+    g_autofree gchar* key = g_uri_unescape_string(raw_key.c_str(), nullptr);
+    g_autofree gchar* value = g_uri_unescape_string(raw_value.c_str(), nullptr);
+    if (!key || !value || !params.emplace(key, value).second) {
+      g_strfreev(parts);
+      return std::nullopt;
+    }
+  }
+  g_strfreev(parts);
+  g_autofree gchar* lower_host = g_ascii_strdown(host, -1);
+  std::string normalized = lower_host ? lower_host : "";
+  normalized += g_uri_get_path(parsed.get()) ? g_uri_get_path(parsed.get()) : "/";
+  for (const auto& [key, value] : params) {
+    normalized.push_back('\n');
+    normalized += key;
+    normalized.push_back('=');
+    normalized += value;
+  }
+  return normalized;
+}
+
+bool RememberDeepLink(const char* uri) {
+  LoadConsumedDeepLinks();
+  const auto normalized = NormalizeDeepLink(uri);
+  if (!normalized) return false;
+  g_autofree gchar* digest = g_compute_checksum_for_string(
+      G_CHECKSUM_SHA256, normalized->c_str(), normalized->size());
+  if (!digest) return false;
+  const auto now = g_get_real_time();
+  for (auto it = consumed_deep_links.begin(); it != consumed_deep_links.end();) {
+    if (it->second <= now) it = consumed_deep_links.erase(it);
+    else ++it;
+  }
+  if (consumed_deep_links.contains(digest)) return false;
+  if (consumed_deep_links.size() >= 4096) return false;
+  const auto expiry = now + 10 * G_TIME_SPAN_MINUTE;
+  const auto path = DeepLinkSeenPath();
+  if (path.empty()) return false;
+  const auto slash = path.find_last_of('/');
+  if (slash == std::string::npos ||
+      g_mkdir_with_parents(path.substr(0, slash).c_str(), 0700) != 0) {
+    return false;
+  }
+  struct stat info {};
+  if (lstat(path.c_str(), &info) == 0 &&
+      (!S_ISREG(info.st_mode) || info.st_uid != getuid() || (info.st_mode & 0077) != 0)) {
+    return false;
+  }
+  if (info.st_size > 256 * 1024) {
+    const auto rewrite = path + ".rewrite";
+    const int rewrite_fd = open(rewrite.c_str(), O_WRONLY | O_CREAT | O_TRUNC |
+                                                    O_CLOEXEC | O_NOFOLLOW,
+                                0600);
+    if (rewrite_fd < 0) return false;
+    bool rewrite_ok = true;
+    for (const auto& [entry, expiry] : consumed_deep_links) {
+      const std::string line = std::to_string(expiry) + " " + entry + "\n";
+      size_t offset = 0;
+      while (offset < line.size()) {
+        const auto written = write(rewrite_fd, line.data() + offset, line.size() - offset);
+        if (written > 0) offset += static_cast<size_t>(written);
+        else if (written < 0 && errno == EINTR) continue;
+        else {
+          rewrite_ok = false;
+          break;
+        }
+      }
+      if (!rewrite_ok) break;
+    }
+    if (rewrite_ok) fsync(rewrite_fd);
+    fchmod(rewrite_fd, 0600);
+    close(rewrite_fd);
+    if (!rewrite_ok || rename(rewrite.c_str(), path.c_str()) != 0) {
+      unlink(rewrite.c_str());
+      return false;
+    }
+  }
+  const int fd = open(path.c_str(), O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC |
+                                  O_NOFOLLOW,
+                      0600);
+  if (fd < 0) return false;
+  const std::string line = std::to_string(expiry) + " " + digest + "\n";
+  const auto written = write(fd, line.data(), line.size());
+  fchmod(fd, 0600);
+  close(fd);
+  if (written != static_cast<ssize_t>(line.size())) return false;
+  consumed_deep_links.emplace(digest, expiry);
+  return true;
+}
+
+void SendDeepLink(DesktopBridge* bridge, const std::string& uri) {
+  if (!bridge || !bridge->deepLinks || !bridge->deepLinksListening) return;
+  g_autoptr(FlValue) value = fl_value_new_string(uri.c_str());
+  fl_event_channel_send(bridge->deepLinks, value, nullptr, nullptr);
+}
 
 void NotifyTexture(void* data) {
   const auto& bridge = *static_cast<DesktopBridge*>(data);
@@ -310,6 +576,25 @@ FlMethodErrorResponse* StopListeningForPermissionChanges(FlEventChannel*, FlValu
   return nullptr;
 }
 
+FlMethodErrorResponse* ListenForDeepLinks(FlEventChannel* channel, FlValue*,
+                                          gpointer data) {
+  auto* bridge = static_cast<DesktopBridge*>(data);
+  bridge->deepLinksListening = true;
+  while (!pending_deep_links.empty()) {
+    SendDeepLink(bridge, pending_deep_links.front());
+    pending_deep_links.pop_front();
+  }
+  (void)channel;
+  return nullptr;
+}
+
+FlMethodErrorResponse* StopListeningForDeepLinks(FlEventChannel*, FlValue*,
+                                                 gpointer data) {
+  auto* bridge = static_cast<DesktopBridge*>(data);
+  bridge->deepLinksListening = false;
+  return nullptr;
+}
+
 struct FileWindow {
   GtkWindow* window;
   FlMethodChannel* channel;
@@ -393,7 +678,18 @@ void Methods(FlMethodChannel*, FlMethodCall* call, gpointer data) {
   auto& bridge = *static_cast<DesktopBridge*>(data);
   if (HandleSessionClipboard(bridge.window, call)) return;
   const std::string method = fl_method_call_get_name(call);
-  if (method == "openFileTransferWindow") {
+  if (method == "linuxBrokerReady") {
+    if (bridge.broker) bridge.broker->SetFlutterReady();
+    Respond(call);
+  } else if (method == "getInitialDeepLink") {
+    const auto* initial = TakeOsmiumPendingDeepLink();
+    if (!initial) {
+      Respond(call);
+    } else {
+      g_autoptr(FlValue) value = fl_value_new_string(initial);
+      Respond(call, value);
+    }
+  } else if (method == "openFileTransferWindow") {
     const auto* port = StringArg(call, "port");
     const auto* title = StringArg(call, "title");
     if (!bridge.application || !port || !*port || !title) {
@@ -522,25 +818,55 @@ void Methods(FlMethodChannel*, FlMethodCall* call, gpointer data) {
 }
 } // namespace
 
-void RegisterOsmiumPlugin(FlView* view, GtkWindow* window) {
+bool QueueOsmiumDeepLink(const char* uri) {
+  if (!ValidateOsmiumUri(uri) || !RememberDeepLink(uri)) return false;
+  if (active_bridge && active_bridge->deepLinksListening) {
+    SendDeepLink(active_bridge, uri);
+    return true;
+  }
+  if (pending_deep_links.size() >= 64) pending_deep_links.pop_front();
+  pending_deep_links.emplace_back(uri);
+  return true;
+}
+
+const char* TakeOsmiumPendingDeepLink() {
+  static std::string result;
+  if (pending_deep_links.empty()) {
+    result.clear();
+    return nullptr;
+  }
+  result = std::move(pending_deep_links.front());
+  pending_deep_links.pop_front();
+  return result.c_str();
+}
+
+void RegisterOsmiumPlugin(FlView* view, GtkWindow* window, OsmiumBroker* broker) {
   auto* engine = fl_view_get_engine(view);
   auto* messenger = fl_engine_get_binary_messenger(engine);
   auto* bridge = new DesktopBridge{
       window, gtk_window_get_application(window),
-      FL_TEXTURE_REGISTRAR(g_object_ref(fl_engine_get_texture_registrar(engine)))};
+      FL_TEXTURE_REGISTRAR(g_object_ref(fl_engine_get_texture_registrar(engine))),
+      nullptr, nullptr, nullptr, nullptr, broker};
+  active_bridge = bridge;
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
   bridge->methods = fl_method_channel_new(messenger, "com.osmium.mac/native", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(bridge->methods, Methods, bridge, nullptr);
   bridge->input = fl_event_channel_new(messenger, "com.osmium.mac/input_events", FL_METHOD_CODEC(codec));
   bridge->deepLinks = fl_event_channel_new(messenger, "com.osmium.mac/deep_links", FL_METHOD_CODEC(codec));
+  fl_event_channel_set_stream_handlers(bridge->deepLinks,
+      ListenForDeepLinks, StopListeningForDeepLinks, bridge, nullptr);
   bridge->permissionEvents = fl_event_channel_new(
       messenger, "com.osmium.mac/host_permission_changes", FL_METHOD_CODEC(codec));
   fl_event_channel_set_stream_handlers(bridge->permissionEvents,
       ListenForPermissionChanges, StopListeningForPermissionChanges, nullptr, nullptr);
+  if (broker) broker->SetFlutterChannel(bridge->methods);
   g_signal_connect(view, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer data) {
     auto* bridge = static_cast<DesktopBridge*>(data);
+    if (active_bridge == bridge) active_bridge = nullptr;
+    if (bridge->broker) bridge->broker->ClearFlutterChannel();
     osmium::linux_desktop::SetWaylandPermissionChangedCallback({});
     fl_event_channel_set_stream_handlers(bridge->permissionEvents, nullptr, nullptr, nullptr, nullptr);
+    fl_event_channel_set_stream_handlers(bridge->deepLinks, nullptr, nullptr, nullptr, nullptr);
     osmium::linux_desktop::ReleaseWaylandPermissions();
     bridge->PreventSleep(false);
     bridge->DestroySurface();

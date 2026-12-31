@@ -21,7 +21,9 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		8A0C1A0A6A4B4D3A9E1A0001 /* OsmiumCLI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A0C1A0A6A4B4D3A9E1A0002 /* OsmiumCLI.swift */; };
 		21894DD520AF4BCB94EDF324 /* OsmiumNativePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21894DD420AF4BCB94EDF324 /* OsmiumNativePlugin.swift */; };
+		21894DD620AF4BCB94EDF324 /* OsmiumDeepLinkRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21894DD720AF4BCB94EDF324 /* OsmiumDeepLinkRouter.swift */; };
 		331C80D8294CF71000263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C80D7294CF71000263BE5 /* RunnerTests.swift */; };
 		335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 335BBD1A22A9A15E00E9071D /* GeneratedPluginRegistrant.swift */; };
 		33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC10F02044A3C60003C045 /* AppDelegate.swift */; };
@@ -90,7 +92,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		8A0C1A0A6A4B4D3A9E1A0002 /* OsmiumCLI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OsmiumCLI.swift; sourceTree = "<group>"; };
+		8A0C1A0A6A4B4D3A9E1A0003 /* osmium-cli */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = "osmium-cli"; sourceTree = BUILT_PRODUCTS_DIR; };
 		21894DD420AF4BCB94EDF324 /* OsmiumNativePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OsmiumNativePlugin.swift; sourceTree = "<group>"; };
+		21894DD720AF4BCB94EDF324 /* OsmiumDeepLinkRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OsmiumDeepLinkRouter.swift; sourceTree = "<group>"; };
 		331C80D5294CF71000263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		331C80D7294CF71000263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		333000ED22D3DE5D00554162 /* Warnings.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Warnings.xcconfig; sourceTree = "<group>"; };
@@ -125,6 +130,13 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		8A0C1A0A6A4B4D3A9E1A0006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		331C80D2294CF70F00263BE5 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -178,6 +190,7 @@
 				33CC10EE2044A3C60003C045 /* Products */,
 				D73912EC22F37F3D000D13A0 /* Frameworks */,
 				86120D5FDDE7ECAED8053DB4 /* ClipboardFileProvider */,
+				8A0C1A0A6A4B4D3A9E1A0004 /* CLI */,
 			);
 			sourceTree = "<group>";
 		};
@@ -187,6 +200,7 @@
 				33CC10ED2044A3C60003C045 /* Osmium.app */,
 				331C80D5294CF71000263BE5 /* RunnerTests.xctest */,
 				65EC43D303ABDBA04102BC29 /* ClipboardFileProvider.appex */,
+				8A0C1A0A6A4B4D3A9E1A0003 /* osmium-cli */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -221,6 +235,7 @@
 				33CC10F02044A3C60003C045 /* AppDelegate.swift */,
 				33CC11122044BFA00003C045 /* MainFlutterWindow.swift */,
 				21894DD420AF4BCB94EDF324 /* OsmiumNativePlugin.swift */,
+				21894DD720AF4BCB94EDF324 /* OsmiumDeepLinkRouter.swift */,
 				CEB1465BCCA44E70A490333E /* NativeClipboardFormat.swift */,
 				67340777B60420E1FA839444,
 				3A34707D9A2F4462BCD5716F,
@@ -246,6 +261,14 @@
 			path = ClipboardFileProvider;
 			sourceTree = "<group>";
 		};
+		8A0C1A0A6A4B4D3A9E1A0004 /* CLI */ = {
+			isa = PBXGroup;
+			children = (
+				8A0C1A0A6A4B4D3A9E1A0002 /* OsmiumCLI.swift */,
+			);
+			path = CLI;
+			sourceTree = "<group>";
+		};
 		D73912EC22F37F3D000D13A0 /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -256,6 +279,22 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		8A0C1A0A6A4B4D3A9E1A0007 /* OsmiumCLI */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8A0C1A0A6A4B4D3A9E1A000B /* Build configuration list for PBXNativeTarget "OsmiumCLI" */;
+			buildPhases = (
+				8A0C1A0A6A4B4D3A9E1A0005 /* Sources */,
+				8A0C1A0A6A4B4D3A9E1A0006 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = OsmiumCLI;
+			productName = OsmiumCLI;
+			productReference = 8A0C1A0A6A4B4D3A9E1A0003 /* osmium-cli */;
+			productType = "com.apple.product-type.tool";
+		};
 		331C80D4294CF70F00263BE5 /* RunnerTests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 331C80DE294CF71000263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */;
@@ -340,6 +379,10 @@
 						CreatedOnToolsVersion = 9.2;
 						ProvisioningStyle = Manual;
 					};
+					8A0C1A0A6A4B4D3A9E1A0007 = {
+						CreatedOnToolsVersion = 15.0;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 33CC10E82044A3C60003C045 /* Build configuration list for PBXProject "Runner" */;
@@ -363,6 +406,7 @@
 				331C80D4294CF70F00263BE5 /* RunnerTests */,
 				33CC111A2044C6BA0003C045 /* Flutter Assemble */,
 				582C7A90D9CA7DC849B64541 /* ClipboardFileProvider */,
+				8A0C1A0A6A4B4D3A9E1A0007 /* OsmiumCLI */,
 			);
 		};
 /* End PBXProject section */
@@ -436,6 +480,14 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		8A0C1A0A6A4B4D3A9E1A0005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8A0C1A0A6A4B4D3A9E1A0001 /* OsmiumCLI.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		331C80D1294CF70F00263BE5 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -450,6 +502,7 @@
 			files = (
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
 				21894DD520AF4BCB94EDF324 /* OsmiumNativePlugin.swift in Sources */,
+				21894DD620AF4BCB94EDF324 /* OsmiumDeepLinkRouter.swift in Sources */,
 				3C083FBC95E84DBA91EC5381 /* NativeClipboardFormat.swift in Sources */,
 				4246A437AF126F03B81FE04C,
 				EB5AB1C309454F848F572115,
@@ -843,9 +896,59 @@
 			};
 			name = Debug;
 		};
+		8A0C1A0A6A4B4D3A9E1A0008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				OTHER_CODE_SIGN_FLAGS = "-i com.osmium.osmiumMac.cli";
+				PRODUCT_BUNDLE_IDENTIFIER = com.osmium.osmiumMac.cli;
+				PRODUCT_NAME = "osmium-cli";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		8A0C1A0A6A4B4D3A9E1A0009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				OTHER_CODE_SIGN_FLAGS = "-i com.osmium.osmiumMac.cli";
+				PRODUCT_BUNDLE_IDENTIFIER = com.osmium.osmiumMac.cli;
+				PRODUCT_NAME = "osmium-cli";
+				SDKROOT = macosx;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		8A0C1A0A6A4B4D3A9E1A000A /* Profile */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				OTHER_CODE_SIGN_FLAGS = "-i com.osmium.osmiumMac.cli";
+				PRODUCT_BUNDLE_IDENTIFIER = com.osmium.osmiumMac.cli;
+				PRODUCT_NAME = "osmium-cli";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		8A0C1A0A6A4B4D3A9E1A000B /* Build configuration list for PBXNativeTarget "OsmiumCLI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8A0C1A0A6A4B4D3A9E1A0008 /* Debug */,
+				8A0C1A0A6A4B4D3A9E1A0009 /* Release */,
+				8A0C1A0A6A4B4D3A9E1A000A /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		331C80DE294CF71000263BE5 /* Build configuration list for PBXNativeTarget "RunnerTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

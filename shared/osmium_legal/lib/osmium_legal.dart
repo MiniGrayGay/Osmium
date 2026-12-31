@@ -12,6 +12,7 @@ class AgreementGate extends Interceptor with ChangeNotifier {
   static const _protected = {
     '/api/auth/login',
     '/api/auth/login/key',
+    '/api/auth/login/ticket',
     '/api/auth/login/2fa/verify',
     '/api/auth/login/2fa/email/send-code',
     '/api/auth/login/passkey/options',
@@ -133,7 +134,11 @@ class AgreementGate extends Interceptor with ChangeNotifier {
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     if (options.method == 'POST' && _protected.contains(options.path)) {
-      if (!accepted || options.baseUrl != _server) {
+      final explicitTerms = options.headers['X-Osmium-Terms']?.toString();
+      final explicitPrivacy = options.headers['X-Osmium-Privacy']?.toString();
+      final explicitConsent = _digest.hasMatch(explicitTerms ?? '') &&
+          _digest.hasMatch(explicitPrivacy ?? '');
+      if (!explicitConsent && (!accepted || options.baseUrl != _server)) {
         handler.resolve(
           Response<dynamic>(
             requestOptions: options,
@@ -144,8 +149,10 @@ class AgreementGate extends Interceptor with ChangeNotifier {
         return;
       }
       options.followRedirects = false;
-      options.headers['X-Osmium-Terms'] = _hashes['terms'];
-      options.headers['X-Osmium-Privacy'] = _hashes['privacy'];
+      if (!explicitConsent) {
+        options.headers['X-Osmium-Terms'] = _hashes['terms'];
+        options.headers['X-Osmium-Privacy'] = _hashes['privacy'];
+      }
       options.extra['agreementGeneration'] = _generation;
     }
     handler.next(options);

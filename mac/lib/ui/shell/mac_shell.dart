@@ -8,6 +8,7 @@ import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:macos_ui/macos_ui.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
+import 'package:osmium_network/account_session.dart';
 import 'package:osmium_network/feedback_webview.dart';
 import 'package:osmium_network/lan_network.dart' show LanPeer;
 
@@ -18,12 +19,15 @@ import '../../core/constants/osmium_constants.dart';
 import '../../core/models/account_models.dart';
 import '../../core/models/device_identity.dart';
 import '../../services/network/mac_update_service.dart';
+import '../../services/account/linux_broker_handler.dart';
 import '../../services/network/lan_host_service.dart';
+import '../../services/storage/secure_storage_service.dart';
 import '../../services/session/host_session_controller.dart';
 import '../../services/session/remote_session_controller.dart';
 import '../../services/signaling/signaling_client.dart';
 import '../../state/app_controller.dart';
 import '../account/account_page.dart';
+import '../account/auth/qr_login_confirm_sheet.dart';
 import '../account/feedback_sheet.dart';
 import '../account/feedback_webview_page.dart';
 import '../connect/connect_page.dart';
@@ -131,13 +135,20 @@ class _MacShellState extends ConsumerState<MacShell>
       .postMessageNotification(message.id, message.title, message.preview),
   );
   StreamSubscription<ExtendedDisplayInviteEvent>? _extDisplayInviteSub;
+  StreamSubscription<String>? _deepLinkSub;
+  Future<void>? _appInitialization;
+  QrParsedRequest? _pendingQrRequest;
+  bool _presentingQrRequest = false;
   bool _showingExtDisplayInvite = false;
+  bool _handlingDeepLink = false;
   bool _unreachableShown = false;
   bool _checkingUpdate = false;
   bool _storageCaptchaOpen = false;
   late final _host = ref.read(appControllerProvider).host;
   late final LanHostService _lan;
   late final _account = ref.read(accountServiceProvider);
+  LinuxBrokerHandler? _linuxBroker;
+  LoginTicket? _pendingLoginTicket;
 
   @override
   void initState() {
@@ -153,6 +164,12 @@ class _MacShellState extends ConsumerState<MacShell>
     _messageAccountSub = _account.sessionStream.listen((session) {
       _reviews.update(session?.avatarReview ?? AvatarReview.none);
       if (mounted) _messageCenter.accountChanged();
+      final pending = _pendingQrRequest;
+      if (session != null && pending != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          unawaited(_presentQrRequest(pending));
+        });
+      }
     });
     _messagesSub = app.signaling.messageCenterChanges.listen((change) {
       unawaited(_messageCenter.inboxChanged(change));
@@ -162,6 +179,11 @@ class _MacShellState extends ConsumerState<MacShell>
     ) {
       unawaited(_handleExtendedDisplayInvite(invite));
     });
+    final platform = ref.read(platformBridgeProvider);
+    _deepLinkSub = platform.deepLinks.listen((link) {
+      unawaited(_routeDeepLink(link));
+    });
+    _account.agreements.addListener(_retryPendingLoginTicket);
     _host.confirmIncoming = _confirmIncoming;
     _account.solveReadCaptcha = _solveReadCaptcha;
     _account.mailDelivery.onRejected = _showMailRejection;
@@ -170,12 +192,22 @@ class _MacShellState extends ConsumerState<MacShell>
     _host.confirmSystemTerminal = _confirmSystemTerminal;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      await app.initialize();
+      await _ensureAppInitialized(app);
       if (!mounted) return;
+      if (Platform.isLinux) {
+        _linuxBroker = LinuxBrokerHandler(
+          account: _account,
+          identity: () => ref.read(appControllerProvider).identity,
+        );
+        await _linuxBroker!.install();
+      }
+      await _restorePendingLoginTicket();
       unawaited(_lan.initialize());
       _applyGamepadConfig();
       unawaited(_checkForUpdate());
       unawaited(_messageCenter.refresh());
+      final initialLink = await platform.getInitialDeepLink();
+      if (initialLink != null) await _routeDeepLink(initialLink);
     });
   }
 
@@ -201,6 +233,9 @@ class _MacShellState extends ConsumerState<MacShell>
     _messageAccountSub?.cancel();
     _messageCenter.dispose();
     _extDisplayInviteSub?.cancel();
+    _deepLinkSub?.cancel();
+    _linuxBroker?.dispose();
+    _account.agreements.removeListener(_retryPendingLoginTicket);
     if (_host.confirmIncoming == _confirmIncoming) _host.confirmIncoming = null;
     if (_account.solveReadCaptcha == _solveReadCaptcha) {
       _account.solveReadCaptcha = null;
@@ -211,6 +246,118 @@ class _MacShellState extends ConsumerState<MacShell>
     if (_host.confirmShell == _confirmShell) _host.confirmShell = null;
     if (_host.confirmSystemTerminal == _confirmSystemTerminal) _host.confirmSystemTerminal = null;
     super.dispose();
+  }
+
+  /// Routes macOS URL events into the account destination. The account page
+  /// owns the login/OAuth flows, while this shell keeps cold-start and running
+  /// instance links from being dropped by the native EventChannel.
+  Future<void> _routeDeepLink(String rawLink) async {
+    if (_handlingDeepLink || !mounted) return;
+    final loginTicket = LoginTicket.tryParse(rawLink);
+    if (loginTicket != null) {
+      await _processLoginTicket(loginTicket);
+      return;
+    }
+    final uri = Uri.tryParse(rawLink);
+    if (uri == null || uri.scheme.toLowerCase() != 'osmium') return;
+    _handlingDeepLink = true;
+    try {
+      final app = ref.read(appControllerProvider);
+      await _ensureAppInitialized(app);
+      if (!mounted) return;
+      final oauthDone = uri.host.toLowerCase() == 'oauth-done';
+      final qrRequest = QrParsedRequest.tryParseExternalDeepLink(
+        rawLink,
+        expectedBaseUrl: app.accountService.apiBaseUrl,
+      );
+      if (!oauthDone && qrRequest == null) return;
+      await ref.read(platformBridgeProvider).showMainWindow();
+      if (qrRequest != null) {
+        if (!app.isLoggedIn) {
+          _pendingQrRequest = qrRequest;
+          if (mounted && _destination != ShellDestination.account) {
+            setState(() => _destination = ShellDestination.account);
+          }
+          return;
+        }
+        await _presentQrRequest(qrRequest);
+        return;
+      }
+      if (mounted && _destination != ShellDestination.account) {
+        setState(() => _destination = ShellDestination.account);
+      }
+    } finally {
+      _handlingDeepLink = false;
+    }
+  }
+
+  void _retryPendingLoginTicket() {
+    if (!_account.agreements.accepted) return;
+    final ticket = _pendingLoginTicket;
+    if (ticket == null || !mounted) return;
+    unawaited(_processLoginTicket(ticket));
+  }
+
+  Future<void> _restorePendingLoginTicket() async {
+    final pending = await ref.read(secureStorageProvider).loadPendingLoginTickets();
+    if (!mounted || pending == null || pending.isEmpty) return;
+    _pendingLoginTicket = pending.first;
+    _retryPendingLoginTicket();
+  }
+
+  Future<void> _processLoginTicket(LoginTicket ticket) async {
+    final app = ref.read(appControllerProvider);
+    await _ensureAppInitialized(app);
+    if (!mounted) return;
+    final result = await _account.processLoginTicket(
+      ticket: ticket,
+      identity: app.identity,
+    );
+    if (result.message == 'agreements_required' ||
+        result.challenge != null ||
+        result.needsCaptcha ||
+        result.requiresTwoFa ||
+        result.isPending) {
+      _pendingLoginTicket = ticket;
+    } else if (result.ok || result.message == 'unsupported_ticket_exchange' ||
+        result.message == 'invalid_login_ticket' ||
+        result.message == 'login_ticket_expired_or_consumed') {
+      _pendingLoginTicket = null;
+    }
+    if (mounted && !result.ok && result.message.isNotEmpty) {
+      OsmiumToast.show(context, result.message);
+    }
+  }
+
+  Future<void> _presentQrRequest(QrParsedRequest request) async {
+    if (!mounted || _presentingQrRequest) return;
+    final app = ref.read(appControllerProvider);
+    if (!app.isLoggedIn) {
+      _pendingQrRequest = request;
+      if (_destination != ShellDestination.account) {
+        setState(() => _destination = ShellDestination.account);
+      }
+      return;
+    }
+    _pendingQrRequest = null;
+    _presentingQrRequest = true;
+    try {
+      await showMacosSheet<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => QrLoginConfirmSheet(request: request),
+      );
+    } finally {
+      _presentingQrRequest = false;
+      _pendingQrRequest = null;
+    }
+  }
+
+  Future<void> _ensureAppInitialized(AppController app) {
+    if (app.initialized) return Future<void>.value();
+    return _appInitialization ??= app.initialize().whenComplete(() {
+      _appInitialization = null;
+    });
   }
 
   Future<bool> _solveReadCaptcha(AccountChallengeInfo challenge) async {

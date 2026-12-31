@@ -24,6 +24,7 @@ class OsmiumConstants {
 class OsmiumErrorCode {
   OsmiumErrorCode._();
 
+  static const int unsupportedTicketExchange = -10;
   static const int ok = 0;
   static const int captchaRequired = 100;
   static const int accountCaptchaRequired = captchaRequired;
@@ -59,6 +60,7 @@ class OsmiumErrorCode {
   static const int recoveryEmailAlreadyUsed = 2021;
   static const int recoveryEmailSameAsPrimary = 2022;
   static const int otpExpired = 3007;
+  static const int ticketExpired = 3006;
   static const int otpInvalid = 3008;
   static const int otpTooManyAttempts = 3009;
   static const int otpCooldown = 3010;

@@ -9,6 +9,7 @@ using Osmium.App.Services;
 using Osmium.Core.Interop;
 using Osmium.Core.Services;
 using Osmium.Update;
+using Windows.ApplicationModel.Activation;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
@@ -30,6 +31,11 @@ public static class Program
 
     internal static bool StartupUpdateChecked { get; private set; }
 
+    // The shell protocol launcher supplies the URI as the initial command-line
+    // argument.  Keep it in memory until App.OnLaunched has created the window,
+    // then feed it through the same router used by redirected activations.
+    internal static Uri? InitialProtocolUri { get; private set; }
+
     private static unsafe int MessageBox(IntPtr hWnd, string text, string caption, uint type)
     {
         fixed (char* pText = text)
@@ -40,7 +46,7 @@ public static class Program
     }
 
     [STAThread]
-    private static void Main(string[] args)
+    private static async Task Main(string[] args)
     {
         if (string.Equals(Path.GetFileName(Environment.ProcessPath), "Osmium-cli.exe", StringComparison.OrdinalIgnoreCase))
         {
@@ -107,6 +113,17 @@ public static class Program
         interactive = true;
         WaitForPreviousProcessExit(args);
 
+        InitialProtocolUri = FindProtocolUri(args) ?? ProtocolActivationHandoff.Take();
+        if (InitialProtocolUri is { } protocolUri && !ProtocolActivationHandoff.Save(protocolUri))
+        {
+            // Persistence is only needed to bridge a startup update.  If DPAPI
+            // or the user data directory is unavailable, reject this URI in
+            // memory and continue normal WinUI startup without risking a stale
+            // replay on a future launch.
+            InitialProtocolUri = null;
+            ProtocolActivationHandoff.Quarantine();
+        }
+
         LaunchedAtStartup =
             args != null && args.Any(a => string.Equals(a, "--startup", StringComparison.OrdinalIgnoreCase));
 
@@ -139,8 +156,7 @@ public static class Program
             if (!mainInstance.IsCurrent)
             {
                 var activationArgs = AppInstance.GetCurrent().GetActivatedEventArgs();
-                var task = mainInstance.RedirectActivationToAsync(activationArgs).AsTask();
-                task.Wait();
+                await mainInstance.RedirectActivationToAsync(activationArgs).AsTask().ConfigureAwait(false);
                 return;
             }
 
@@ -226,6 +242,24 @@ public static class Program
         }
     }
 
+    internal static Uri? FindProtocolUri(IEnumerable<string>? args)
+    {
+        if (args == null) return null;
+        foreach (string? argument in args)
+        {
+            if (OsmiumUrlSchema.TryGetUri(argument, out var uri)) return uri;
+        }
+
+        return null;
+    }
+
+    internal static Uri? FindProtocolUri(AppActivationArguments? activation)
+    {
+        if (activation?.Data is IProtocolActivatedEventArgs protocol)
+            return protocol.Uri;
+        return null;
+    }
+
     private static void InitializeWindowsAppRuntime()
     {
         Environment.SetEnvironmentVariable("MICROSOFT_WINDOWSAPPRUNTIME_BASE_DIRECTORY", AppContext.BaseDirectory);
@@ -263,6 +297,7 @@ public static class Program
         exitCode = 0;
         if (args == null || args.Length == 0) return false;
         if (args.Length == 1 && InputDriverSetup.TryRunCommand(args[0], out exitCode)) return true;
+        if (args.Length == 1 && ProtocolRegistration.TryRunCommand(args[0], out exitCode)) return true;
 
         for (int i = 0; i < args.Length; i++)
         {

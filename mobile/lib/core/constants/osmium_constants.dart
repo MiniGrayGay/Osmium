@@ -24,6 +24,7 @@ class OsmiumConstants {
 class OsmiumErrorCode {
   OsmiumErrorCode._();
 
+  static const int unsupportedTicketExchange = -10;
   static const int ok = 0;
   static const int captchaRequired = 100;
   static const int accountCaptchaRequired = captchaRequired;

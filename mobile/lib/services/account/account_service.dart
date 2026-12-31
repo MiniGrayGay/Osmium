@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:osmium_legal/osmium_legal.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
 import 'package:osmium_network/account_vault.dart';
+import 'package:osmium_network/account_session.dart';
 import 'package:osmium_network/apple_authorization.dart';
 import 'package:osmium_network/crash_reports.dart';
 import 'package:osmium_network/feedback.dart';
@@ -21,6 +22,7 @@ import 'package:osmium_mobile/core/models/layout_exchange.dart';
 import 'package:osmium_mobile/core/models/touch_key_layout.dart';
 import 'package:osmium_mobile/services/storage/secure_storage_service.dart';
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
+import 'package:osmium_mobile/services/account/login_ticket_exchange.dart';
 
 part 'account_factors.dart';
 part 'native_oauth.dart';
@@ -32,7 +34,9 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     this._secureStorage, {
     Dio? dio,
     AccountSessionData? savedSession,
-  }) : _session = savedSession {
+    LoginTicketExchangeAdapter? ticketExchange,
+  }) : _session = savedSession,
+       _ticketExchange = ticketExchange ?? const UnsupportedLoginTicketExchange() {
     _dio =
         dio ??
         Dio(
@@ -54,6 +58,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   late final AgreementGate agreements;
 
   final SecureStorageService _secureStorage;
+  final LoginTicketExchangeAdapter _ticketExchange;
   late final Dio _dio;
   final mailDelivery = MailDeliveryMonitor();
   String _apiBaseUrl = OsmiumConstants.defaultApiBaseUrl;
@@ -84,6 +89,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   AccountSessionData? _session;
   Future<AccountApiResult<AccountSessionData>>? _rotateInFlight;
   AccountSessionData? get session => _session;
+  AccountSessionSnapshot? get sessionSnapshot => _session?.snapshot;
+  RedactedAccountStatus? get redactedAccountStatus => _session?.redactedStatus;
   bool get isLoggedIn => _session != null && _session!.isStokenValid;
   AccountRequestScope? get requestScope => isLoggedIn
       ? (userId: _session!.userId, baseUrl: _apiBaseUrl)
@@ -179,6 +186,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   final _sessionController = StreamController<AccountSessionData?>.broadcast();
   @override
   Stream<AccountSessionData?> get sessionStream => _sessionController.stream;
+  Stream<AccountSessionSnapshot?> get sessionSnapshotStream =>
+      _sessionController.stream.map((session) => session?.snapshot);
 
   /// Restores the saved sign-in without touching the network; the caller
   /// refreshes it with [rotateLtoken] in the background.
@@ -200,6 +209,26 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     return base.resolve(relativeOrAbsolute.replaceFirst(RegExp(r'^/+'), ''));
   }
 
+  static int? _parseErrorCode(Object? raw) {
+    if (raw is num) return raw.toInt();
+    final value = raw?.toString().trim();
+    if (value == null || value.isEmpty) return null;
+    final numeric = int.tryParse(value);
+    if (numeric != null) return numeric;
+    return switch (value.toUpperCase().replaceAll('-', '_').replaceAll(' ', '_')) {
+      'CAPTCHA_REQUIRED' => OsmiumErrorCode.captchaRequired,
+      'CHALLENGE_PENDING' => OsmiumErrorCode.challengePending,
+      'TWO_FA_REQUIRED' => OsmiumErrorCode.twoFaRequired,
+      'TWO_FA_INVALID' => OsmiumErrorCode.twoFaInvalid,
+      'TWO_FA_EXPIRED' => OsmiumErrorCode.twoFaExpired,
+      'LOGIN_KEY_INVALID' => OsmiumErrorCode.loginKeyInvalid,
+      'INVALID_CREDENTIALS' => OsmiumErrorCode.invalidCredentials,
+      'ACCOUNT_LOCKED' => OsmiumErrorCode.accountLocked,
+      'FORBIDDEN' => OsmiumErrorCode.forbidden,
+      _ => null,
+    };
+  }
+
   /// Parses the server envelope the same way Windows `ParseEnvelope` does:
   /// `ok` is the envelope flag (never inferred from the HTTP status), the
   /// challenge exists only for HTTP 202 + code 100, and code 101 is pending.
@@ -207,24 +236,33 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     Response<dynamic> resp,
     T Function(Map<String, dynamic> data)? mapper,
   ) {
+    Map<String, dynamic>? asMap(Object? value) => value is Map
+        ? <String, dynamic>{
+            for (final entry in value.entries) entry.key.toString(): entry.value,
+          }
+        : null;
     final status = resp.statusCode ?? 0;
     final body = resp.data;
-    final map = body is Map<String, dynamic> ? body : const <String, dynamic>{};
+    final map = body is Map
+        ? <String, dynamic>{
+            for (final entry in body.entries) entry.key.toString(): entry.value,
+          }
+        : const <String, dynamic>{};
 
     final okFlag = map['ok'] == true;
-    final code = (map['code'] as num?)?.toInt() ?? (okFlag ? 0 : status);
+    final code = _parseErrorCode(map['code'] ?? map['error']) ??
+        (okFlag ? 0 : status);
     final message = (map['message'] ?? map['error'] ?? '').toString();
 
     AccountChallengeInfo? challenge;
     if (status == 202 && code == OsmiumErrorCode.accountCaptchaRequired) {
-      final rawChallenge = map['challenge'] ?? map['data'];
-      if (rawChallenge is Map<String, dynamic>) {
-        challenge = AccountChallengeInfo.fromJson(rawChallenge);
-      }
+      final rawChallenge = asMap(map['challenge'] ?? map['data']);
+      if (rawChallenge != null) challenge = AccountChallengeInfo.fromJson(rawChallenge);
     }
 
     T? mappedData;
     final rawData = map['data'];
+    final dataMap = asMap(rawData);
     if (okFlag && rawData is Map && rawData['delivery'] is Map) {
       final server = _apiBaseUrl;
       final address = resolveUri('/api/auth/email/delivery');
@@ -253,16 +291,16 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     }
     int? retryAfterSec = int.tryParse(resp.headers.value('retry-after') ?? '');
     if ((retryAfterSec == null || retryAfterSec <= 0) &&
-        rawData is Map<String, dynamic>) {
-      final rawRetry = rawData['retry_after'];
+        dataMap != null) {
+      final rawRetry = dataMap['retry_after'];
       if (rawRetry is num && rawRetry > 0) {
         retryAfterSec = rawRetry.ceil();
       }
     }
     String twoFaToken = '';
     if (code == OsmiumErrorCode.twoFaRequired &&
-        rawData is Map<String, dynamic>) {
-      twoFaToken = (rawData['two_fa_token'] ?? '').toString().trim();
+        dataMap != null) {
+      twoFaToken = (dataMap['two_fa_token'] ?? '').toString().trim();
     }
 
     if (challenge == null &&
@@ -270,8 +308,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         code != OsmiumErrorCode.challengePending &&
         okFlag &&
         mapper != null &&
-        rawData is Map<String, dynamic>) {
-      mappedData = mapper(rawData);
+        dataMap != null) {
+      mappedData = mapper(dataMap);
     }
 
     return AccountApiResult<T>(
@@ -2742,12 +2780,16 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   Future<AccountApiResult<AccountSessionData>> loginWithKey({
     required String loginKey,
     required DeviceIdentity identity,
+    String? code,
   }) async {
     try {
+      final normalizedKey = loginKey.trim();
+      final normalizedCode = code?.trim() ?? '';
       final resp = await _dio.post<dynamic>(
         '/api/auth/login/key',
         data: {
-          'login_key': loginKey.trim(),
+          'login_key': normalizedKey,
+          if (normalizedCode.isNotEmpty) 'code': normalizedCode,
           'device_id': identity.deviceId,
           'device_name': identity.deviceName,
           'os_version': mobilePlatformName,
@@ -2775,6 +2817,52 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         );
       }
       return await _finishSignIn(parsed, parsed.data);
+    } catch (e) {
+      return AccountApiResult(
+        ok: false,
+        httpStatusCode: 0,
+        message: OsmiumI18n.current.networkError(e),
+      );
+    }
+  }
+
+  /// Passes a one-time web sign-in ticket to the independently supplied
+  /// exchange adapter.  The default adapter reports
+  /// `unsupported_ticket_exchange` until the server endpoint is deployed.
+  Future<AccountApiResult<AccountSessionData>> loginWithTicket({
+    required String ticket,
+    String state = '',
+    required DeviceIdentity identity,
+  }) async {
+    final normalizedTicket = ticket.trim();
+    final normalizedState = state.trim();
+    final parsedTicket = normalizedState.isEmpty
+        ? (normalizedTicket.isEmpty || normalizedTicket.length > 1024
+              ? null
+              : LoginTicket(normalizedTicket))
+        : LoginTicket.tryParse(
+            Uri(
+              scheme: 'osmium',
+              host: 'login',
+              queryParameters: {
+                'ticket': normalizedTicket,
+                'state': normalizedState,
+              },
+            ).toString(),
+          );
+    if (parsedTicket == null) {
+      return AccountApiResult(
+        ok: false,
+        httpStatusCode: 400,
+        message: 'invalid_login_ticket',
+      );
+    }
+    try {
+      final result = await _ticketExchange.exchange(
+        ticket: parsedTicket,
+        identity: identity,
+      );
+      return result.ok ? await _finishSignIn(result, result.data) : result;
     } catch (e) {
       return AccountApiResult(
         ok: false,

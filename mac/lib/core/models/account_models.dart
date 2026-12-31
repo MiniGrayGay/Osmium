@@ -2,11 +2,13 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:osmium_message_center/osmium_message_center.dart';
+import 'package:osmium_network/account_session.dart';
 
 import '../strings.dart';
 import '../constants/osmium_constants.dart';
 
 export 'package:osmium_network/quick_launch.dart';
+export 'package:osmium_network/account_session.dart';
 
 /// Decodes a server-returned `data:image/(jpeg|png|webp);base64,...` URI into
 /// raw image bytes. Returns `null` when absent or malformed.
@@ -94,6 +96,30 @@ class AccountSessionData {
   final bool twoFaEnabled;
   final String? assignedDeviceId;
   final String serviceUrl;
+
+  /// Common account/session representation shared with the mobile client.
+  AccountSessionSnapshot get snapshot => AccountSessionSnapshot(
+    userId: userId,
+    email: email,
+    recoveryEmail: recoveryEmail,
+    hasRecoveryEmail: hasRecoveryEmail,
+    username: username,
+    stoken: stoken,
+    stokenExpiresAtUnix: stokenExpiresAtUnix,
+    ltoken: ltoken,
+    ltokenExpiresAtUnix: ltokenExpiresAtUnix,
+    accountStatus: accountStatus,
+    locked: locked,
+    hasEmail: hasEmail,
+    hasPassword: hasPassword,
+    twoFaEnabled: twoFaEnabled,
+    assignedDeviceId: assignedDeviceId,
+    serviceUrl: serviceUrl,
+  );
+
+  RedactedAccountStatus get redactedStatus => snapshot.redactedStatus;
+  AccountSessionSnapshot toSnapshot() => snapshot;
+  Map<String, dynamic> get redactedJson => redactedStatus.toJson();
 
   bool get isProfileComplete => hasEmail && hasPassword;
 

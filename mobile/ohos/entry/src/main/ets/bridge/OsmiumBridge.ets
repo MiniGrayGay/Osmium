@@ -27,7 +27,8 @@ export class OsmiumBridge {
   private links: Events
   private network: NetworkObserver
   private playback: RemotePlayback
-  private initialLink?: string
+  private pendingLinks: string[] = []
+  private readonly maxPendingLinks: number = 8
 
   private context: common.UIAbilityContext
 
@@ -60,9 +61,14 @@ export class OsmiumBridge {
   }
 
   onLink(link?: string): void {
-    if (!link || link.length > 4096 || !/^osmium:\/\/(qr-login|oauth-done)(?:[/?#]|$)/i.test(link)) return
+    if (!link || link.length > 4096 ||
+      !/^osmium:\/\/(qr-login|oauth-done|login)(?:[/?#]|$)/i.test(link) ||
+      /(?:[?&](?:key|login_key|loginkey|totp|otp|two_fa_token|twofatoken)=)/i.test(link)) return
     if (this.links.listening) this.links.send(link)
-    else this.initialLink = link
+    else {
+      if (this.pendingLinks.length >= this.maxPendingLinks) this.pendingLinks.shift()
+      this.pendingLinks.push(link)
+    }
   }
 
   backgroundChanged(value: boolean): void {
@@ -82,9 +88,7 @@ export class OsmiumBridge {
       case 'getDisplayPixelSize': return VideoSurface.metrics()
       case 'getDeviceBrandModel': return deviceInfo.brand + ' ' + deviceInfo.productModel
       case 'getInitialDeepLink': {
-        const link = this.initialLink
-        this.initialLink = undefined
-        return link ?? null
+        return this.pendingLinks.length > 0 ? this.pendingLinks.shift() : null
       }
       case 'keepAwake': {
         const main = await window.getLastWindow(this.context)

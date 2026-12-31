@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
+import 'package:osmium_network/account_session.dart';
 
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
 import 'package:osmium_mobile/core/mobile_platform.dart';
@@ -17,6 +18,7 @@ import 'package:osmium_mobile/core/constants/osmium_constants.dart';
 import 'package:osmium_mobile/services/session/remote_session_controller.dart';
 import 'package:osmium_mobile/services/signaling/signaling_client.dart';
 import 'package:osmium_mobile/services/update/mobile_update_service.dart';
+import 'package:osmium_mobile/services/storage/secure_storage_service.dart';
 import 'package:osmium_mobile/state/app_controller.dart';
 import 'package:osmium_mobile/ui/auth/login_page.dart';
 import 'package:osmium_mobile/ui/auth/phone_approvals.dart';
@@ -114,6 +116,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
   bool _showingExtDisplayInvite = false;
   bool _unreachableVisible = false;
   bool _handlingDeepLink = false;
+  bool _processingLoginTicket = false;
   bool _remoteSessionOpen = false;
   bool _checkingForUpdate = false;
   MobileUpdate? _pendingUpdate;
@@ -195,6 +198,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
       if (initialLink != null && mounted) {
         await _handleExternalDeepLink(initialLink);
       }
+      if (initialLink == null && mounted) await _processQueuedLoginTicket();
     });
   }
 
@@ -300,7 +304,16 @@ class _HomeShellState extends ConsumerState<HomeShell>
   }
 
   Future<void> _handleExternalDeepLink(String rawLink) async {
-    if (_handlingDeepLink || !mounted) return;
+    if (!mounted) return;
+    if (_handlingDeepLink) {
+      final login = LoginTicket.tryParse(rawLink);
+      if (login != null) {
+        unawaited(
+          ref.read(secureStorageProvider).enqueueLoginTicket(login),
+        );
+      }
+      return;
+    }
     _handlingDeepLink = true;
     try {
       final app = ref.read(appControllerProvider);
@@ -308,6 +321,13 @@ class _HomeShellState extends ConsumerState<HomeShell>
         await app.initialize();
       }
       if (!mounted) return;
+      final login = LoginTicket.tryParse(rawLink);
+      if (login != null) {
+        final storage = ref.read(secureStorageProvider);
+        await storage.enqueueLoginTicket(login);
+        await _processQueuedLoginTicket();
+        return;
+      }
       final parsed = QrParsedRequest.tryParseExternalDeepLink(
         rawLink,
         expectedBaseUrl: app.accountService.apiBaseUrl,
@@ -328,6 +348,30 @@ class _HomeShellState extends ConsumerState<HomeShell>
       );
     } finally {
       _handlingDeepLink = false;
+    }
+  }
+
+  Future<void> _processQueuedLoginTicket() async {
+    if (_processingLoginTicket || !mounted) return;
+    _processingLoginTicket = true;
+    try {
+      final storage = ref.read(secureStorageProvider);
+      final pending = await storage.loadPendingLoginTickets();
+      if (pending.isEmpty || !mounted) return;
+      final ticket = pending.first;
+      final loggedIn = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => LoginPage(initialLoginTicket: ticket),
+        ),
+      );
+      // A successful exchange consumes the one-time ticket.  Keep it in the
+      // encrypted queue after cancellation or a transient network failure so
+      // a warm/cold retry can resume without putting it in a URL or log.
+      if (loggedIn == true) {
+        await storage.removePendingLoginTicket(ticket);
+      }
+    } finally {
+      _processingLoginTicket = false;
     }
   }
 

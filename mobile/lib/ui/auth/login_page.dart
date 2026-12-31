@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:osmium_network/agreement_webview.dart';
 import 'package:osmium_network/hardware_keys.dart';
 import 'package:osmium_network/login_email.dart';
+import 'package:osmium_network/account_session.dart';
 import 'package:osmium_mobile/services/account/account_service.dart';
 import 'package:osmium_mobile/ui/auth/account_picker.dart';
 import 'package:osmium_mobile/ui/auth/factor_dialogs.dart';
@@ -27,7 +28,9 @@ import 'package:osmium_mobile/ui/auth/captcha_webview_page.dart';
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.initialLoginTicket});
+
+  final LoginTicket? initialLoginTicket;
 
   @override
   ConsumerState<LoginPage> createState() => _LoginPageState();
@@ -62,6 +65,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _loginKeySubmitting = false;
   bool _obscureLoginKey = true;
   String? _loginKeyError;
+  bool _loginTicketStarted = false;
 
   bool _twoFaVisible = false;
   bool _twoFaSubmitting = false;
@@ -114,7 +118,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   void _onFieldChanged() {
-    if (mounted) setState(() {});
+    if (mounted) {
+      setState(() {});
+      if (widget.initialLoginTicket != null &&
+          !_loginTicketStarted &&
+          _canLogin) {
+        unawaited(_submitLoginTicket());
+      }
+    }
   }
 
   @override
@@ -126,6 +137,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     _passwordCtrl.addListener(_onFieldChanged);
     _codeCtrl.addListener(_onFieldChanged);
     unawaited(_checkAuthAvailability());
+    if (widget.initialLoginTicket != null) unawaited(_submitLoginTicket());
   }
 
   @override
@@ -184,6 +196,65 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         _authApiFailed = true;
         _oauthProviders = const OAuthProvidersData();
       });
+    }
+  }
+
+  Future<void> _submitLoginTicket() async {
+    if (_loginTicketStarted) return;
+    final ticket = widget.initialLoginTicket;
+    if (ticket == null) return;
+    _loginTicketStarted = true;
+
+    // Agreement discovery and consent are asynchronous on first launch.  A
+    // ticket remains queued in secure storage when this page cannot submit.
+    for (var i = 0; i < 150; i++) {
+      if (!mounted) return;
+      if (_canLogin) break;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    if (!mounted || !_canLogin) {
+      _loginTicketStarted = false;
+      return;
+    }
+    setState(() {
+      _loginKeySubmitting = true;
+      _error = null;
+    });
+    try {
+      final app = ref.read(appControllerProvider);
+      final accountSvc = ref.read(accountServiceProvider);
+      final res = await accountSvc.loginWithTicket(
+        ticket: ticket.ticket,
+        state: ticket.state,
+        identity: app.identity,
+      );
+      if (!mounted) return;
+      if (res.requiresTwoFa) {
+        _openTwoFaDialog(res.twoFaToken);
+        return;
+      }
+      if (res.needsCaptcha && res.challenge != null) {
+        final verified = await _runCaptcha(res.challenge!);
+        if (!mounted || verified == null) return;
+        final twoFaToken = (verified['two_fa_token'] ?? '').toString().trim();
+        if (twoFaToken.isNotEmpty) {
+          _openTwoFaDialog(twoFaToken);
+        } else if (accountSvc.isLoggedIn) {
+          Navigator.of(context).pop(true);
+        }
+        return;
+      }
+      if (res.ok && accountSvc.isLoggedIn) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+      setState(() {
+        _error = res.message.isNotEmpty
+            ? res.message
+            : context.l10n.signInFailed;
+      });
+    } finally {
+      if (mounted) setState(() => _loginKeySubmitting = false);
     }
   }
 

@@ -84,6 +84,7 @@ public static partial class CrashReports
 
     private static void Stop()
     {
+        EndTracking();
         _owner = null;
         Trail.Clear();
         _failures = 0;
@@ -112,7 +113,7 @@ public static partial class CrashReports
                 _owner = owner;
                 DpapiStorageHelper.WriteBytesAtomic(Subject, Encoding.ASCII.GetBytes(owner));
                 Timer.Change(8000 + Random.Shared.Next(8000), Timeout.Infinite);
-                if (NativeCrashHistory.Register(LaunchFile, owner) is { } previous)
+                if (NativeCrashHistory.Register(LaunchFile, owner, out _launch) is { } previous)
                 {
                     var token = _run.Token;
                     _ = Task.Run(() => ImportNative(owner, previous, token));
@@ -127,6 +128,7 @@ public static partial class CrashReports
         if (!Monitor.TryEnter(Gate)) return;
         try
         {
+            EndTracking();
             if (_owner is { } owner && NativeCrashHistory.Read(LaunchFile, owner)?.Pid == Environment.ProcessId)
                 File.Delete(LaunchFile);
         }

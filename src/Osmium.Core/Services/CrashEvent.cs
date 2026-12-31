@@ -181,6 +181,10 @@ internal static partial class CrashEvent
     {
         var version = Environment.OSVersion.Version;
         string suffix = fault.Offset.Length == 0 ? "" : "+0x" + fault.Offset;
+        bool hasPanicTrace = fault.Panic?.Frames is { Length: > 0 };
+        string[] frames = hasPanicTrace
+            ? fault.Panic!.Frames.Select(frame => Symbol(frame, true)).ToArray()
+            : [Symbol(fault.Module + suffix, true)];
         return JsonSerializer.SerializeToUtf8Bytes(new
         {
             id = Guid.NewGuid().ToString("N"),
@@ -192,8 +196,15 @@ internal static partial class CrashEvent
             code = $"0x{fault.Code:X8}",
             message = CleanMessage(fault.Message),
             arch = fault.Architecture ?? "unknown",
-            frames = new[] { Symbol(fault.Module + suffix, true) },
-            diagnostics = new { build = fault.Build ?? "", runtime = fault.Runtime ?? "", uptimeMs = fault.UptimeMs, stackSource = "native" },
+            frames,
+            memory = fault.Memory,
+            diagnostics = new
+            {
+                build = fault.Build ?? "", runtime = fault.Runtime ?? "", uptimeMs = fault.UptimeMs,
+                stackSource = hasPanicTrace ? "runtime" : "native",
+                target = fault.Panic != null ? "FFmpeg.AV_LOG_PANIC" : "",
+                trail = fault.Trail
+            },
             os = $"{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}"
         }, Options);
     }

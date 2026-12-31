@@ -5,6 +5,7 @@
 
 #include <d3dcompiler.h>
 #include <algorithm>
+#include <climits>
 #include <cmath>
 #include <cstring>
 #include <mutex>
@@ -743,6 +744,20 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
         return true;
     }
 
+    bool ClientVideoDecoder::InitDecodeBuffers()
+    {
+        if (!m_Frame) m_Frame = av_frame_alloc();
+        if (!m_SwFrame) m_SwFrame = av_frame_alloc();
+        if (!m_Pkt) m_Pkt = av_packet_alloc();
+        if (m_Frame && m_SwFrame && m_Pkt) return true;
+
+        av_packet_free(&m_Pkt);
+        av_frame_free(&m_SwFrame);
+        av_frame_free(&m_Frame);
+        OSM_LOG_ERROR("ClientVideoDecoder failed to allocate decode buffers");
+        return false;
+    }
+
     bool ClientVideoDecoder::InitializeRenderer(HWND hwnd, bool enableVsync, int decoderPreference,
                                                 const std::string& preferredGpuId)
     {
@@ -766,9 +781,7 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
         }
         InitQuadRenderer();
 
-        m_Frame = av_frame_alloc();
-        m_SwFrame = av_frame_alloc();
-        m_Pkt = av_packet_alloc();
+        if (!InitDecodeBuffers()) return false;
 
         if (m_BackbufferRtv && m_SwapChain)
         {
@@ -812,9 +825,7 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
         }
         InitQuadRenderer();
 
-        m_Frame = av_frame_alloc();
-        m_SwFrame = av_frame_alloc();
-        m_Pkt = av_packet_alloc();
+        if (!InitDecodeBuffers()) return false;
 
         if (m_BackbufferRtv && m_SwapChain)
         {
@@ -1541,7 +1552,7 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
         codecCtx->hw_device_ctx = av_buffer_ref(hwDev);
         codecCtx->get_format = ClientVideoDecoder::GetHwFormat;
 
-        if (avcodec_open2(codecCtx, decoder, nullptr) < 0)
+        if (!codecCtx->hw_device_ctx || avcodec_open2(codecCtx, decoder, nullptr) < 0)
         {
             avcodec_free_context(&codecCtx);
             av_buffer_unref(&hwDev);
@@ -1737,7 +1748,9 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
         const bool reportVideoFailure = isH264 || srcHdr;
         const uint32_t noOutputLimit = srcHdr ? 8 : 4;
 
-        if (!EnsureDecoder(codecId, width, height, colorFlags, isKeyFrame))
+        if (!data || len == 0 || len >= static_cast<size_t>(INT_MAX - AV_INPUT_BUFFER_PADDING_SIZE) ||
+            !m_Pkt || !m_Frame || !m_SwFrame ||
+            !EnsureDecoder(codecId, width, height, colorFlags, isKeyFrame))
         {
             outVideoFailure = reportVideoFailure && isKeyFrame;
             return false;
@@ -1760,9 +1773,14 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
         }
 
         uint64_t t0 = NowMicros();
-        av_packet_unref(m_Pkt);
-        m_Pkt->data = const_cast<uint8_t*>(data);
-        m_Pkt->size = static_cast<int>(len);
+        if (av_new_packet(m_Pkt, static_cast<int>(len)) < 0)
+        {
+            m_NeedsKeyframe = true;
+            m_DiagNeedsKeyframe.store(true, std::memory_order_relaxed);
+            outVideoFailure = reportVideoFailure;
+            return false;
+        }
+        std::memcpy(m_Pkt->data, data, len);
         // A decode call can output an older frame. Carry its wire ID through FFmpeg.
         m_Pkt->pts = frameId;
 
@@ -1775,6 +1793,7 @@ float4 main(float4 pos : SV_POSITION, float2 uv : TEXCOORD0) : SV_TARGET {
             return m_DiagFlushes.fetch_add(1, std::memory_order_relaxed) + 1;
         };
         int err = avcodec_send_packet(m_CodecCtx, m_Pkt);
+        av_packet_unref(m_Pkt);
         if (err < 0)
         {
             outVideoFailure = reportVideoFailure && err != AVERROR(EAGAIN);

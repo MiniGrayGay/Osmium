@@ -42,6 +42,7 @@
 
 extern "C" {
 #include <libavutil/log.h>
+#include <libavutil/macros.h>
 #include <libavcodec/avcodec.h>
 }
 
@@ -53,6 +54,7 @@ extern "C" {
 #include <cstring>
 #include <deque>
 #include <functional>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -206,17 +208,56 @@ namespace
     std::atomic<bool> g_ClientStopRequested{false};
     std::atomic<bool> g_ClientOverlayToggleRequested{false};
 
+    void LogFfmpegPanic(const char* reason)
+    {
+        constexpr const char* images[] = {
+            "avcodec-" AV_STRINGIFY(LIBAVCODEC_VERSION_MAJOR) ".dll",
+            "avutil-" AV_STRINGIFY(LIBAVUTIL_VERSION_MAJOR) ".dll",
+            "swscale-" AV_STRINGIFY(LIBSWSCALE_VERSION_MAJOR) ".dll",
+            "OsmiumEngine.dll"
+        };
+        void* bases[std::size(images)]{};
+        for (size_t i = 0; i < std::size(images); ++i) bases[i] = GetModuleHandleA(images[i]);
+
+        void* frames[32]{};
+        const auto count = RtlCaptureStackBackTrace(1, static_cast<DWORD>(std::size(frames)), frames, nullptr);
+        char trace[384]{};
+        size_t used = 0;
+        for (USHORT f = 0; f < count && sizeof(trace) - used >= 40; ++f)
+        {
+            void* base = nullptr;
+            if (!RtlPcToFileHeader(frames[f], &base) || !base) continue;
+            if (used == 0 && base == bases[std::size(images) - 1]) continue;
+            for (size_t i = 0; i < std::size(images); ++i)
+            {
+                if (base != bases[i]) continue;
+                const auto offset = reinterpret_cast<uintptr_t>(frames[f]) - reinterpret_cast<uintptr_t>(base);
+                if (offset > UINT32_MAX) break;
+                const int n = snprintf(trace + used, sizeof(trace) - used, "%s%s+0x%x",
+                                       used ? " " : "", images[i], static_cast<unsigned>(offset));
+                if (n <= 0 || static_cast<size_t>(n) >= sizeof(trace) - used) break;
+                used += static_cast<size_t>(n);
+                break;
+            }
+        }
+        OSM_LOG_ERROR("[FFmpeg/panic] %s|%s", trace, reason);
+    }
+
     void FfmpegLogBridge(void*, int level, const char* fmt, va_list vl)
     {
-        if (level > AV_LOG_WARNING) return;
-        char buf[1024];
-        vsnprintf(buf, sizeof(buf), fmt, vl);
+        if (!fmt || level > AV_LOG_WARNING) return;
+        char buf[1024]{};
+        if (vsnprintf(buf, sizeof(buf), fmt, vl) < 0) return;
         size_t len = strlen(buf);
         while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r'))
         {
             buf[--len] = '\0';
         }
-        if (len > 0)
+        if (level == AV_LOG_PANIC)
+        {
+            LogFfmpegPanic(buf);
+        }
+        else if (len > 0)
         {
             OSM_LOG_WARN("[FFmpeg] %s", buf);
         }
@@ -7593,6 +7634,7 @@ OSMIUM_API int32_t Osmium_Init(const char* gameControllerDbPath, OsmiumLogCallba
     if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0)
     {
         OSM_LOG_ERROR("WSAStartup failed");
+        Logger::SetCallback(nullptr);
         return 0;
     }
 
@@ -7620,6 +7662,8 @@ OSMIUM_API void Osmium_Shutdown(void)
     if (!g_Initialized) return;
     VirtualDisplayManager::Instance().UnplugAll();
     SDL_Quit();
+    av_log_set_callback(av_log_default_callback);
+    Logger::SetCallback(nullptr);
     WSACleanup();
     g_Initialized = false;
 }

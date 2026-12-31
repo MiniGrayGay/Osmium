@@ -24,7 +24,7 @@ std::string JoinRuntimePath(const gchar* runtime) {
   if (!runtime || !*runtime) return {};
   std::string path(runtime);
   if (path.back() != '/') path.push_back('/');
-  path += "osmium-remote.sock";
+  path += "osmium-remote/osmium-remote.sock";
   // AF_UNIX paths are limited to a little over one hundred bytes on Linux.
   // Keep the default name short and refuse an unusable override instead of
   // silently falling back to an unprotected directory.
@@ -120,23 +120,58 @@ std::optional<std::string> JsonStringField(std::string_view json,
   return std::nullopt;
 }
 
-std::optional<std::string> JsonObjectField(std::string_view json,
-                                           std::string_view field) {
-  const std::string needle = "\"" + std::string(field) + "\"";
-  const auto key = json.find(needle);
-  if (key == std::string_view::npos) return std::nullopt;
-  auto cursor = key + needle.size();
-  while (cursor < json.size() && g_ascii_isspace(json[cursor])) ++cursor;
-  if (cursor >= json.size() || json[cursor] != ':') return std::nullopt;
-  ++cursor;
-  while (cursor < json.size() && g_ascii_isspace(json[cursor])) ++cursor;
-  if (cursor >= json.size() || json[cursor] != '{') return std::nullopt;
-  const auto start = cursor++;
+bool ConstantTimeEquals(std::string_view left, std::string_view right) {
+  const size_t length = std::max(left.size(), right.size());
+  unsigned char difference = static_cast<unsigned char>(left.size() ^ right.size());
+  for (size_t i = 0; i < length; ++i) {
+    const auto a = i < left.size() ? static_cast<unsigned char>(left[i]) : 0;
+    const auto b = i < right.size() ? static_cast<unsigned char>(right[i]) : 0;
+    difference = static_cast<unsigned char>(difference | (a ^ b));
+  }
+  return difference == 0;
+}
+
+void SkipJsonWhitespace(std::string_view json, size_t* cursor) {
+  while (*cursor < json.size() && g_ascii_isspace(json[*cursor])) ++*cursor;
+}
+
+bool ParseJsonString(std::string_view json, size_t* cursor, std::string* value) {
+  if (*cursor >= json.size() || json[*cursor] != '"') return false;
+  ++*cursor;
+  value->clear();
+  while (*cursor < json.size()) {
+    const char c = json[(*cursor)++];
+    if (c == '"') return true;
+    if (static_cast<unsigned char>(c) < 0x20) return false;
+    if (c != '\\' || *cursor >= json.size()) {
+      value->push_back(c);
+      continue;
+    }
+    const char escaped = json[(*cursor)++];
+    switch (escaped) {
+      case '"': value->push_back('"'); break;
+      case '\\': value->push_back('\\'); break;
+      case '/': value->push_back('/'); break;
+      case 'b': value->push_back('\b'); break;
+      case 'f': value->push_back('\f'); break;
+      case 'n': value->push_back('\n'); break;
+      case 'r': value->push_back('\r'); break;
+      case 't': value->push_back('\t'); break;
+      default: return false;
+    }
+  }
+  return false;
+}
+
+bool ParseJsonObjectRaw(std::string_view json, size_t* cursor,
+                        std::string* raw) {
+  if (*cursor >= json.size() || json[*cursor] != '{') return false;
+  const auto start = (*cursor)++;
   int depth = 1;
   bool quoted = false;
   bool escaped = false;
-  while (cursor < json.size()) {
-    const char c = json[cursor++];
+  while (*cursor < json.size()) {
+    const char c = json[(*cursor)++];
     if (escaped) {
       escaped = false;
       continue;
@@ -151,31 +186,132 @@ std::optional<std::string> JsonObjectField(std::string_view json,
     }
     if (quoted) continue;
     if (c == '{') ++depth;
-    else if (c == '}' && --depth == 0)
-      return std::string(json.substr(start, cursor - start));
+    else if (c == '}' && --depth == 0) {
+      *raw = std::string(json.substr(start, *cursor - start));
+      return true;
+    }
   }
-  return std::nullopt;
+  return false;
 }
 
-bool ConstantTimeEquals(std::string_view left, std::string_view right) {
-  const size_t length = std::max(left.size(), right.size());
-  unsigned char difference = static_cast<unsigned char>(left.size() ^ right.size());
-  for (size_t i = 0; i < length; ++i) {
-    const auto a = i < left.size() ? static_cast<unsigned char>(left[i]) : 0;
-    const auto b = i < right.size() ? static_cast<unsigned char>(right[i]) : 0;
-    difference = static_cast<unsigned char>(difference | (a ^ b));
+bool ParseStrictEnvelope(std::string_view json, std::string* auth,
+                         std::string* payload) {
+  size_t cursor = 0;
+  SkipJsonWhitespace(json, &cursor);
+  if (cursor >= json.size() || json[cursor++] != '{') return false;
+  bool got_auth = false;
+  bool got_payload = false;
+  while (true) {
+    SkipJsonWhitespace(json, &cursor);
+    std::string key;
+    if (!ParseJsonString(json, &cursor, &key)) return false;
+    SkipJsonWhitespace(json, &cursor);
+    if (cursor >= json.size() || json[cursor++] != ':') return false;
+    SkipJsonWhitespace(json, &cursor);
+    if (key == "auth") {
+      if (got_auth || !ParseJsonString(json, &cursor, auth)) return false;
+      got_auth = true;
+    } else if (key == "payload") {
+      if (got_payload || !ParseJsonObjectRaw(json, &cursor, payload)) return false;
+      got_payload = true;
+    } else {
+      return false;
+    }
+    SkipJsonWhitespace(json, &cursor);
+    if (cursor >= json.size()) return false;
+    if (json[cursor] == '}') {
+      ++cursor;
+      break;
+    }
+    if (json[cursor++] != ',') return false;
   }
-  return difference == 0;
+  SkipJsonWhitespace(json, &cursor);
+  return cursor == json.size() && got_auth && got_payload;
+}
+
+bool IsRequestId(const std::string& value) {
+  return value.size() == 32 && std::all_of(value.begin(), value.end(), [](unsigned char c) {
+    return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') ||
+        (c >= 'A' && c <= 'F');
+  });
+}
+
+bool ValidatePayloadSchema(std::string_view json) {
+  size_t cursor = 0;
+  SkipJsonWhitespace(json, &cursor);
+  if (cursor >= json.size() || json[cursor++] != '{') return false;
+  std::map<std::string, std::string> strings;
+  std::set<std::string> keys;
+  bool json_flag = false;
+  while (true) {
+    SkipJsonWhitespace(json, &cursor);
+    std::string key;
+    if (!ParseJsonString(json, &cursor, &key) || !keys.insert(key).second) return false;
+    SkipJsonWhitespace(json, &cursor);
+    if (cursor >= json.size() || json[cursor++] != ':') return false;
+    SkipJsonWhitespace(json, &cursor);
+    if (key == "json") {
+      if (json.substr(cursor, 4) != "true") return false;
+      cursor += 4;
+      json_flag = true;
+    } else {
+      std::string value;
+      if (!ParseJsonString(json, &cursor, &value)) return false;
+      strings.emplace(key, std::move(value));
+    }
+    SkipJsonWhitespace(json, &cursor);
+    if (cursor >= json.size()) return false;
+    if (json[cursor] == '}') {
+      ++cursor;
+      break;
+    }
+    if (json[cursor++] != ',') return false;
+  }
+  SkipJsonWhitespace(json, &cursor);
+  if (cursor != json.size() || !strings.contains("command") ||
+      !strings.contains("request_id") || !IsRequestId(strings.at("request_id"))) {
+    return false;
+  }
+  const auto& command = strings.at("command");
+  if (command == "open") {
+    return keys.size() == 3 && !json_flag && strings.contains("uri");
+  }
+  if (command == "account") {
+    return keys.size() == 3 && json_flag;
+  }
+  if (command == "account.login-key") {
+    return keys.size() == 5 && json_flag && strings.contains("login_key") &&
+        strings.contains("code");
+  }
+  return false;
 }
 }  // namespace
 
 struct OsmiumBroker::Client {
   GSocketConnection* connection = nullptr;
   std::string request;
+  std::string request_id;
+  gint64 expires_at = 0;
+
+  ~Client() {
+    std::fill(request.begin(), request.end(), '\0');
+    std::fill(request_id.begin(), request_id.end(), '\0');
+  }
+};
+
+struct OsmiumBroker::Lifetime {
+  OsmiumBroker* broker = nullptr;
+};
+
+struct OsmiumBroker::CachedResponse {
+  std::string response;
+  gint64 expires_at = 0;
+
+  ~CachedResponse() { std::fill(response.begin(), response.end(), '\0'); }
 };
 
 struct OsmiumBroker::ReadState {
-  OsmiumBroker* broker = nullptr;
+  std::weak_ptr<Lifetime> lifetime;
   GSocketConnection* connection = nullptr;
   GInputStream* input = nullptr;
   std::string line;
@@ -183,15 +319,24 @@ struct OsmiumBroker::ReadState {
 };
 
 struct OsmiumBroker::FlutterRequest {
-  OsmiumBroker* broker = nullptr;
-  Client* client = nullptr;
+  std::weak_ptr<Lifetime> lifetime;
+  GSocketConnection* connection = nullptr;
   std::string request_id;
+
+  ~FlutterRequest() {
+    if (connection) g_object_unref(connection);
+    std::fill(request_id.begin(), request_id.end(), '\0');
+  }
 };
 
 OsmiumBroker::OsmiumBroker(GApplication* application)
-    : application_(application), socket_path_(RuntimeSocketPath()) {}
+    : application_(application), socket_path_(RuntimeSocketPath()),
+      lifetime_(std::make_shared<Lifetime>()) {
+  lifetime_->broker = this;
+}
 
 OsmiumBroker::~OsmiumBroker() {
+  if (lifetime_) lifetime_->broker = nullptr;
   Stop();
   ClearFlutterChannel();
   for (auto* client : pending_) {
@@ -199,6 +344,7 @@ OsmiumBroker::~OsmiumBroker() {
     delete client;
   }
   pending_.clear();
+  lifetime_.reset();
 }
 
 std::string OsmiumBroker::RuntimeAuthPathForSocket(
@@ -378,7 +524,7 @@ gboolean OsmiumBroker::OnIncoming(GSocketService*, GSocketConnection* connection
   g_socket_set_blocking(socket, FALSE);
   g_socket_set_timeout(socket, kSocketTimeoutSeconds);
   auto* state = new ReadState{
-      broker,
+      broker->lifetime_,
       G_SOCKET_CONNECTION(g_object_ref(connection)),
       G_INPUT_STREAM(g_object_ref(g_io_stream_get_input_stream(
           G_IO_STREAM(connection)))),
@@ -432,32 +578,46 @@ void OsmiumBroker::OnRead(GObject* source_object, GAsyncResult* result,
     cleanup();
     return;
   }
-  auto* client = new Client{state->connection, std::move(request)};
-  auto* broker = state->broker;
+  auto* client = new Client{state->connection, std::move(request), {}, 0};
+  client->expires_at = g_get_monotonic_time() + 15 * G_TIME_SPAN_SECOND;
+  const auto lifetime = state->lifetime.lock();
   state->connection = nullptr;
   cleanup();
-  broker->DispatchAuthenticated(client);
+  if (!lifetime || !lifetime->broker) {
+    delete client;
+    return;
+  }
+  lifetime->broker->DispatchAuthenticated(client);
 }
 
 void OsmiumBroker::DispatchAuthenticated(Client* client) {
-  const auto auth = JsonStringField(client->request, "auth");
-  const auto payload = JsonObjectField(client->request, "payload");
-  if (!auth || !payload || !ConstantTimeEquals(*auth, auth_token_)) {
+  std::string auth;
+  std::string payload;
+  if (!ParseStrictEnvelope(client->request, &auth, &payload) ||
+      !ValidatePayloadSchema(payload) || !ConstantTimeEquals(auth, auth_token_)) {
     Reply(client, R"({"ok":false,"error":"broker_unavailable"})");
     delete client;
     return;
   }
-  client->request = *payload;
+  client->request = std::move(payload);
+  std::fill(auth.begin(), auth.end(), '\0');
   Dispatch(client);
 }
 
 void OsmiumBroker::Dispatch(Client* client) {
   if (!client) return;
+  if (client->expires_at > 0 && client->expires_at <= g_get_monotonic_time()) {
+    Reply(client, R"({"ok":false,"error":"broker_unavailable"})");
+    delete client;
+    return;
+  }
+  PruneCompletedRequests();
   const auto request_id = JsonStringField(client->request, "request_id");
   if (request_id && !request_id->empty()) {
+    client->request_id = *request_id;
     if (const auto completed = completed_requests_.find(*request_id);
         completed != completed_requests_.end()) {
-      Reply(client, completed->second);
+      Reply(client, completed->second.response);
       delete client;
       return;
     }
@@ -485,21 +645,34 @@ void OsmiumBroker::Dispatch(Client* client) {
   }
 
   g_autoptr(FlValue) value = fl_value_new_string(client->request.c_str());
+  auto* pending = new FlutterRequest{
+      lifetime_, G_SOCKET_CONNECTION(g_object_ref(client->connection)),
+      request_id.value_or("")};
   fl_method_channel_invoke_method(flutter_channel_, "linuxBrokerRequest", value,
                                   nullptr, &OsmiumBroker::OnFlutterReply,
-                                  new FlutterRequest{
-                                      this, client, request_id.value_or("")});
+                                  pending);
+  std::fill(client->request.begin(), client->request.end(), '\0');
+  client->request.clear();
+  delete client;
+}
+
+void OsmiumBroker::PruneCompletedRequests() {
+  const auto now = g_get_monotonic_time();
+  for (auto it = completed_requests_.begin(); it != completed_requests_.end();) {
+    if (it->second.expires_at <= now) it = completed_requests_.erase(it);
+    else ++it;
+  }
 }
 
 void OsmiumBroker::Complete(Client* client, const std::string& response) {
   if (!client) return;
-  const auto request_id = JsonStringField(client->request, "request_id");
-  if (request_id && !request_id->empty()) {
-    in_flight_requests_.erase(*request_id);
-    if (completed_requests_.size() >= 128) {
-      completed_requests_.erase(completed_requests_.begin());
+  if (!client->request_id.empty()) {
+    in_flight_requests_.erase(client->request_id);
+    PruneCompletedRequests();
+    if (completed_requests_.size() < 128) {
+      completed_requests_[client->request_id] = CachedResponse{
+          response, g_get_monotonic_time() + 30 * G_TIME_SPAN_SECOND};
     }
-    completed_requests_[*request_id] = response;
   }
   Reply(client, response);
   delete client;
@@ -532,8 +705,7 @@ void OsmiumBroker::Reply(Client* client, const std::string& response) {
 void OsmiumBroker::OnFlutterReply(GObject* source_object, GAsyncResult* result,
                                   gpointer user_data) {
   auto* pending = static_cast<FlutterRequest*>(user_data);
-  auto* client = pending->client;
-  auto* broker = pending->broker;
+  const auto lifetime = pending->lifetime.lock();
   auto* channel = FL_METHOD_CHANNEL(source_object);
   GError* error = nullptr;
   g_autoptr(FlValue) response =
@@ -551,6 +723,14 @@ void OsmiumBroker::OnFlutterReply(GObject* source_object, GAsyncResult* result,
     }
   }
   if (error) g_error_free(error);
-  broker->Complete(client, payload);
+  auto* client = new Client{
+      G_SOCKET_CONNECTION(g_object_ref(pending->connection)), {}, {}, 0};
+  client->request_id = pending->request_id;
+  if (lifetime && lifetime->broker) {
+    lifetime->broker->Complete(client, payload);
+  } else {
+    Reply(client, R"({"ok":false,"error":"broker_unavailable"})");
+    delete client;
+  }
   delete pending;
 }

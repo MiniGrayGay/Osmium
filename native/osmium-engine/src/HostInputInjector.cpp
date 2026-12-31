@@ -55,6 +55,14 @@ namespace osmium
         m_AgentRectDirty.store(true);
     }
 
+    void HostInputInjector::SetSuppressTouchFeedback(bool suppress)
+    {
+        std::lock_guard<std::mutex> lock(m_RectMutex);
+        if (m_SuppressTouchFeedback == suppress) return;
+        m_SuppressTouchFeedback = suppress;
+        if (m_Touch) m_Touch->SetSuppressFeedback(suppress);
+    }
+
     RECT HostInputInjector::GetTargetDisplayRect()
     {
         std::lock_guard<std::mutex> lock(m_RectMutex);
@@ -1128,6 +1136,7 @@ namespace osmium
                 if (!HostTouchInjector::IsSupported()) return;
                 m_Touch = std::make_unique<HostTouchInjector>();
                 m_Touch->SetTargetDisplayRect(m_DisplayRect);
+                m_Touch->SetSuppressFeedback(m_SuppressTouchFeedback);
             }
             touch = m_Touch.get();
         }

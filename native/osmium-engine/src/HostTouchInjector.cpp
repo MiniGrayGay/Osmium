@@ -23,6 +23,7 @@ namespace osmium
         constexpr uint64_t kSeqResetMs = 1000;
         constexpr size_t kMaxQueuedFrames = 128;
         constexpr int kPointerFeedbackDefault = 1;
+        constexpr int kPointerFeedbackNone = 3;
 
         constexpr POINTER_FLAGS kFlagsDown = POINTER_FLAG_DOWN | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT;
         constexpr POINTER_FLAGS kFlagsUpdate = POINTER_FLAG_UPDATE | POINTER_FLAG_INRANGE | POINTER_FLAG_INCONTACT;
@@ -107,6 +108,16 @@ namespace osmium
         m_DisplayRect = rect;
     }
 
+    void HostTouchInjector::SetSuppressFeedback(bool suppress)
+    {
+        std::lock_guard<std::mutex> lock(m_Mutex);
+        if (m_SuppressFeedback == suppress) return;
+        m_SuppressFeedback = suppress;
+        if (!m_Thread.joinable()) return;
+        m_FeedbackDirty = true;
+        m_Cv.notify_one();
+    }
+
     void HostTouchInjector::Submit(const uint8_t* data, size_t len)
     {
         if (!data || len < proto::kInputTouchHeaderSize) return;
@@ -155,7 +166,7 @@ namespace osmium
         std::unique_lock<std::mutex> lock(m_Mutex);
         while (!m_Stop)
         {
-            auto ready = [&]() { return m_Stop || m_ReleaseRequested || !m_Queue.empty(); };
+            auto ready = [&]() { return m_Stop || m_ReleaseRequested || m_FeedbackDirty || !m_Queue.empty(); };
             if (m_Contacts.empty())
             {
                 m_Cv.wait(lock, ready);
@@ -169,6 +180,8 @@ namespace osmium
             std::deque<Frame> frames;
             frames.swap(m_Queue);
             const bool release = std::exchange(m_ReleaseRequested, false);
+            const bool feedbackChanged = std::exchange(m_FeedbackDirty, false);
+            const bool suppressFeedback = m_SuppressFeedback;
             const uint64_t lastClientMs = m_LastClientFrameMs;
             m_Rect = m_DisplayRect;
             lock.unlock();
@@ -178,6 +191,12 @@ namespace osmium
                 CancelAll();
                 DestroyDevice();
             }
+            else if (feedbackChanged && m_ActiveSuppressFeedback != suppressFeedback)
+            {
+                CancelAll();
+                DestroyDevice();
+            }
+            m_ActiveSuppressFeedback = suppressFeedback;
             for (const auto& frame : frames)
             {
                 Apply(frame, true);
@@ -408,27 +427,40 @@ namespace osmium
         if (m_Device) return true;
         if (api.HasSynthetic() && !m_SyntheticFailed)
         {
-            m_Device = api.create(PT_TOUCH, proto::kMaxTouchContacts, kPointerFeedbackDefault);
+            const int feedbackMode = m_ActiveSuppressFeedback ? kPointerFeedbackNone : kPointerFeedbackDefault;
+            m_Device = api.create(PT_TOUCH, proto::kMaxTouchContacts, feedbackMode);
             if (m_Device)
             {
-                OSM_LOG_INFO("Host touch input active (synthetic pointer device)");
+                OSM_LOG_INFO("Host touch input active (synthetic pointer device, feedback=%s)",
+                             m_ActiveSuppressFeedback ? "none" : "default");
                 return true;
             }
             m_SyntheticFailed = true;
             OSM_LOG_WARN("CreateSyntheticPointerDevice failed (err=%lu), using InjectTouchInput", GetLastError());
         }
         if (!api.HasLegacy()) return false;
-        if (!m_LegacyInitialized)
+        const DWORD legacyFeedback = m_ActiveSuppressFeedback ? TOUCH_FEEDBACK_NONE : TOUCH_FEEDBACK_DEFAULT;
+        if (!m_LegacyInitialized || m_LegacySuppressFeedback != m_ActiveSuppressFeedback)
         {
-            m_LegacyInitialized = api.legacyInit(proto::kMaxTouchContacts, TOUCH_FEEDBACK_DEFAULT) != FALSE;
-            if (m_LegacyInitialized)
+            if (api.legacyInit(proto::kMaxTouchContacts, legacyFeedback) != FALSE)
             {
-                OSM_LOG_INFO("Host touch input active (InjectTouchInput)");
+                const bool firstInit = !m_LegacyInitialized;
+                m_LegacyInitialized = true;
+                m_LegacySuppressFeedback = m_ActiveSuppressFeedback;
+                if (firstInit)
+                {
+                    OSM_LOG_INFO("Host touch input active (InjectTouchInput, feedback=%s)",
+                                 m_ActiveSuppressFeedback ? "none" : "default");
+                }
             }
-            else if (!m_LoggedFail)
+            else if (!m_LegacyInitialized && !m_LoggedFail)
             {
                 m_LoggedFail = true;
                 OSM_LOG_WARN("InitializeTouchInjection failed (err=%lu)", GetLastError());
+            }
+            else if (m_LegacyInitialized)
+            {
+                m_LegacySuppressFeedback = m_ActiveSuppressFeedback;
             }
         }
         return m_LegacyInitialized;

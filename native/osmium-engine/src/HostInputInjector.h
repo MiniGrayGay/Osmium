@@ -41,6 +41,7 @@ namespace osmium
         HostInputInjector& operator=(const HostInputInjector&) = delete;
 
         void SetTargetDisplayRect(RECT rect);
+        void SetSuppressTouchFeedback(bool suppress);
         RECT GetTargetDisplayRect();
         void SetEnabled(bool enabled) { m_Enabled = enabled; }
         void SetVirtualDevices(UsbIpVirtualDevices* virtualDevices) { m_VirtualDevices = virtualDevices; }
@@ -102,6 +103,7 @@ namespace osmium
         void HandleGamepad(const proto::InputGamepadPayload& pkt);
 
         RECT m_DisplayRect{0, 0, 1920, 1080};
+        bool m_SuppressTouchFeedback = false;
         std::unique_ptr<HostTouchInjector> m_Touch;
         std::optional<proto::InputTouchContact> m_SecureTouchDown;
         std::optional<uint16_t> m_LastSecureTouchEdge;

@@ -1955,6 +1955,7 @@ namespace
                         result = "PRIVACY_SCREEN_UNAVAILABLE";
                     }
                 }
+                ctx->injector.SetSuppressTouchFeedback(ctx->privacyScreen.IsActive());
                 std::lock_guard<std::mutex> lock(ctx->cfgMutex);
                 ctx->privacyScreenStarting = false;
                 ctx->lastActionMsg = std::move(result);
@@ -2038,6 +2039,7 @@ namespace
         ctx->injector.SetInputBackend(proto::InputBackend::UserMode);
         DetachHostInput(ctx, attached);
         ctx->privacyScreen.Hide();
+        ctx->injector.SetSuppressTouchFeedback(false);
     }
 
     struct HostVideoSender
@@ -4136,6 +4138,7 @@ namespace
             }
             if (privacyActive != lastPrivacyActivity)
             {
+                ctx->injector.SetSuppressTouchFeedback(privacyActive);
                 pipeline.Reset();
                 if (!privacyActive && ctx->allowMirroring) ctx->reconfigNeeded.store(true);
                 ctx->Encoder().ForceKeyFrame();

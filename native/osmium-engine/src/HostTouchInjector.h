@@ -23,6 +23,7 @@ namespace osmium
         static bool IsSupported();
 
         void SetTargetDisplayRect(RECT rect);
+        void SetSuppressFeedback(bool suppress);
         void Submit(const uint8_t* data, size_t len);
         void ReleaseAll();
 
@@ -59,6 +60,8 @@ namespace osmium
         std::deque<Frame> m_Queue;
         bool m_Stop = false;
         bool m_ReleaseRequested = false;
+        bool m_SuppressFeedback = false;
+        bool m_FeedbackDirty = false;
         RECT m_DisplayRect{0, 0, 1920, 1080};
         uint16_t m_LastSeq = 0;
         uint64_t m_LastClientFrameMs = 0;
@@ -70,6 +73,8 @@ namespace osmium
         HANDLE m_Device = nullptr;
         bool m_SyntheticFailed = false;
         bool m_LegacyInitialized = false;
+        bool m_ActiveSuppressFeedback = false;
+        bool m_LegacySuppressFeedback = false;
         HDESK m_Desk = nullptr;
         bool m_LoggedFail = false;
         bool m_LoggedActive = false;

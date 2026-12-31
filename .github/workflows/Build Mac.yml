@@ -59,6 +59,9 @@ jobs:
           flutter analyze --no-pub --no-fatal-infos
           flutter test --no-pub
 
+      - name: Test macOS URL, CLI, and packaging contracts
+        run: python3 macos/packaging/tests/test_macos_packaging.py
+
       - name: Test host protocol
         run: |
           build="$RUNNER_TEMP/osmium-host-test"
@@ -69,13 +72,29 @@ jobs:
       - name: Build Release app
         run: flutter build macos --release --dart-define="OSMIUM_GIT_HASH=$GITHUB_SHA" --no-pub
 
+      - name: Build and embed macOS CLI
+        run: |
+          cli_derived="$RUNNER_TEMP/osmium-cli-derived"
+          xcodebuild -project macos/Runner.xcodeproj -target OsmiumCLI -configuration Release \
+            -derivedDataPath "$cli_derived" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO
+          cli="$cli_derived/Build/Products/Release/osmium-cli"
+          app="build/macos/Build/Products/Release/Osmium.app"
+          test -x "$cli"
+          install -m 755 "$cli" "$app/Contents/MacOS/osmium-cli"
+          # Sign the embedded helper before the app-level verification. The
+          # distribution signing step below replaces this ad-hoc signature.
+          codesign --force --sign - "$app/Contents/MacOS/osmium-cli"
+
       - name: Verify built universal app
         run: |
           app="build/macos/Build/Products/Release/Osmium.app"
+          test -x "$app/Contents/MacOS/osmium-cli"
+          lipo "$app/Contents/MacOS/osmium-cli" -verify_arch arm64 x86_64
           lipo "$app/Contents/MacOS/Osmium" -verify_arch arm64 x86_64
           lipo "$app/Contents/Frameworks/App.framework/App" -verify_arch arm64 x86_64
           lipo "$app/Contents/Frameworks/libosmium_mac_engine.dylib" -verify_arch arm64 x86_64
           codesign --verify --deep --strict "$app"
+          codesign --verify --strict "$app/Contents/MacOS/osmium-cli"
           codesign -d --entitlements - "$app"
 
           open -n "$app"
@@ -178,6 +197,10 @@ jobs:
               find "$target_app/Contents/Library/LoginItems" -depth -type d -name "*.app" -print0 | while IFS= read -r -d '' li; do
                 codesign --force --options runtime --timestamp --sign "$identity" "$li"
               done
+            fi
+
+            if [ -x "$target_app/Contents/MacOS/osmium-cli" ]; then
+              codesign --force --options runtime --timestamp --sign "$identity" "$target_app/Contents/MacOS/osmium-cli"
             fi
 
             codesign --force --options runtime --timestamp --entitlements "$entitlements" --sign "$identity" "$target_app"

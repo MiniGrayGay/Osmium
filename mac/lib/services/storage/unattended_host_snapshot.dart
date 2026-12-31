@@ -207,7 +207,8 @@ class UnattendedHostSnapshot {
     'settings': settings.toJson(),
     'fixed_access_code': fixedAccessCode.trim(),
     'temporary_code': temporaryCode.trim(),
-    if (accountSession != null) 'account_session': accountSession!.toJson(),
+    if (accountSession != null)
+      'account_session': accountSession!.toSecureJson(),
   };
 
   static UnattendedHostSnapshot? tryFromJson(Map<String, dynamic> json) {
@@ -348,7 +349,7 @@ class EphemeralSecureStorageService extends SecureStorageService {
     AccountSessionData? initialSession,
     String fixedAccessCode = '',
     String temporaryCode = '',
-  }) : sessions = AccountVault.memory(initialSession?.toJson()),
+  }) : sessions = AccountVault.memory(initialSession?.toSecureJson()),
        _fixedCode = fixedAccessCode,
        _tempCode = temporaryCode;
 

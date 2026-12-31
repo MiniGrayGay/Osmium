@@ -173,6 +173,8 @@ void main() {
       expect(decoded.accountSession?.userId, 'usr_123456');
       expect(decoded.accountSession?.stoken, 'stoken-secret-value');
       expect(decoded.hasUnattendedCredential, isTrue);
+      expect(validSession.toJson().containsKey('stoken'), isFalse);
+      expect(snapshot.toJson()['account_session'], containsPair('stoken', 'stoken-secret-value'));
 
       final badVersion = Map<String, dynamic>.from(snapshot.toJson())
         ..['schema_version'] = 999;
@@ -303,10 +305,13 @@ void main() {
 
     test('EphemeralSecureStorageService stores credentials in memory only', () async {
       final storage = EphemeralSecureStorageService(
+        initialSession: validSession,
         fixedAccessCode: 'Fixed01',
         temporaryCode: 'TEMP01',
       );
-      expect(await storage.loadAccountSession(), isNull);
+      final restored = await storage.loadAccountSession();
+      expect(restored?.stoken, 'stoken-secret-value');
+      expect(restored?.ltoken, 'ltoken-secret-value');
       expect(await storage.loadFixedAccessCode(), 'Fixed01');
       expect(await storage.loadTemporaryCode(), 'TEMP01');
 

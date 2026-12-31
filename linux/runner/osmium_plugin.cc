@@ -308,6 +308,35 @@ bool RememberDeepLink(const char* uri) {
       (!S_ISREG(info.st_mode) || info.st_uid != getuid() || (info.st_mode & 0077) != 0)) {
     return false;
   }
+  if (info.st_size > 256 * 1024) {
+    const auto rewrite = path + ".rewrite";
+    const int rewrite_fd = open(rewrite.c_str(), O_WRONLY | O_CREAT | O_TRUNC |
+                                                    O_CLOEXEC | O_NOFOLLOW,
+                                0600);
+    if (rewrite_fd < 0) return false;
+    bool rewrite_ok = true;
+    for (const auto& [entry, expiry] : consumed_deep_links) {
+      const std::string line = std::to_string(expiry) + " " + entry + "\n";
+      size_t offset = 0;
+      while (offset < line.size()) {
+        const auto written = write(rewrite_fd, line.data() + offset, line.size() - offset);
+        if (written > 0) offset += static_cast<size_t>(written);
+        else if (written < 0 && errno == EINTR) continue;
+        else {
+          rewrite_ok = false;
+          break;
+        }
+      }
+      if (!rewrite_ok) break;
+    }
+    if (rewrite_ok) fsync(rewrite_fd);
+    fchmod(rewrite_fd, 0600);
+    close(rewrite_fd);
+    if (!rewrite_ok || rename(rewrite.c_str(), path.c_str()) != 0) {
+      unlink(rewrite.c_str());
+      return false;
+    }
+  }
   const int fd = open(path.c_str(), O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC |
                                   O_NOFOLLOW,
                       0600);

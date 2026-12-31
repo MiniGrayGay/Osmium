@@ -6,12 +6,15 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <cerrno>
 #include <cstdlib>
 #include <cstring>
-#include <fstream>
+#include <fcntl.h>
 #include <iostream>
 #include <optional>
+#include <random>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -19,6 +22,7 @@
 namespace {
 constexpr int kBrokerWaitMs = 15000;
 constexpr size_t kMaximumResponseBytes = 1024 * 1024;
+using Clock = std::chrono::steady_clock;
 
 std::optional<std::string> RuntimeSocketPath() {
   if (const char* override = std::getenv("OSMIUM_RUNTIME_SOCKET"); override &&
@@ -68,7 +72,44 @@ bool ProtectedSocket(const std::string& path) {
          parent.st_uid == getuid() && (parent.st_mode & 0077) == 0;
 }
 
-bool WriteAll(int fd, std::string_view data) {
+std::optional<std::string> ReadAuthToken(const std::string& socket_path) {
+  const auto path = socket_path + ".auth";
+  struct stat info {};
+  if (lstat(path.c_str(), &info) != 0 || !S_ISREG(info.st_mode) ||
+      info.st_uid != getuid() || (info.st_mode & 0077) != 0 ||
+      info.st_size < 16 || info.st_size > 128) {
+    return std::nullopt;
+  }
+  const int fd = open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+  if (fd < 0) return std::nullopt;
+  std::string token(static_cast<size_t>(info.st_size), '\0');
+  size_t offset = 0;
+  while (offset < token.size()) {
+    const auto count = read(fd, token.data() + offset, token.size() - offset);
+    if (count > 0) offset += static_cast<size_t>(count);
+    else if (count < 0 && errno == EINTR) continue;
+    else {
+      close(fd);
+      return std::nullopt;
+    }
+  }
+  close(fd);
+  if (token.find_first_not_of("0123456789abcdefABCDEF-") != std::string::npos) {
+    return std::nullopt;
+  }
+  return token;
+}
+
+bool WaitFor(int fd, short events, Clock::time_point deadline) {
+  const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+      deadline - Clock::now()).count();
+  if (remaining <= 0) return false;
+  pollfd descriptor {fd, events, 0};
+  return poll(&descriptor, 1, static_cast<int>(remaining)) > 0 &&
+         (descriptor.revents & (events | POLLERR | POLLHUP)) != 0;
+}
+
+bool WriteAll(int fd, std::string_view data, Clock::time_point deadline) {
   while (!data.empty()) {
     const ssize_t count = write(fd, data.data(), data.size());
     if (count > 0) {
@@ -76,6 +117,10 @@ bool WriteAll(int fd, std::string_view data) {
       continue;
     }
     if (count < 0 && errno == EINTR) continue;
+    if (count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) &&
+        WaitFor(fd, POLLOUT, deadline)) {
+      continue;
+    }
     return false;
   }
   return true;
@@ -87,22 +132,34 @@ std::optional<std::string> SendRequest(const std::string& path,
   if (!ProtectedSocket(path)) return std::nullopt;
   const int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
   if (fd < 0) return std::nullopt;
+  const int flags = fcntl(fd, F_GETFL, 0);
+  if (flags < 0 || fcntl(fd, F_SETFL, flags | O_NONBLOCK) != 0) {
+    close(fd);
+    return std::nullopt;
+  }
   sockaddr_un address {};
   address.sun_family = AF_UNIX;
   std::strncpy(address.sun_path, path.c_str(), sizeof(address.sun_path) - 1);
-  if (connect(fd, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0) {
+  const auto deadline = Clock::now() + std::chrono::milliseconds(timeout_ms);
+  if (connect(fd, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0 &&
+      (errno != EINPROGRESS || !WaitFor(fd, POLLOUT, deadline))) {
+    close(fd);
+    return std::nullopt;
+  }
+  int connect_error = 0;
+  socklen_t connect_error_size = sizeof(connect_error);
+  if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &connect_error,
+                 &connect_error_size) != 0 || connect_error != 0) {
     close(fd);
     return std::nullopt;
   }
   const std::string framed = request + "\n";
-  if (!WriteAll(fd, framed)) {
+  if (!WriteAll(fd, framed, deadline)) {
     close(fd);
     return std::nullopt;
   }
 
-  pollfd descriptor {fd, POLLIN, 0};
-  if (poll(&descriptor, 1, timeout_ms) <= 0 ||
-      !(descriptor.revents & (POLLIN | POLLHUP))) {
+  if (!WaitFor(fd, POLLIN, deadline)) {
     close(fd);
     return std::nullopt;
   }
@@ -121,6 +178,10 @@ std::optional<std::string> SendRequest(const std::string& path,
       continue;
     }
     if (count < 0 && errno == EINTR) continue;
+    if (count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) &&
+        WaitFor(fd, POLLIN, deadline)) {
+      continue;
+    }
     break;
   }
   close(fd);
@@ -183,6 +244,10 @@ std::optional<std::string> FindGuiExecutable(const char* argv0) {
   return std::nullopt;
 }
 
+std::string RequestId();
+std::optional<std::string> RequestWithColdStart(const char* argv0,
+                                                const std::string& payload);
+
 bool StartGui(const char* argv0) {
   const auto executable = FindGuiExecutable(argv0);
   if (!executable) return false;
@@ -196,29 +261,54 @@ bool StartGui(const char* argv0) {
 }
 
 bool OpenUri(const char* argv0, const char* uri) {
-  const auto executable = FindGuiExecutable(argv0);
-  if (!executable) return false;
-  const pid_t child = fork();
-  if (child < 0) return false;
-  if (child == 0) {
-    execl(executable->c_str(), executable->c_str(), uri,
-          static_cast<char*>(nullptr));
-    _exit(127);
-  }
-  return true;
+  const std::string payload = "{\"command\":\"open\",\"uri\":\"" +
+                              JsonEscape(uri) + "\",\"request_id\":\"" +
+                              RequestId() + "\"}";
+  const auto response = RequestWithColdStart(argv0, payload);
+  return response && response->find("\"ok\":true") != std::string::npos;
 }
 
 std::optional<std::string> RequestWithColdStart(const char* argv0,
-                                                const std::string& request) {
+                                                const std::string& payload) {
   const auto path = RuntimeSocketPath();
   if (!path) return std::nullopt;
-  if (auto response = SendRequest(*path, request, kBrokerWaitMs)) return response;
+  const auto send_once = [&]() -> std::optional<std::string> {
+    const auto token = ReadAuthToken(*path);
+    if (!token) return std::nullopt;
+    const auto request = "{\"auth\":\"" + *token + "\",\"payload\":" +
+                         payload + "}";
+    return SendRequest(*path, request, kBrokerWaitMs);
+  };
+  if (ProtectedSocket(*path)) return send_once();
   if (!StartGui(argv0)) return std::nullopt;
-  for (int waited = 0; waited < kBrokerWaitMs; waited += 100) {
-    usleep(100 * 1000);
-    if (auto response = SendRequest(*path, request, kBrokerWaitMs)) return response;
+  const auto deadline = Clock::now() + std::chrono::milliseconds(kBrokerWaitMs);
+  while (Clock::now() < deadline) {
+    if (ProtectedSocket(*path)) return send_once();
+    const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+        deadline - Clock::now()).count();
+    usleep(static_cast<useconds_t>(std::min<int64_t>(100, remaining) * 1000));
   }
   return std::nullopt;
+}
+
+std::string RequestId() {
+  std::array<unsigned char, 16> bytes{};
+  try {
+    std::random_device random;
+    for (auto& byte : bytes) byte = static_cast<unsigned char>(random());
+  } catch (...) {
+    const auto seed = static_cast<unsigned long long>(getpid()) ^
+                      static_cast<unsigned long long>(Clock::now().time_since_epoch().count());
+    for (size_t i = 0; i < bytes.size(); ++i) bytes[i] = static_cast<unsigned char>(seed >> ((i % 8) * 8));
+  }
+  constexpr char hex[] = "0123456789abcdef";
+  std::string result;
+  result.reserve(bytes.size() * 2);
+  for (const auto byte : bytes) {
+    result.push_back(hex[byte >> 4]);
+    result.push_back(hex[byte & 0x0f]);
+  }
+  return result;
 }
 
 void PrintUsage() {
@@ -270,7 +360,8 @@ int main(int argc, char** argv) {
 
   std::string request;
   if (!login_key) {
-    request = R"({"command":"account","json":true})";
+    request = "{\"command\":\"account\",\"json\":true,\"request_id\":\"" +
+              RequestId() + "\"}";
   } else {
     std::string key;
     if (!ReadSecretLine(&key)) {
@@ -284,7 +375,7 @@ int main(int argc, char** argv) {
     }
     request = "{\"command\":\"account.login-key\",\"login_key\":\"" +
               JsonEscape(key) + "\",\"code\":\"" + JsonEscape(code) +
-              "\",\"json\":true}";
+              "\",\"json\":true,\"request_id\":\"" + RequestId() + "\"}";
     std::fill(key.begin(), key.end(), '\0');
     std::fill(code.begin(), code.end(), '\0');
   }

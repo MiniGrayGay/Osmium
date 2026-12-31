@@ -14,12 +14,12 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class LinuxDesktopContractTests(unittest.TestCase):
     def test_desktop_file_routes_uri_to_cli_and_registers_scheme(self) -> None:
-        desktop = (ROOT / "linux" / "com.osmium.desktop.desktop").read_text()
+        desktop = (ROOT / "linux" / "com.osmium.desktop.desktop").read_text(encoding="utf-8")
         self.assertIn("Exec=osmium-remote %u", desktop)
         self.assertIn("MimeType=x-scheme-handler/osmium;", desktop)
 
     def test_runner_owns_gapplication_uri_lifecycle(self) -> None:
-        runner = (ROOT / "linux" / "runner" / "my_application.cc").read_text()
+        runner = (ROOT / "linux" / "runner" / "my_application.cc").read_text(encoding="utf-8")
         self.assertIn("G_APPLICATION_HANDLES_COMMAND_LINE", runner)
         self.assertIn("G_APPLICATION_HANDLES_OPEN", runner)
         self.assertIn("my_application_command_line", runner)
@@ -27,7 +27,7 @@ class LinuxDesktopContractTests(unittest.TestCase):
         self.assertIn("QueueOsmiumDeepLink", runner)
 
     def test_deep_link_channel_has_cold_start_and_stream_paths(self) -> None:
-        plugin = (ROOT / "linux" / "runner" / "osmium_plugin.cc").read_text()
+        plugin = (ROOT / "linux" / "runner" / "osmium_plugin.cc").read_text(encoding="utf-8")
         self.assertIn('"com.osmium.mac/deep_links"', plugin)
         self.assertIn("ListenForDeepLinks", plugin)
         self.assertIn('"getInitialDeepLink"', plugin)
@@ -36,16 +36,34 @@ class LinuxDesktopContractTests(unittest.TestCase):
 
 class LinuxBrokerContractTests(unittest.TestCase):
     def test_socket_is_per_user_and_cli_does_not_accept_secret_arguments(self) -> None:
-        broker = (ROOT / "linux" / "runner" / "osmium_broker.cc").read_text()
-        cli = (ROOT / "linux" / "cli" / "osmium_remote.cc").read_text()
+        broker = (ROOT / "linux" / "runner" / "osmium_broker.cc").read_text(encoding="utf-8")
+        cli = (ROOT / "linux" / "cli" / "osmium_remote.cc").read_text(encoding="utf-8")
         self.assertIn("chmod(socket_path_.c_str(), 0600)", broker)
         self.assertIn("g_credentials_get_unix_user", broker)
+        self.assertIn("g_input_stream_read_async", broker)
+        self.assertIn("g_socket_set_blocking(socket, FALSE)", broker)
+        self.assertIn("kMaximumRequestBytes", broker)
+        self.assertNotIn("g_data_input_stream_read_line", broker)
+        self.assertIn("g_utf8_validate", broker)
+        self.assertIn("ConstantTimeEquals", broker)
+        self.assertIn("request_id", broker)
+        self.assertIn('".auth"', broker)
         self.assertIn('"--key-stdin"', cli)
         self.assertIn('"--code-stdin"', cli)
-        self.assertNotIn('"--login-key"', cli)
+        self.assertIn("ReadAuthToken", cli)
+        self.assertIn("O_NONBLOCK", cli)
+        self.assertIn("RequestId", cli)
+        self.assertNotIn('execl(executable->c_str(), executable->c_str(), uri', cli)
+
+    def test_uri_whitelist_is_strict_and_duplicate_delivery_is_suppressed(self) -> None:
+        plugin = (ROOT / "linux" / "runner" / "osmium_plugin.cc").read_text(encoding="utf-8")
+        self.assertIn('"qr-login"', plugin)
+        self.assertIn('params.size() != 9', plugin)
+        self.assertIn("consumed_deep_links", plugin)
+        self.assertIn("std::strlen(uri) > 2048", plugin)
 
     def test_package_installs_cli_and_refreshes_desktop_databases(self) -> None:
-        script = (ROOT / "linux" / "package-deb.sh").read_text()
+        script = (ROOT / "linux" / "package-deb.sh").read_text(encoding="utf-8")
         self.assertIn('bundle/osmium-remote', script)
         self.assertIn("update-desktop-database", script)
         self.assertIn("update-mime-database", script)

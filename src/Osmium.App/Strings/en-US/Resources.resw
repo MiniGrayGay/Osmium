@@ -286,6 +286,14 @@
   <data name="Set_SysKeysOff" xml:space="preserve"><value>Off</value></data>
   <data name="Set_SysKeysFull" xml:space="preserve"><value>Fullscreen Only</value></data>
   <data name="Set_SysKeysAlways" xml:space="preserve"><value>Always</value></data>
+  <data name="Set_ShortcutRoutes" xml:space="preserve"><value>Shortcut routing</value></data>
+  <data name="Set_ShortcutRoutesHint" xml:space="preserve"><value>Applies to all remote sessions. Explicit shortcut rules take priority. Keep a modifier on this PC to use it with local tools such as dictation.</value></data>
+  <data name="Set_ShortcutDefault" xml:space="preserve"><value>Use global setting</value></data>
+  <data name="Set_ShortcutLocal" xml:space="preserve"><value>Keep on this PC</value></data>
+  <data name="Set_ShortcutRemote" xml:space="preserve"><value>Send to remote PC</value></data>
+  <data name="Set_ShortcutAltTab" xml:space="preserve"><value>Alt+Tab</value></data>
+  <data name="Set_ShortcutAltEsc" xml:space="preserve"><value>Alt+Esc</value></data>
+  <data name="Set_ShortcutCtrlEsc" xml:space="preserve"><value>Ctrl+Esc</value></data>
   <data name="Set_AbsMouse" xml:space="preserve"><value>Absolute Mouse Mode</value></data>
   <data name="Set_AbsTouch" xml:space="preserve"><value>Direct Touchscreen Mode</value></data>
   <data name="Set_SwapMouse" xml:space="preserve"><value>Swap Mouse Buttons</value></data>
@@ -532,7 +540,34 @@
   <data name="Session_MuteOutput" xml:space="preserve"><value>Mute remote audio (local only)</value></data>
   <data name="Session_LocalMicHeader" xml:space="preserve"><value>Local Capture Microphone</value></data>
   <data name="Session_MicDefaultFmt" xml:space="preserve"><value>{0} - System Default</value></data>
-  <data name="Session_NoLocalMic" xml:space="preserve"><value>No local microphone detected</value></data>
+  <data name="Session_NoLocalMic" xml:space="preserve"><value>No recording device available. Check the connection and Windows sound settings.</value></data>
+  <data name="Session_MicHostDevice" xml:space="preserve"><value>Remote virtual microphone</value></data>
+  <data name="Session_MicForward" xml:space="preserve"><value>Microphone passthrough</value></data>
+  <data name="Session_MicCancelForward" xml:space="preserve"><value>Cancel passthrough request</value></data>
+  <data name="Session_MicMonitor" xml:space="preserve"><value>Test microphone locally (no transmission)</value></data>
+  <data name="Session_MicStopCapture" xml:space="preserve"><value>Stop local capture</value></data>
+  <data name="Session_MicRefresh" xml:space="preserve"><value>Refresh devices</value></data>
+  <data name="Session_MicRefreshing" xml:space="preserve"><value>Refreshing devices</value></data>
+  <data name="Session_MicRefreshed" xml:space="preserve"><value>Recording devices found: {0}</value></data>
+  <data name="Session_MicRetry" xml:space="preserve"><value>Retry last operation</value></data>
+  <data name="Session_MicPrivacy" xml:space="preserve"><value>Microphone privacy settings</value></data>
+  <data name="Session_MicSoundSettings" xml:space="preserve"><value>Windows sound settings</value></data>
+  <data name="Session_MicDeviceNumber" xml:space="preserve"><value>Microphone {0}</value></data>
+  <data name="Session_MicInUse" xml:space="preserve"><value>{0} - In use</value></data>
+  <data name="Session_MicSettingsFailed" xml:space="preserve"><value>Could not open Windows Settings. Check microphone access and recording devices manually.</value></data>
+  <data name="Session_MicIdle" xml:space="preserve"><value>Capture off</value></data>
+  <data name="Session_MicStarting" xml:space="preserve"><value>Waiting for microphone</value></data>
+  <data name="Session_MicSending" xml:space="preserve"><value>Sending audio - Input level {0}%</value></data>
+  <data name="Session_MicLocalOnly" xml:space="preserve"><value>Local only - Input level {0}%</value></data>
+  <data name="Session_MicAccessDenied" xml:space="preserve"><value>Allow desktop apps to use the microphone in Windows privacy settings.</value></data>
+  <data name="Session_MicDisconnected" xml:space="preserve"><value>The selected microphone is unavailable. Reconnect it or choose another device.</value></data>
+  <data name="Session_MicBusy" xml:space="preserve"><value>The microphone is busy. Close apps using exclusive audio or choose another device.</value></data>
+  <data name="Session_MicAudioService" xml:space="preserve"><value>Windows Audio is not running. Start the service and retry.</value></data>
+  <data name="Session_MicFormat" xml:space="preserve"><value>Unsupported microphone format. Change the default recording format.</value></data>
+  <data name="Session_MicDriver" xml:space="preserve"><value>Recording device error. Check its driver or choose another microphone.</value></data>
+  <data name="Session_MicErrorCode" xml:space="preserve"><value>{0} (0x{1})</value></data>
+  <data name="Session_MicTimeout" xml:space="preserve"><value>No response from the remote microphone. Check the connection and remote app version, then retry.</value></data>
+  <data name="Session_MicHostRejected" xml:space="preserve"><value>The remote PC could not enable its virtual microphone. Check its audio driver.</value></data>
   <data name="Session_DriversTitle" xml:space="preserve"><value>Host Virtual Driver Management</value></data>
   <data name="Session_DriverChecking" xml:space="preserve"><value>Checking host driver status...</value></data>
   <data name="Session_DriverUsbReady" xml:space="preserve"><value>USB/IP virtual peripheral driver ready</value></data>

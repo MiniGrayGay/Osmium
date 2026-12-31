@@ -5884,6 +5884,12 @@ namespace
         uint16_t micRequestSeq = 0;
         uint16_t lastAudioSeq = 0;
         std::string micDeviceId;
+        bool micHostReady = false;
+        bool micMonitor = false;
+        bool micForward = false;
+        bool micStarted = false;
+        HRESULT micLocalError = S_OK;
+        int32_t micHostError = 0;
         std::atomic<uint16_t> activeMicSeq{0};
         std::atomic<uint64_t> micDeadlineMs{0};
 
@@ -6010,62 +6016,110 @@ namespace
     // Hosts refresh status every two seconds. Expire both unconfirmed and lost routes.
     constexpr uint64_t kMicStatusTimeoutMs = 10000;
 
-    void StopClientMicLocked(EmbeddedClientContext* ctx)
+    void StopClientCaptureLocked(EmbeddedClientContext* ctx)
+    {
+        ctx->activeMicSeq.store(0);
+        ctx->micCapture.Stop();
+        ctx->micStarted = false;
+    }
+
+    void ResetClientMicHostLocked(EmbeddedClientContext* ctx)
     {
         ctx->micDeadlineMs.store(0);
         ctx->micRequestSeq = 0;
-        ctx->micDeviceId.clear();
-        ctx->activeMicSeq.store(0);
-        ctx->micCapture.Stop();
+        ctx->micHostReady = false;
+        if (ctx->activeMicSeq.load()) StopClientCaptureLocked(ctx);
+    }
+
+    void SyncClientCaptureLocked(EmbeddedClientContext* ctx)
+    {
+        if (ctx->micStarted && ctx->micCapture.IsStopped())
+        {
+            ctx->micLocalError = ctx->micCapture.LastError();
+            if (SUCCEEDED(ctx->micLocalError)) ctx->micLocalError = E_FAIL;
+            ctx->micMonitor = false;
+            ctx->micForward = false;
+            StopClientCaptureLocked(ctx);
+        }
+
+        const bool send = ctx->micForward && ctx->micHostReady;
+        if (ctx->micStarted && (send != (ctx->activeMicSeq.load() != 0) || (!send && !ctx->micMonitor)))
+            StopClientCaptureLocked(ctx);
+        if (ctx->micStarted || (!send && !ctx->micMonitor)) return;
+
+        ClientMicCapture::EncodedMicCallback callback;
+        if (send)
+        {
+            ctx->activeMicSeq.store(ctx->micRequestSeq);
+            callback = [ctx, seq = ctx->micRequestSeq](const uint8_t* opusData, int bytes, int sampleCount)
+            {
+                if (bytes <= 0 || bytes > 1350 || ctx->stopFlag.load() || ctx->remoteEnded.load() ||
+                    ctx->interrupted.load() || ctx->transportLost.load() ||
+                    ctx->activeMicSeq.load() != seq || NowMillis() >= ctx->micDeadlineMs.load()) return;
+                OsmiumTransport* audioTx = ctx->audioTransport.load(std::memory_order_acquire);
+                if (!audioTx || !audioTx->IsConnected())
+                {
+                    audioTx = ctx->transport;
+                }
+                if (!audioTx || !audioTx->IsConnected()) return;
+                std::vector<uint8_t> mpkt(sizeof(proto::AudioFrameHeader) + static_cast<size_t>(bytes));
+                auto* hdr = reinterpret_cast<proto::AudioFrameHeader*>(mpkt.data());
+                memset(hdr, 0, sizeof(*hdr));
+                hdr->sequence = ctx->micSeqCounter.fetch_add(1, std::memory_order_relaxed);
+                hdr->captureTimeUs = NowMicros();
+                hdr->sampleRate = 48000;
+                hdr->channels = 2;
+                hdr->sampleCount = static_cast<uint16_t>(sampleCount);
+                hdr->payloadBytes = static_cast<uint16_t>(bytes);
+                memcpy(mpkt.data() + sizeof(proto::AudioFrameHeader), opusData, static_cast<size_t>(bytes));
+                audioTx->SendEncrypted(proto::AppPacketType::ClientMicAudioFrame, mpkt.data(), mpkt.size());
+            };
+        }
+        ctx->micStarted = ctx->micCapture.Start(ctx->micDeviceId, std::move(callback));
+        if (!ctx->micStarted)
+        {
+            ctx->micLocalError = ctx->micCapture.LastError();
+            ctx->activeMicSeq.store(0);
+            ctx->micForward = false;
+            ctx->micMonitor = false;
+        }
+    }
+
+    void UpdateClientMicLocked(EmbeddedClientContext* ctx, const proto::AppPacketHeader* status)
+    {
+        if (ctx->stopFlag.load() || ctx->remoteEnded.load() || ctx->transportLost.load() || ctx->interrupted.load())
+        {
+            ctx->micMonitor = false;
+            ctx->micForward = false;
+            ResetClientMicHostLocked(ctx);
+            if (ctx->micStarted) StopClientCaptureLocked(ctx);
+            return;
+        }
+        if (ctx->micRequestSeq)
+        {
+            const auto now = NowMillis();
+            const bool expired = now >= ctx->micDeadlineMs.load();
+            const bool matches = status && (status->flags & proto::kAppFlagHasActionSeq) &&
+                                 status->reserved == ctx->micRequestSeq;
+            if (expired || (matches && !(status->flags & proto::kHostStatusFlagMicActive)))
+            {
+                ctx->micHostError = expired ? 2 : 1;
+                ctx->micForward = false;
+                ResetClientMicHostLocked(ctx);
+            }
+            else if (matches)
+            {
+                ctx->micHostReady = true;
+                ctx->micDeadlineMs.store(now + kMicStatusTimeoutMs);
+            }
+        }
+        SyncClientCaptureLocked(ctx);
     }
 
     void UpdateClientMic(EmbeddedClientContext* ctx, const proto::AppPacketHeader* status = nullptr)
     {
         std::lock_guard<std::mutex> lock(ctx->micMutex);
-        if (!ctx->micRequestSeq) return;
-
-        const auto now = NowMillis();
-        if (ctx->stopFlag.load() || ctx->remoteEnded.load() || now >= ctx->micDeadlineMs.load() ||
-            (ctx->activeMicSeq.load() && ctx->micCapture.IsStopped()))
-        {
-            StopClientMicLocked(ctx);
-            return;
-        }
-        if (!status || !(status->flags & proto::kAppFlagHasActionSeq) || status->reserved != ctx->micRequestSeq)
-            return;
-        if (!(status->flags & proto::kHostStatusFlagMicActive))
-        {
-            StopClientMicLocked(ctx);
-            return;
-        }
-
-        ctx->micDeadlineMs.store(now + kMicStatusTimeoutMs);
-        if (ctx->activeMicSeq.load()) return;
-        ctx->activeMicSeq.store(ctx->micRequestSeq);
-        const bool started = ctx->micCapture.Start(ctx->micDeviceId,
-            [ctx, seq = ctx->micRequestSeq](const uint8_t* opusData, int bytes, int sampleCount)
-        {
-            if (bytes <= 0 || bytes > 1350 || ctx->stopFlag.load() || ctx->remoteEnded.load() ||
-                ctx->activeMicSeq.load() != seq || NowMillis() >= ctx->micDeadlineMs.load()) return;
-            OsmiumTransport* audioTx = ctx->audioTransport.load(std::memory_order_acquire);
-            if (!audioTx || !audioTx->IsConnected())
-            {
-                audioTx = ctx->transport;
-            }
-            if (!audioTx || !audioTx->IsConnected()) return;
-            std::vector<uint8_t> mpkt(sizeof(proto::AudioFrameHeader) + static_cast<size_t>(bytes));
-            auto* hdr = reinterpret_cast<proto::AudioFrameHeader*>(mpkt.data());
-            memset(hdr, 0, sizeof(*hdr));
-            hdr->sequence = ctx->micSeqCounter.fetch_add(1, std::memory_order_relaxed);
-            hdr->captureTimeUs = NowMicros();
-            hdr->sampleRate = 48000;
-            hdr->channels = 2;
-            hdr->sampleCount = static_cast<uint16_t>(sampleCount);
-            hdr->payloadBytes = static_cast<uint16_t>(bytes);
-            memcpy(mpkt.data() + sizeof(proto::AudioFrameHeader), opusData, static_cast<size_t>(bytes));
-            audioTx->SendEncrypted(proto::AppPacketType::ClientMicAudioFrame, mpkt.data(), mpkt.size());
-        });
-        if (!started) StopClientMicLocked(ctx);
+        UpdateClientMicLocked(ctx, status);
     }
 
     bool ParseStatusHintFields(EmbeddedClientContext* c, const std::string& json)
@@ -7719,7 +7773,9 @@ OSMIUM_API int32_t Osmium_EnumDisplays(OsmiumDisplayInfo* outDisplays, int32_t m
 OSMIUM_API int32_t Osmium_EnumMicDevices(OsmiumAudioDeviceInfo* outDevices, int32_t maxCount)
 {
     if (!outDevices || maxCount <= 0) return 0;
-    auto list = ClientMicCapture::EnumerateMicDevices();
+    HRESULT error = S_OK;
+    auto list = ClientMicCapture::EnumerateMicDevices(error);
+    if (list.empty() && FAILED(error)) return static_cast<int32_t>(error);
     int32_t count = static_cast<int32_t>(std::min<size_t>(list.size(), static_cast<size_t>(maxCount)));
     for (int32_t i = 0; i < count; ++i)
     {
@@ -9180,35 +9236,77 @@ OSMIUM_API void Osmium_ClientSetCursorImageCallback(void* clientHandle, OsmiumCl
     if (cb) SendCursorImageState(ctx, 0);
 }
 
+OSMIUM_API void Osmium_ClientConfigureMic(void* clientHandle, int32_t virtualSpeaker, int32_t virtualMic,
+    int32_t localMonitor, int32_t forward, const char* localMicDeviceId, int32_t refreshHost)
+{
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (!ctx || ctx->viewOnly) return;
+    std::lock_guard<std::mutex> lock(ctx->micMutex);
+    if (!ctx->transport || ctx->stopFlag.load() || ctx->remoteEnded.load() || ctx->transportLost.load() ||
+        ctx->interrupted.load())
+    {
+        ctx->micMonitor = ctx->micForward = false;
+        ResetClientMicHostLocked(ctx);
+        if (ctx->micStarted) StopClientCaptureLocked(ctx);
+        return;
+    }
+
+    const std::string deviceId = localMicDeviceId ? localMicDeviceId : "";
+    if (ctx->micStarted && (ctx->micDeviceId != deviceId || ctx->micCapture.IsStopped()))
+        StopClientCaptureLocked(ctx);
+    ctx->micDeviceId = deviceId;
+    ctx->micMonitor = localMonitor != 0;
+    ctx->micForward = forward && virtualMic;
+    ctx->micLocalError = S_OK;
+    ctx->micHostError = 0;
+
+    if (refreshHost || (virtualMic != 0) != (ctx->micRequestSeq != 0))
+    {
+        ResetClientMicHostLocked(ctx);
+        proto::ControlVirtualAudioPayload pkt{};
+        pkt.virtualSpeakerEnabled = virtualSpeaker ? 1 : 0;
+        pkt.virtualMicEnabled = virtualMic ? 1 : 0;
+        SendMustExecuteAction(ctx, proto::AppPacketType::ControlVirtualAudio, &pkt, sizeof(pkt));
+        if (virtualMic)
+        {
+            ctx->micRequestSeq = pkt.hdr.reserved;
+            ctx->micDeadlineMs.store(NowMillis() + kMicStatusTimeoutMs);
+        }
+    }
+    UpdateClientMicLocked(ctx, nullptr);
+}
+
 OSMIUM_API void Osmium_ClientSetVirtualAudio(
     void* clientHandle,
     int32_t virtualSpeaker,
     int32_t virtualMic,
     const char* localMicDeviceId)
 {
-    if (!clientHandle || static_cast<EmbeddedClientContext*>(clientHandle)->viewOnly) return;
-    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-    std::lock_guard<std::mutex> lock(ctx->micMutex);
-    StopClientMicLocked(ctx);
-    if (!ctx->transport || ctx->stopFlag.load() || ctx->remoteEnded.load()) return;
+    Osmium_ClientConfigureMic(clientHandle, virtualSpeaker, virtualMic, 0, virtualMic, localMicDeviceId, 1);
+}
 
-    proto::ControlVirtualAudioPayload pkt{};
-    pkt.virtualSpeakerEnabled = virtualSpeaker ? 1 : 0;
-    pkt.virtualMicEnabled = virtualMic ? 1 : 0;
-    SendMustExecuteAction(ctx, proto::AppPacketType::ControlVirtualAudio, &pkt, sizeof(pkt));
-    if (virtualMic)
-    {
-        ctx->micRequestSeq = pkt.hdr.reserved;
-        ctx->micDeviceId = localMicDeviceId ? localMicDeviceId : "";
-        ctx->micDeadlineMs.store(NowMillis() + kMicStatusTimeoutMs);
-    }
+OSMIUM_API void Osmium_ClientGetMicStatus(void* clientHandle, OsmiumMicStatus* status)
+{
+    if (!status) return;
+    *status = {};
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (!ctx || ctx->viewOnly) return;
+    std::lock_guard<std::mutex> lock(ctx->micMutex);
+    UpdateClientMicLocked(ctx, nullptr);
+    status->localState = ctx->micCapture.IsRunning() ? 2 : (ctx->micStarted ? 1 : 0);
+    status->hostState = ctx->micHostReady ? 2 : (ctx->micRequestSeq ? 1 : 0);
+    status->forwarding = ctx->activeMicSeq.load() && status->localState == 2 ? 1 : 0;
+    status->peakPercent = ctx->micCapture.PeakPercent();
+    status->localError = static_cast<int32_t>(ctx->micLocalError);
+    status->hostError = ctx->micHostError;
 }
 
 OSMIUM_API int32_t Osmium_ClientGetMicState(void* clientHandle)
 {
-    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-    if (!ctx || ctx->micDeadlineMs.load() <= NowMillis()) return 0;
-    return ctx->micCapture.IsRunning() ? 2 : 1;
+    OsmiumMicStatus status{};
+    Osmium_ClientGetMicStatus(clientHandle, &status);
+    if (status.localError || status.hostError) return 0;
+    return status.forwarding ? 2 : (status.hostState ? 1 : 0);
 }
 
 OSMIUM_API int32_t Osmium_ClientSendLockPin(void* clientHandle, uint64_t readyAtMs, const uint8_t* digits, int32_t length)
@@ -9498,7 +9596,9 @@ OSMIUM_API void Osmium_ClientSetOutputVolume(void* clientHandle, float volume)
 OSMIUM_API void Osmium_ClientMarkInterrupted(void* clientHandle)
 {
     auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-    if (ctx) ctx->interrupted.store(true);
+    if (!ctx) return;
+    ctx->interrupted.store(true);
+    UpdateClientMic(ctx);
 }
 
 OSMIUM_API int32_t Osmium_ClientPollRecovery(void* clientHandle, int32_t visible)

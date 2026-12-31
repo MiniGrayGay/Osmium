@@ -286,6 +286,14 @@
   <data name="Set_SysKeysOff" xml:space="preserve"><value>关闭</value></data>
   <data name="Set_SysKeysFull" xml:space="preserve"><value>仅全屏时捕获</value></data>
   <data name="Set_SysKeysAlways" xml:space="preserve"><value>始终捕获</value></data>
+  <data name="Set_ShortcutRoutes" xml:space="preserve"><value>快捷键转发规则</value></data>
+  <data name="Set_ShortcutRoutesHint" xml:space="preserve"><value>设置适用于所有远控窗口。组合键的单独设置优先。将修饰键保留在本机，可供本地语音输入等工具使用。</value></data>
+  <data name="Set_ShortcutDefault" xml:space="preserve"><value>跟随全局设置</value></data>
+  <data name="Set_ShortcutLocal" xml:space="preserve"><value>保留在本机</value></data>
+  <data name="Set_ShortcutRemote" xml:space="preserve"><value>发送到被控端</value></data>
+  <data name="Set_ShortcutAltTab" xml:space="preserve"><value>Alt+Tab</value></data>
+  <data name="Set_ShortcutAltEsc" xml:space="preserve"><value>Alt+Esc</value></data>
+  <data name="Set_ShortcutCtrlEsc" xml:space="preserve"><value>Ctrl+Esc</value></data>
   <data name="Set_AbsMouse" xml:space="preserve"><value>绝对鼠标模式</value></data>
   <data name="Set_AbsTouch" xml:space="preserve"><value>触控屏直接点击</value></data>
   <data name="Set_SwapMouse" xml:space="preserve"><value>交换鼠标左右键</value></data>
@@ -532,7 +540,34 @@
   <data name="Session_MuteOutput" xml:space="preserve"><value>静音远端声音（仅本机）</value></data>
   <data name="Session_LocalMicHeader" xml:space="preserve"><value>本地采集麦克风</value></data>
   <data name="Session_MicDefaultFmt" xml:space="preserve"><value>{0} - 系统默认</value></data>
-  <data name="Session_NoLocalMic" xml:space="preserve"><value>未检测到可用本地麦克风</value></data>
+  <data name="Session_NoLocalMic" xml:space="preserve"><value>没有可用的录音设备，请检查连接和Windows声音设置。</value></data>
+  <data name="Session_MicHostDevice" xml:space="preserve"><value>被控端虚拟麦克风</value></data>
+  <data name="Session_MicForward" xml:space="preserve"><value>麦克风直通</value></data>
+  <data name="Session_MicCancelForward" xml:space="preserve"><value>取消麦克风直通请求</value></data>
+  <data name="Session_MicMonitor" xml:space="preserve"><value>本机采集试音（不发送）</value></data>
+  <data name="Session_MicStopCapture" xml:space="preserve"><value>停止本机采集</value></data>
+  <data name="Session_MicRefresh" xml:space="preserve"><value>刷新设备</value></data>
+  <data name="Session_MicRefreshing" xml:space="preserve"><value>正在刷新设备</value></data>
+  <data name="Session_MicRefreshed" xml:space="preserve"><value>检测到{0}个录音设备</value></data>
+  <data name="Session_MicRetry" xml:space="preserve"><value>重试上次操作</value></data>
+  <data name="Session_MicPrivacy" xml:space="preserve"><value>麦克风隐私设置</value></data>
+  <data name="Session_MicSoundSettings" xml:space="preserve"><value>Windows声音设置</value></data>
+  <data name="Session_MicDeviceNumber" xml:space="preserve"><value>麦克风{0}</value></data>
+  <data name="Session_MicInUse" xml:space="preserve"><value>{0} - 使用中</value></data>
+  <data name="Session_MicSettingsFailed" xml:space="preserve"><value>无法打开系统设置，请手动检查麦克风权限和录音设备。</value></data>
+  <data name="Session_MicIdle" xml:space="preserve"><value>未采集</value></data>
+  <data name="Session_MicStarting" xml:space="preserve"><value>正在等待麦克风就绪</value></data>
+  <data name="Session_MicSending" xml:space="preserve"><value>直通中 - 输入电平{0}%</value></data>
+  <data name="Session_MicLocalOnly" xml:space="preserve"><value>仅本机采集 - 输入电平{0}%</value></data>
+  <data name="Session_MicAccessDenied" xml:space="preserve"><value>请在Windows麦克风隐私设置中允许桌面应用访问麦克风。</value></data>
+  <data name="Session_MicDisconnected" xml:space="preserve"><value>所选麦克风不可用，请重新连接或选择其他设备。</value></data>
+  <data name="Session_MicBusy" xml:space="preserve"><value>麦克风被占用，请关闭独占音频的应用或改用其他设备。</value></data>
+  <data name="Session_MicAudioService" xml:space="preserve"><value>Windows音频服务未运行。请启动该服务后重试。</value></data>
+  <data name="Session_MicFormat" xml:space="preserve"><value>麦克风格式不受支持，请更改录音设备的默认格式。</value></data>
+  <data name="Session_MicDriver" xml:space="preserve"><value>录音设备出错，请检查驱动或选择其他麦克风。</value></data>
+  <data name="Session_MicErrorCode" xml:space="preserve"><value>{0} (0x{1})</value></data>
+  <data name="Session_MicTimeout" xml:space="preserve"><value>被控端未及时确认虚拟麦克风，请检查连接和被控端版本后重试。</value></data>
+  <data name="Session_MicHostRejected" xml:space="preserve"><value>被控端未能启用虚拟麦克风，请检查被控端的音频驱动。</value></data>
   <data name="Session_DriversTitle" xml:space="preserve"><value>被控端虚拟驱动管理</value></data>
   <data name="Session_DriverChecking" xml:space="preserve"><value>正在检测被控端驱动状态...</value></data>
   <data name="Session_DriverUsbReady" xml:space="preserve"><value>USB/IP虚拟外设驱动已就绪</value></data>

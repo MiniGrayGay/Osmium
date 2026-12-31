@@ -1425,66 +1425,6 @@ public sealed partial class RemoteSessionWindow : Window
         ReleaseCursorCapture(manualPause: true);
     }
 
-    private void UpdateMicMenuItem()
-    {
-        VirtualMicMenuItem.IsChecked = _micState == OsmiumMicState.Capturing;
-        VirtualMicMenuItem.Text = LocalizationService.GetString(_micState == OsmiumMicState.Pending
-            ? "Session_CancelVirtualMicRequest"
-            : "Session_VirtualMic");
-    }
-
-    private void RequestVirtualAudio()
-    {
-        if (_micState != OsmiumMicState.Off) _micState = OsmiumMicState.Pending;
-        NativeMethods.Osmium_ClientSetVirtualAudio(
-            _clientHandle,
-            _virtualSpeakerEnabled ? 1 : 0,
-            _micState == OsmiumMicState.Pending ? 1 : 0,
-            string.IsNullOrWhiteSpace(_selectedLocalMicId) ? null : _selectedLocalMicId);
-        UpdateMicMenuItem();
-    }
-
-    private void SyncLocalMicState(bool showNotice = true)
-    {
-        if (_micState == OsmiumMicState.Off || _clientHandle == IntPtr.Zero) return;
-        // A queued host status can describe an earlier request. Read current capture state instead.
-        var state = NativeMethods.Osmium_ClientGetMicState(_clientHandle);
-        if (state == _micState) return;
-        _micState = state;
-        if (state == OsmiumMicState.Off)
-        {
-            RequestVirtualAudio(); // Release any host attachment whose confirmation timed out.
-            if (showNotice) ShowTopToast(LocalizationService.GetString("Session_NoticeVirtualMicOff"));
-        }
-        else UpdateMicMenuItem();
-        SaveSessionProfile();
-    }
-
-    private void VirtualAudioMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        if (_isUpdatingUi || _clientHandle == IntPtr.Zero) return;
-        if (ReferenceEquals(sender, VirtualMicMenuItem))
-            _micState = _micState == OsmiumMicState.Off ? OsmiumMicState.Pending : OsmiumMicState.Off;
-        else
-            SyncLocalMicState();
-        _virtualSpeakerEnabled = VirtualSpeakerMenuItem.IsChecked;
-        RequestVirtualAudio();
-        SaveSessionProfile();
-    }
-
-    private void LocalMicMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        if (_isUpdatingUi) return;
-        if (sender is RadioMenuFlyoutItem { Tag: string id })
-        {
-            _selectedLocalMicId = id;
-            App.Engine.SettingsService.Settings.PreferredLocalMicDeviceId = id;
-            SyncLocalMicState();
-            if (_micState != OsmiumMicState.Off && _clientHandle != IntPtr.Zero) RequestVirtualAudio();
-            SaveSessionProfile();
-        }
-    }
-
     private void SyncPrivacyScreenMenu()
     {
         PrivacyScreenMenuItem.Visibility = _hostStatus.AllowPrivacyScreen ? Visibility.Visible : Visibility.Collapsed;

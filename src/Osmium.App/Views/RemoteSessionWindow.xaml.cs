@@ -371,6 +371,7 @@ public sealed partial class RemoteSessionWindow : Window
         _mouseMode = launchArgs.InitialConfig.MouseMode;
         _virtualSpeakerEnabled = launchArgs.InitialConfig.EnableVirtualSpeaker != 0;
         _micState = launchArgs.InitialConfig.EnableVirtualMic != 0 ? OsmiumMicState.Pending : OsmiumMicState.Off;
+        _forwardMic = !IsViewOnly && _micState != OsmiumMicState.Off;
         _selectedLocalMicId = launchArgs.InitialConfig.LocalMicDeviceId ?? string.Empty;
         _targetCustomWidth = launchArgs.InitialConfig.TargetWidth;
         _targetCustomHeight = launchArgs.InitialConfig.TargetHeight;
@@ -563,7 +564,7 @@ public sealed partial class RemoteSessionWindow : Window
                 ClipboardStatus.SetIndicatorEnabled(false);
                 foreach (var separator in MenuSubAudio.Items.OfType<MenuFlyoutSeparator>())
                     separator.Visibility = Visibility.Collapsed;
-                VirtualSpeakerMenuItem.Visibility = VirtualMicMenuItem.Visibility =
+                VirtualSpeakerMenuItem.Visibility = VirtualMicMenuItem.Visibility = ForwardMicMenuItem.Visibility =
                     MenuSubLocalMic.Visibility = Visibility.Collapsed;
             }
             else InitializeClipboardAndTransferDefaults();
@@ -928,7 +929,7 @@ public sealed partial class RemoteSessionWindow : Window
         DispatcherQueue.TryEnqueue(UpdateVideoSwapChainSize);
         SyncKeyboardHookAndCursorCapture();
 
-        if (_virtualSpeakerEnabled || _micState != OsmiumMicState.Off) RequestVirtualAudio();
+        if (_virtualSpeakerEnabled || _forwardMic) RequestVirtualAudio(refreshHost: true);
     }
 
     private void ApplyHostStatusJson(string json)
@@ -966,6 +967,7 @@ public sealed partial class RemoteSessionWindow : Window
             }
             bool wasViewingOnly = ViewingOnly;
             _hostStatus = dto;
+            if (wasViewingOnly != ViewingOnly) OnMicPermissionChanged();
             if (wasViewingOnly != ViewingOnly && _firstVideoFrameSeen && _sessionMutuallyEstablished && !_launchArgs.IsLan)
                 App.MainWindowInstance?.RefreshControlStatus();
             if (newBandwidthDrop) ShowBandwidthNotice();
@@ -1106,7 +1108,7 @@ public sealed partial class RemoteSessionWindow : Window
             KeyboardMapping = _keyboardMapping,
             PreferVirtualKeyboard = _preferVirtualKeyboard,
             VirtualSpeaker = _virtualSpeakerEnabled,
-            VirtualMic = _micState == OsmiumMicState.Capturing,
+            VirtualMic = _forwardMic && _micTransmitting,
             LocalMicDeviceId = _selectedLocalMicId,
             SharedClipboard = _sharedClipboardEnabled,
             FileTransfer = _fileTransferEnabled,

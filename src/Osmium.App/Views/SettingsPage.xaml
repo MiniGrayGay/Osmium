@@ -1010,6 +1010,12 @@
 
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
 
+                                <controls:SettingsRowCard x:Name="RowSystemKeys" IsGrouped="True" Glyph="&#xE765;">
+                                    <Button x:Name="SystemKeysButton" Click="SystemKeysButton_Click" />
+                                </controls:SettingsRowCard>
+
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+
                                 <controls:SettingsRowCard x:Name="RowAbsMouse" IsGrouped="True" ShowIcon="False">
                                     <ToggleSwitch x:Name="AbsMouseSwitch"
                                                   Style="{StaticResource OsmiumCompactToggleStyle}"

@@ -899,6 +899,8 @@ public sealed partial class SettingsPage : Page
         RowMuteHost.Title = LocalizationService.GetString("Set_MuteHost");
         RowMuteFocus.Title = LocalizationService.GetString("Set_MuteFocus");
         RowBossKey.Title = LocalizationService.GetString("Set_BossKey");
+        RowSystemKeys.Title = LocalizationService.GetString("Set_SysKeys");
+        SystemKeysButton.Content = LocalizationService.GetString("Set_ShortcutRoutes");
         UpdateBossKeyText();
         RowAbsMouse.Title = LocalizationService.GetString("Set_AbsMouse");
         RowAbsTouch.Title = LocalizationService.GetString("Set_AbsTouch");

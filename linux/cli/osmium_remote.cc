@@ -1,0 +1,299 @@
+#include <sys/poll.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <sys/un.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <cerrno>
+#include <cstdlib>
+#include <cstring>
+#include <fstream>
+#include <iostream>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace {
+constexpr int kBrokerWaitMs = 15000;
+constexpr size_t kMaximumResponseBytes = 1024 * 1024;
+
+std::optional<std::string> RuntimeSocketPath() {
+  if (const char* override = std::getenv("OSMIUM_RUNTIME_SOCKET"); override &&
+      *override) {
+    if (std::strlen(override) >= sizeof(sockaddr_un::sun_path)) return std::nullopt;
+    return std::string(override);
+  }
+  const char* runtime = std::getenv("XDG_RUNTIME_DIR");
+  std::string path;
+  if (runtime && *runtime) {
+    path = runtime;
+  } else {
+    const char* home = std::getenv("HOME");
+    if (!home || !*home) return std::nullopt;
+    path = std::string(home) + "/.cache/osmium/runtime";
+  }
+  if (path.back() != '/') path.push_back('/');
+  path += "osmium-remote.sock";
+  if (path.size() >= sizeof(sockaddr_un::sun_path)) return std::nullopt;
+  return path;
+}
+
+bool IsOsmiumUri(std::string_view value) {
+  const auto colon = value.find(':');
+  if (colon == std::string_view::npos || colon != 6) return false;
+  for (size_t i = 0; i < colon; ++i) {
+    const char c = value[i] >= 'A' && value[i] <= 'Z'
+                       ? static_cast<char>(value[i] - 'A' + 'a')
+                       : value[i];
+    if (c != "osmium"[i]) return false;
+  }
+  return true;
+}
+
+bool ProtectedSocket(const std::string& path) {
+  struct stat info {};
+  if (lstat(path.c_str(), &info) != 0) return false;
+  if (!S_ISSOCK(info.st_mode) || info.st_uid != getuid() ||
+      (info.st_mode & 0077) != 0) {
+    return false;
+  }
+  const auto slash = path.find_last_of('/');
+  if (slash == std::string::npos || slash == 0) return false;
+  const auto directory = path.substr(0, slash);
+  struct stat parent {};
+  return lstat(directory.c_str(), &parent) == 0 && S_ISDIR(parent.st_mode) &&
+         parent.st_uid == getuid() && (parent.st_mode & 0077) == 0;
+}
+
+bool WriteAll(int fd, std::string_view data) {
+  while (!data.empty()) {
+    const ssize_t count = write(fd, data.data(), data.size());
+    if (count > 0) {
+      data.remove_prefix(static_cast<size_t>(count));
+      continue;
+    }
+    if (count < 0 && errno == EINTR) continue;
+    return false;
+  }
+  return true;
+}
+
+std::optional<std::string> SendRequest(const std::string& path,
+                                       const std::string& request,
+                                       int timeout_ms) {
+  if (!ProtectedSocket(path)) return std::nullopt;
+  const int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+  if (fd < 0) return std::nullopt;
+  sockaddr_un address {};
+  address.sun_family = AF_UNIX;
+  std::strncpy(address.sun_path, path.c_str(), sizeof(address.sun_path) - 1);
+  if (connect(fd, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) != 0) {
+    close(fd);
+    return std::nullopt;
+  }
+  const std::string framed = request + "\n";
+  if (!WriteAll(fd, framed)) {
+    close(fd);
+    return std::nullopt;
+  }
+
+  pollfd descriptor {fd, POLLIN, 0};
+  if (poll(&descriptor, 1, timeout_ms) <= 0 ||
+      !(descriptor.revents & (POLLIN | POLLHUP))) {
+    close(fd);
+    return std::nullopt;
+  }
+  std::string response;
+  char buffer[4096];
+  while (response.size() < kMaximumResponseBytes) {
+    const ssize_t count = read(fd, buffer, sizeof(buffer));
+    if (count > 0) {
+      response.append(buffer, static_cast<size_t>(count));
+      const auto newline = response.find('\n');
+      if (newline != std::string::npos) {
+        response.resize(newline);
+        close(fd);
+        return response;
+      }
+      continue;
+    }
+    if (count < 0 && errno == EINTR) continue;
+    break;
+  }
+  close(fd);
+  return std::nullopt;
+}
+
+std::string JsonEscape(std::string_view value) {
+  std::string escaped;
+  escaped.reserve(value.size() + 8);
+  for (const unsigned char c : value) {
+    switch (c) {
+      case '"': escaped += "\\\""; break;
+      case '\\': escaped += "\\\\"; break;
+      case '\b': escaped += "\\b"; break;
+      case '\f': escaped += "\\f"; break;
+      case '\n': escaped += "\\n"; break;
+      case '\r': escaped += "\\r"; break;
+      case '\t': escaped += "\\t"; break;
+      default:
+        if (c < 0x20) {
+          constexpr char hex[] = "0123456789abcdef";
+          escaped += "\\u00";
+          escaped += hex[c >> 4];
+          escaped += hex[c & 0x0f];
+        } else {
+          escaped.push_back(static_cast<char>(c));
+        }
+    }
+  }
+  return escaped;
+}
+
+bool ReadSecretLine(std::string* value) {
+  if (!value) return false;
+  if (!std::getline(std::cin, *value)) return false;
+  if (!value->empty() && value->back() == '\r') value->pop_back();
+  return !value->empty();
+}
+
+std::string DirectoryOf(const char* argv0) {
+  if (!argv0 || !*argv0) return {};
+  const std::string executable(argv0);
+  const auto slash = executable.find_last_of('/');
+  return slash == std::string::npos ? "." : executable.substr(0, slash);
+}
+
+std::optional<std::string> FindGuiExecutable(const char* argv0) {
+  if (const char* override = std::getenv("OSMIUM_GUI_EXECUTABLE"); override &&
+      *override && access(override, X_OK) == 0) {
+    return std::string(override);
+  }
+  const auto directory = DirectoryOf(argv0);
+  if (!directory.empty()) {
+    const auto sibling = directory + "/osmium";
+    if (access(sibling.c_str(), X_OK) == 0) return sibling;
+  }
+  for (const char* candidate : {"/usr/lib/osmium-remote/osmium", "/usr/bin/osmium"}) {
+    if (access(candidate, X_OK) == 0) return std::string(candidate);
+  }
+  return std::nullopt;
+}
+
+bool StartGui(const char* argv0) {
+  const auto executable = FindGuiExecutable(argv0);
+  if (!executable) return false;
+  const pid_t child = fork();
+  if (child < 0) return false;
+  if (child == 0) {
+    execl(executable->c_str(), executable->c_str(), static_cast<char*>(nullptr));
+    _exit(127);
+  }
+  return true;
+}
+
+bool OpenUri(const char* argv0, const char* uri) {
+  const auto executable = FindGuiExecutable(argv0);
+  if (!executable) return false;
+  const pid_t child = fork();
+  if (child < 0) return false;
+  if (child == 0) {
+    execl(executable->c_str(), executable->c_str(), uri,
+          static_cast<char*>(nullptr));
+    _exit(127);
+  }
+  return true;
+}
+
+std::optional<std::string> RequestWithColdStart(const char* argv0,
+                                                const std::string& request) {
+  const auto path = RuntimeSocketPath();
+  if (!path) return std::nullopt;
+  if (auto response = SendRequest(*path, request, kBrokerWaitMs)) return response;
+  if (!StartGui(argv0)) return std::nullopt;
+  for (int waited = 0; waited < kBrokerWaitMs; waited += 100) {
+    usleep(100 * 1000);
+    if (auto response = SendRequest(*path, request, kBrokerWaitMs)) return response;
+  }
+  return std::nullopt;
+}
+
+void PrintUsage() {
+  std::cerr << "Usage: osmium-remote account --json\n"
+            << "       osmium-remote account login-key --key-stdin"
+               " [--code-stdin] --json\n";
+}
+
+bool IsFailureResponse(const std::string& response) {
+  return response.find("\"ok\":false") != std::string::npos ||
+         response.find("\"ok\": false") != std::string::npos;
+}
+}  // namespace
+
+int main(int argc, char** argv) {
+  if (argc < 2) {
+    // The desktop file launches the broker without a URI for a normal app
+    // start.  Keep that path equivalent to launching the GUI binary directly.
+    return StartGui(argv[0]) ? 0 : 1;
+  }
+  const std::string first(argv[1]);
+  if (IsOsmiumUri(first)) {
+    return OpenUri(argv[0], argv[1]) ? 0 : 1;
+  }
+  if (first != "account") {
+    PrintUsage();
+    return 2;
+  }
+
+  bool json = false;
+  bool login_key = false;
+  bool key_stdin = false;
+  bool code_stdin = false;
+  for (int i = 2; i < argc; ++i) {
+    const std::string option(argv[i]);
+    if (option == "--json") json = true;
+    else if (option == "login-key") login_key = true;
+    else if (option == "--key-stdin") key_stdin = true;
+    else if (option == "--code-stdin") code_stdin = true;
+    else {
+      PrintUsage();
+      return 2;
+    }
+  }
+  if (!json || (login_key && !key_stdin) || (!login_key && (key_stdin || code_stdin))) {
+    PrintUsage();
+    return 2;
+  }
+
+  std::string request;
+  if (!login_key) {
+    request = R"({"command":"account","json":true})";
+  } else {
+    std::string key;
+    if (!ReadSecretLine(&key)) {
+      std::cerr << "login key must be provided on stdin\n";
+      return 2;
+    }
+    std::string code;
+    if (code_stdin && !ReadSecretLine(&code)) {
+      std::cerr << "verification code must be provided on stdin\n";
+      return 2;
+    }
+    request = "{\"command\":\"account.login-key\",\"login_key\":\"" +
+              JsonEscape(key) + "\",\"code\":\"" + JsonEscape(code) +
+              "\",\"json\":true}";
+    std::fill(key.begin(), key.end(), '\0');
+    std::fill(code.begin(), code.end(), '\0');
+  }
+
+  const auto response = RequestWithColdStart(argv[0], request);
+  if (!response) {
+    std::cerr << "Osmium runtime broker is unavailable\n";
+    return 1;
+  }
+  std::cout << *response << '\n';
+  return IsFailureResponse(*response) ? 1 : 0;
+}

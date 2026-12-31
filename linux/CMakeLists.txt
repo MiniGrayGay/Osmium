@@ -151,3 +151,13 @@ add_custom_target(osmium_http3 ALL
   VERBATIM)
 add_dependencies(${BINARY_NAME} osmium_http3)
 install(FILES "${H3_RUNTIME}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+
+# The command-line broker client is deliberately a small native executable.
+# It reads login material from stdin and forwards it through the protected
+# per-user runtime socket, so credentials never appear in process arguments.
+add_executable(osmium_remote_cli "${CMAKE_CURRENT_SOURCE_DIR}/cli/osmium_remote.cc")
+set_target_properties(osmium_remote_cli PROPERTIES OUTPUT_NAME "osmium-remote")
+target_compile_features(osmium_remote_cli PRIVATE cxx_std_17)
+target_compile_options(osmium_remote_cli PRIVATE -Wall -Wextra -Werror)
+install(TARGETS osmium_remote_cli RUNTIME DESTINATION "${CMAKE_INSTALL_PREFIX}"
+  COMPONENT Runtime)

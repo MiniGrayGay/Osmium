@@ -1,0 +1,56 @@
+"""Static Linux packaging and routing checks.
+
+The Flutter/GTK runner needs a Linux desktop session and the Flutter SDK for a
+full build.  These tests keep the install contract and credential boundary
+reviewable on every platform where the repository is checked out.
+"""
+
+from pathlib import Path
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class LinuxDesktopContractTests(unittest.TestCase):
+    def test_desktop_file_routes_uri_to_cli_and_registers_scheme(self) -> None:
+        desktop = (ROOT / "linux" / "com.osmium.desktop.desktop").read_text()
+        self.assertIn("Exec=osmium-remote %u", desktop)
+        self.assertIn("MimeType=x-scheme-handler/osmium;", desktop)
+
+    def test_runner_owns_gapplication_uri_lifecycle(self) -> None:
+        runner = (ROOT / "linux" / "runner" / "my_application.cc").read_text()
+        self.assertIn("G_APPLICATION_HANDLES_COMMAND_LINE", runner)
+        self.assertIn("G_APPLICATION_HANDLES_OPEN", runner)
+        self.assertIn("my_application_command_line", runner)
+        self.assertIn("my_application_open", runner)
+        self.assertIn("QueueOsmiumDeepLink", runner)
+
+    def test_deep_link_channel_has_cold_start_and_stream_paths(self) -> None:
+        plugin = (ROOT / "linux" / "runner" / "osmium_plugin.cc").read_text()
+        self.assertIn('"com.osmium.mac/deep_links"', plugin)
+        self.assertIn("ListenForDeepLinks", plugin)
+        self.assertIn('"getInitialDeepLink"', plugin)
+        self.assertIn("pending_deep_links", plugin)
+
+
+class LinuxBrokerContractTests(unittest.TestCase):
+    def test_socket_is_per_user_and_cli_does_not_accept_secret_arguments(self) -> None:
+        broker = (ROOT / "linux" / "runner" / "osmium_broker.cc").read_text()
+        cli = (ROOT / "linux" / "cli" / "osmium_remote.cc").read_text()
+        self.assertIn("chmod(socket_path_.c_str(), 0600)", broker)
+        self.assertIn("g_credentials_get_unix_user", broker)
+        self.assertIn('"--key-stdin"', cli)
+        self.assertIn('"--code-stdin"', cli)
+        self.assertNotIn('"--login-key"', cli)
+
+    def test_package_installs_cli_and_refreshes_desktop_databases(self) -> None:
+        script = (ROOT / "linux" / "package-deb.sh").read_text()
+        self.assertIn('bundle/osmium-remote', script)
+        self.assertIn("update-desktop-database", script)
+        self.assertIn("update-mime-database", script)
+        self.assertIn("DEBIAN/postinst", script)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -26,5 +26,15 @@ void main() {
     expect(unknown['ok'], isFalse);
     expect(unknown['error'], 'unsupported_broker_command');
     expect(jsonEncode(unknown), isNot(contains('stoken')));
+
+    final ticket = jsonDecode(await handler.handleRequest(jsonEncode({
+      'command': 'account.login-ticket',
+      'ticket': 'ticket',
+      'state': 'state',
+      'json': true,
+    }))) as Map;
+    expect(ticket['ok'], isFalse);
+    expect(ticket['error'], 'invalid_broker_request');
+
   });
 }

@@ -64,7 +64,9 @@ class LinuxBrokerHandler {
         'command', 'login_key', 'code', 'json', 'terms', 'privacy',
         'accept_agreements'
       },
-      'account.login-ticket' => {'command', 'ticket', 'state', 'json'},
+      'account.login-ticket' => {
+        'command', 'ticket', 'state', 'json', 'accept_agreements'
+      },
       _ => null,
     };
     if (allowed == null ||
@@ -131,6 +133,11 @@ class LinuxBrokerHandler {
   }
 
   Future<String> _loginTicket(Map<dynamic, dynamic> request) async {
+    if (request['accept_agreements'] != true) {
+      return _failure('agreements_required');
+    }
+    await _account.agreements.load();
+    _account.agreements.setCombinedConsent(true);
     final ticket = request['ticket']?.toString().trim() ?? '';
     final state = request['state']?.toString().trim() ?? '';
     final parsed = LoginTicket.tryParse(

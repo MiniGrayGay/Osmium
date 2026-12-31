@@ -648,7 +648,10 @@ void Methods(FlMethodChannel*, FlMethodCall* call, gpointer data) {
   auto& bridge = *static_cast<DesktopBridge*>(data);
   if (HandleSessionClipboard(bridge.window, call)) return;
   const std::string method = fl_method_call_get_name(call);
-  if (method == "getInitialDeepLink") {
+  if (method == "linuxBrokerReady") {
+    if (bridge.broker) bridge.broker->SetFlutterReady();
+    Respond(call);
+  } else if (method == "getInitialDeepLink") {
     const auto* initial = TakeOsmiumPendingDeepLink();
     if (!initial) {
       Respond(call);

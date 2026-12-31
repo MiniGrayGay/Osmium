@@ -184,7 +184,8 @@ class _MacShellState extends ConsumerState<MacShell>
         _linuxBroker = LinuxBrokerHandler(
           account: _account,
           identity: () => ref.read(appControllerProvider).identity,
-        )..install();
+        );
+        await _linuxBroker!.install();
       }
       final initialLink = await bridge.getInitialDeepLink();
       if (initialLink != null && mounted) {

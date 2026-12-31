@@ -50,10 +50,21 @@ class LinuxBrokerContractTests(unittest.TestCase):
         self.assertIn('".auth"', broker)
         self.assertIn('"--key-stdin"', cli)
         self.assertIn('"--code-stdin"', cli)
+        self.assertIn('"accept_agreements"', broker)
+        self.assertIn('"--accept-agreements"', cli)
         self.assertIn("ReadAuthToken", cli)
         self.assertIn("O_NONBLOCK", cli)
         self.assertIn("RequestId", cli)
         self.assertNotIn('execl(executable->c_str(), executable->c_str(), uri', cli)
+        self.assertIn('SetFlutterReady', broker)
+        self.assertIn('pending->connection = nullptr', broker)
+        self.assertIn('if (connection) g_object_unref(connection)', broker)
+
+    def test_flutter_broker_waits_for_handler_ready(self) -> None:
+        broker = (ROOT / "linux" / "runner" / "osmium_broker.cc").read_text(encoding="utf-8")
+        plugin = (ROOT / "linux" / "runner" / "osmium_plugin.cc").read_text(encoding="utf-8")
+        self.assertIn('if (!flutter_channel_ || !flutter_ready_) return;', broker)
+        self.assertIn('method == "linuxBrokerReady"', plugin)
 
     def test_uri_whitelist_is_strict_and_duplicate_delivery_is_suppressed(self) -> None:
         plugin = (ROOT / "linux" / "runner" / "osmium_plugin.cc").read_text(encoding="utf-8")

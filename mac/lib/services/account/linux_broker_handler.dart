@@ -24,10 +24,15 @@ class LinuxBrokerHandler {
   final MethodChannel _channel = const MethodChannel(channelName);
   bool _installed = false;
 
-  void install() {
+  Future<void> install() async {
     if (_installed) return;
     _installed = true;
     _channel.setMethodCallHandler(_handleMethodCall);
+    try {
+      await _channel.invokeMethod<void>('linuxBrokerReady');
+    } catch (_) {
+      // Native runners without the Linux broker simply ignore the handshake.
+    }
   }
 
   void dispose() {

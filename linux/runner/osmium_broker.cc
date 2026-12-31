@@ -299,6 +299,7 @@ struct OsmiumBroker::Client {
   gint64 expires_at = 0;
 
   ~Client() {
+    if (connection) g_object_unref(connection);
     std::fill(request.begin(), request.end(), '\0');
     std::fill(request_id.begin(), request_id.end(), '\0');
   }
@@ -488,7 +489,7 @@ void OsmiumBroker::SetFlutterChannel(FlMethodChannel* channel) {
   if (flutter_channel_ == channel) return;
   ClearFlutterChannel();
   if (channel) flutter_channel_ = FL_METHOD_CHANNEL(g_object_ref(channel));
-  if (!flutter_channel_) return;
+  if (!flutter_channel_ || !flutter_ready_) return;
   auto pending = std::move(pending_);
   pending_.clear();
   for (auto* client : pending) {
@@ -500,7 +501,16 @@ void OsmiumBroker::SetFlutterChannel(FlMethodChannel* channel) {
   }
 }
 
+void OsmiumBroker::SetFlutterReady() {
+  flutter_ready_ = true;
+  if (!flutter_channel_) return;
+  auto pending = std::move(pending_);
+  pending_.clear();
+  for (auto* client : pending) Dispatch(client);
+}
+
 void OsmiumBroker::ClearFlutterChannel() {
+  flutter_ready_ = false;
   g_clear_object(&flutter_channel_);
 }
 
@@ -728,8 +738,8 @@ void OsmiumBroker::OnFlutterReply(GObject* source_object, GAsyncResult* result,
     }
   }
   if (error) g_error_free(error);
-  auto* client = new Client{
-      G_SOCKET_CONNECTION(g_object_ref(pending->connection)), {}, {}, 0};
+  auto* client = new Client{pending->connection, {}, {}, 0};
+  pending->connection = nullptr;
   client->request_id = pending->request_id;
   if (lifetime && lifetime->broker) {
     lifetime->broker->Complete(client, payload);

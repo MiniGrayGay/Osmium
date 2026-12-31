@@ -1,4 +1,6 @@
 using Osmium.App.Services;
+using Osmium.Core.Models;
+using Osmium.Core.Services;
 
 static void Check(bool condition, string message)
 {
@@ -38,4 +40,29 @@ foreach (string malformed in new[]
 }
 
 Check(login.ToString() == "Login", "route values are not included in diagnostics");
-Console.WriteLine("Windows URI schema, credential rejection and x64/ARM64-neutral parsing passed");
+
+Check(AccountCliPolicy.IsLoginKeyFlags(keyStdin: true, codeStdin: false, json: true),
+    "login-key accepts key-only stdin");
+Check(!AccountCliPolicy.IsLoginKeyFlags(keyStdin: false, codeStdin: false, json: true),
+    "login-key still requires key stdin");
+Check(AccountCliPolicy.IsWhoAmIFlags(keyStdin: false, codeStdin: false, json: true),
+    "whoami JSON flags");
+Check(!AccountCliPolicy.ShouldReadCode(codeStdin: true, requiresTwoFa: false),
+    "no-2FA does not read code stdin");
+Check(AccountCliPolicy.ShouldReadCode(codeStdin: true, requiresTwoFa: true),
+    "TWO_FA_REQUIRED reads code stdin");
+
+var noCode = AccountLoginKeyRequest.Create(" key ", "device", "name", "Windows", "secret");
+Check(!noCode.ContainsKey("code"), "no-2FA login/key omits code");
+var correctCode = AccountLoginKeyRequest.Create("key", "device", "name", "Windows", "secret", "123456");
+Check(correctCode.TryGetValue("code", out var code) && code as string == "123456",
+    "correct TOTP is sent in the login request payload");
+Check(AccountCliPolicy.ErrorName(OsmiumErrorCode.TwoFaInvalid) == "TWO_FA_INVALID",
+    "wrong TOTP code is surfaced as TWO_FA_INVALID");
+
+const string email = "person@example.com";
+string? redacted = AccountCliPolicy.RedactEmail(email);
+Check(redacted != null && redacted != email && !redacted.Contains("person", StringComparison.Ordinal),
+    "account JSON email is redacted");
+Check(AccountCliPolicy.RedactIdentifier("abcdef") == "ab***ef", "account JSON identifier is redacted");
+Console.WriteLine("Windows URI, optional code stdin, no-2FA/TOTP/error-code and redacted JSON tests passed");

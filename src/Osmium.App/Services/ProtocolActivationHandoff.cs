@@ -1,0 +1,72 @@
+using System.Text;
+using System.Security.Cryptography;
+using Osmium.Core.Helpers;
+
+namespace Osmium.App.Services;
+
+internal static class ProtocolActivationHandoff
+{
+    private static readonly byte[] Entropy = Encoding.ASCII.GetBytes("Osmium.ProtocolActivation.v1");
+
+    private static string FilePath
+    {
+        get
+        {
+            string data = File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.dat"))
+                ? Path.Combine(AppContext.BaseDirectory, "OsmiumData")
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Osmium");
+            return Path.Combine(data, "pending_protocol_activation.dat");
+        }
+    }
+
+    internal static void Save(Uri uri)
+    {
+        if (!OsmiumUrlSchema.TryParse(uri, out _)) return;
+        byte[] plain = Encoding.UTF8.GetBytes(uri.AbsoluteUri);
+        try
+        {
+            byte[]? cipher = DpapiStorageHelper.ProtectBytes(plain, Entropy, "Osmium protocol activation", false);
+            if (cipher != null) DpapiStorageHelper.WriteBytesAtomic(FilePath, cipher);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plain);
+        }
+    }
+
+    internal static Uri? Take()
+    {
+        string path = FilePath;
+        if (!File.Exists(path)) return null;
+        try
+        {
+            byte[] cipher = File.ReadAllBytes(path);
+            byte[]? plain = DpapiStorageHelper.UnprotectBytes(cipher, Entropy);
+            if (plain == null) return null;
+            try
+            {
+                string text = Encoding.UTF8.GetString(plain);
+                return OsmiumUrlSchema.TryGetUri(text, out var uri) &&
+                       OsmiumUrlSchema.TryParse(uri, out _) ? uri : null;
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(plain);
+            }
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
+        }
+        finally
+        {
+            DpapiStorageHelper.SecureDeleteFile(path);
+        }
+    }
+
+    internal static void Clear() => DpapiStorageHelper.SecureDeleteFile(FilePath);
+}

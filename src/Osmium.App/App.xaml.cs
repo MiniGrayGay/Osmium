@@ -236,7 +236,11 @@ public partial class App : Application
                 // On a cold shell launch the URI arrives in argv.  Queue it
                 // after the first frame so navigation uses the same path as an
                 // AppInstance redirected activation.
-                MainWindowInstance.DispatcherQueue.TryEnqueue(() => RouteActivation(initialUri));
+                MainWindowInstance.DispatcherQueue.TryEnqueue(() =>
+                {
+                    RouteActivation(initialUri);
+                    ProtocolActivationHandoff.Clear();
+                });
             }
         }
 

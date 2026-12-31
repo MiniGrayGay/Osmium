@@ -96,21 +96,28 @@ internal static class DeploymentCli
         {
             Console.InputEncoding = new UTF8Encoding(false, true);
             string? key = ReadSecretLine(2048);
-            string? code = ReadSecretLine(8);
-            if (key == null || code == null || !IsLoginKeyInput(key) || !IsTotpInput(code))
+            if (key == null || !IsLoginKeyInput(key))
                 return Error("Cli_Input", 2);
 
             var settings = new SettingsService();
             using var log = new LoggingService(settings.DataDirectory);
             using var account = new AccountService(settings, log);
-            TryAcceptCurrentAgreements(account);
 
+            // Always make the first request without a code.  This lets a
+            // passwordless account finish without a second stdin read and
+            // avoids treating an email or CAPTCHA challenge as a TOTP step.
             var first = account.LoginWithKeyAsync(key).GetAwaiter().GetResult();
             if (first.RequiresTwoFa)
             {
-                if (first.TwoFaChallenge is not { TwoFaToken.Length: > 0 } challenge)
+                if (!AccountCliPolicy.ShouldReadCode(flags.CodeStdin, first.RequiresTwoFa) ||
+                    first.TwoFaChallenge is not { TwoFaToken.Length: > 0 } challenge)
                     return AccountFailure(first, account);
 
+                // Read the optional code only after the service explicitly
+                // asks for TWO_FA_REQUIRED.  A no-2FA login therefore never
+                // blocks waiting for a code that it cannot use.
+                string? code = ReadSecretLine(8);
+                if (code == null || !IsTotpInput(code)) return Error("Cli_Input", 2);
                 var verified = account.VerifyTwoFaLoginAsync(challenge.TwoFaToken, code).GetAwaiter().GetResult();
                 if (verified.Ok && verified.Data is { Stoken.Length: > 0, Ltoken.Length: > 0 } session)
                     account.ApplyLoginSession(session.Email, session);
@@ -177,7 +184,9 @@ internal static class DeploymentCli
         }
 
         flags = new AccountCliFlags(keyStdin, codeStdin, json);
-        return json && (requireKey ? keyStdin && codeStdin : !keyStdin && !codeStdin);
+        return requireKey
+            ? AccountCliPolicy.IsLoginKeyFlags(keyStdin, codeStdin, json)
+            : AccountCliPolicy.IsWhoAmIFlags(keyStdin, codeStdin, json);
     }
 
     private static string? ReadSecretLine(int maxLength)
@@ -193,16 +202,6 @@ internal static class DeploymentCli
     private static bool IsTotpInput(string value) =>
         value.Length is 6 or 8 && value.All(char.IsAsciiDigit);
 
-    private static void TryAcceptCurrentAgreements(AccountService account)
-    {
-        // The account API gates login endpoints on the current legal manifest.
-        // Fetching the manifest keeps the CLI headless while preserving the
-        // same origin and hash validation used by the WinUI page.
-        var agreements = account.GetAgreementsAsync().GetAwaiter().GetResult();
-        if (agreements != null)
-            account.SetAgreementConsent(account.GetServiceBaseUri(), agreements);
-    }
-
     private static int AccountResult(AccountApiResult<AccountLoginSessionData> result, AccountService account)
     {
         if (result.Ok && result.Data is { Stoken.Length: > 0, Ltoken.Length: > 0 })
@@ -212,16 +211,7 @@ internal static class DeploymentCli
 
     private static int AccountFailure<T>(AccountApiResult<T> result, AccountService account)
     {
-        string name = result.Code switch
-        {
-            OsmiumErrorCode.CaptchaRequired => "CAPTCHA_REQUIRED",
-            OsmiumErrorCode.TwoFaRequired => "TWO_FA_REQUIRED",
-            OsmiumErrorCode.TwoFaInvalid => "TWO_FA_INVALID",
-            OsmiumErrorCode.LoginKeyInvalid => "LOGIN_KEY_INVALID",
-            OsmiumErrorCode.AgreementsRequired => "AGREEMENTS_REQUIRED",
-            OsmiumErrorCode.NetworkError => "NETWORK_ERROR",
-            _ => "AUTH_FAILED"
-        };
+        string name = AccountCliPolicy.ErrorName(result.Code);
 
         int exit = result.Code is OsmiumErrorCode.TwoFaInvalid or OsmiumErrorCode.LoginKeyInvalid ? 5 : 1;
         return Result(new
@@ -248,10 +238,10 @@ internal static class DeploymentCli
             authenticated = account.IsLoggedIn,
             loggedIn = account.IsLoggedIn,
             status = account.IsLoggedIn ? "authenticated" : "signed_out",
-            userId = RedactIdentifier(account.CurrentUserId),
-            username = RedactDisplay(account.CurrentUsername),
-            email = RedactEmail(account.CurrentEmail),
-            recoveryEmail = RedactEmail(account.CurrentRecoveryEmail),
+            userId = AccountCliPolicy.RedactIdentifier(account.CurrentUserId),
+            username = AccountCliPolicy.RedactDisplay(account.CurrentUsername),
+            email = AccountCliPolicy.RedactEmail(account.CurrentEmail),
+            recoveryEmail = AccountCliPolicy.RedactEmail(account.CurrentRecoveryEmail),
             accountStatus = account.AccountStatus,
             locked = account.IsLocked,
             lockedAt = account.IsLocked ? account.LockedAt : null,
@@ -259,33 +249,8 @@ internal static class DeploymentCli
             hasRecoveryEmail = account.HasRecoveryEmail,
             hasPassword = account.HasPassword,
             twoFaEnabled = account.TwoFaEnabled,
-            boundDeviceId = RedactIdentifier(account.BoundDeviceId)
+            boundDeviceId = AccountCliPolicy.RedactIdentifier(account.BoundDeviceId)
         });
-    }
-
-    private static string? RedactIdentifier(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return null;
-        string trimmed = value.Trim();
-        return trimmed.Length <= 4 ? "***" : trimmed[..2] + "***" + trimmed[^2..];
-    }
-
-    private static string? RedactDisplay(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return null;
-        string trimmed = value.Trim();
-        return trimmed.Length <= 1 ? "***" : trimmed[..1] + "***";
-    }
-
-    private static string? RedactEmail(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return null;
-        string trimmed = value.Trim();
-        int at = trimmed.LastIndexOf('@');
-        if (at <= 0 || at == trimmed.Length - 1) return RedactDisplay(trimmed);
-        string local = trimmed[..at];
-        string domain = trimmed[at..];
-        return (local.Length <= 1 ? "***" : local[..1] + "***") + domain;
     }
 
     private readonly record struct AccountCliFlags(bool KeyStdin, bool CodeStdin, bool Json);

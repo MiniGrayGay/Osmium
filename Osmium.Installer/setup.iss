@@ -19,6 +19,11 @@
 #define AppExe        "Osmium.exe"
 #define AppId         "{{D84B93F2-6C1E-4A95-8B27-5E3C1094F6A2}"
 #define MinimumWindowsBuild 17763
+#if TargetArch == "arm64"
+  #define PayloadExcludes ",drivers\\usbip2_ude\\*"
+#else
+  #define PayloadExcludes ""
+#endif
 #ifndef SrcDir
   #define SrcDir      "..\src\Osmium.App\bin\" + TargetPlatform + "\Release\net10.0-windows10.0.26100.0\" + TargetRid
 #endif
@@ -150,7 +155,8 @@ Name: "autostart";      Description: "{cm:TaskAutoStart}";             GroupDesc
 
 [Files]
 Source: "{#SrcDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SrcDir}\*";          DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,*.lib,*.exp,*.xml,BuildHost-*,obj\*"
+Source: "{#SrcDir}\*";          DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,*.lib,*.exp,*.xml,BuildHost-*,obj\*{#PayloadExcludes}"
+Source: "{#SrcDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: InstallRequiredComponents
 
 [Icons]
 Name: "{group}\{#AppName}";          Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: startmenu
@@ -171,8 +177,7 @@ Root: HKCU; Subkey: "Software\Classes\osmium\shell\open\command"; \
     ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""; Flags: uninsdeletekey
 
 [Run]
-Filename: "{app}\{#AppExe}"; Parameters: "--install-service"; StatusMsg: "{cm:InstallingService}"; Flags: runhidden waituntilterminated; BeforeInstall: ReleaseInstallLock
-Filename: "{app}\{#AppExe}"; Parameters: "--install-drivers"; StatusMsg: "{cm:InstallingDrivers}"; Flags: runhidden waituntilterminated; Tasks: installdrivers
+Filename: "{app}\{#AppExe}"; Parameters: "--register-protocol"; Flags: runhidden waituntilterminated runasoriginaluser
 Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Description: "{cm:LaunchOsmium}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent runasoriginaluser; Check: IsRemoteUpdate
 
@@ -492,6 +497,31 @@ begin
   ReleaseInstallLock;
 end;
 
+function ExecRequiredComponent(Parameters: String; var ResultCode: Integer): Boolean;
+begin
+  ReleaseInstallLock;
+  Result := Exec(ExpandConstant('{app}\{#AppExe}'), Parameters, ExpandConstant('{app}'),
+    SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+procedure InstallRequiredComponents;
+var
+  ResultCode: Integer;
+begin
+  if not ExecRequiredComponent('--install-service', ResultCode) then
+  begin
+    MsgBox('Osmium service installation failed. Setup will be aborted.', mbCriticalError, MB_OK);
+    Abort;
+  end;
+
+  if IsTaskSelected('installdrivers') and
+     (not ExecRequiredComponent('--install-drivers', ResultCode)) then
+  begin
+    MsgBox('Osmium driver installation failed. Setup will be aborted.', mbCriticalError, MB_OK);
+    Abort;
+  end;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   DesktopPath: string;
@@ -624,7 +654,14 @@ begin
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  ResultCode: Integer;
 begin
   if CurUninstallStep = usUninstall then
+  begin
+    if FileExists(ExpandConstant('{app}\{#AppExe}')) then
+      ExecAsOriginalUser(ExpandConstant('{app}\{#AppExe}'), '--unregister-protocol',
+        ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}');
+  end;
 end;

@@ -113,7 +113,9 @@ public static class Program
         interactive = true;
         WaitForPreviousProcessExit(args);
 
-        InitialProtocolUri = FindProtocolUri(args);
+        InitialProtocolUri = FindProtocolUri(args) ?? ProtocolActivationHandoff.Take();
+        if (InitialProtocolUri is { } protocolUri)
+            ProtocolActivationHandoff.Save(protocolUri);
 
         LaunchedAtStartup =
             args != null && args.Any(a => string.Equals(a, "--startup", StringComparison.OrdinalIgnoreCase));
@@ -289,6 +291,7 @@ public static class Program
         exitCode = 0;
         if (args == null || args.Length == 0) return false;
         if (args.Length == 1 && InputDriverSetup.TryRunCommand(args[0], out exitCode)) return true;
+        if (args.Length == 1 && ProtocolRegistration.TryRunCommand(args[0], out exitCode)) return true;
 
         for (int i = 0; i < args.Length; i++)
         {

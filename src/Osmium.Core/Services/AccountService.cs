@@ -1173,16 +1173,18 @@ public sealed partial class AccountService : IDisposable
                      : new { two_fa_token = token, code = code.Trim() }, retryOnTransient: false);
     }
 
-    public async Task<AccountApiResult<AccountLoginSessionData>> LoginWithKeyAsync(string loginKey)
+    public async Task<AccountApiResult<AccountLoginSessionData>> LoginWithKeyAsync(string loginKey, string? code = null)
     {
-        var result = await SendAnonymousJsonAsync<AccountLoginSessionData>(HttpMethod.Post, "/api/auth/login/key", new
-        {
-            login_key = loginKey.Trim(),
-            device_id = _settings.Identity.DeviceId,
-            device_name = _settings.Identity.DeviceName,
-            os_version = Environment.OSVersion.VersionString,
-            device_secret = _settings.Identity.DeviceSecret
-        }, retryOnTransient: false);
+        var payload = AccountLoginKeyRequest.Create(
+            loginKey,
+            _settings.Identity.DeviceId,
+            _settings.Identity.DeviceName,
+            Environment.OSVersion.VersionString,
+            _settings.Identity.DeviceSecret,
+            code);
+
+        var result = await SendAnonymousJsonAsync<AccountLoginSessionData>(HttpMethod.Post,
+            "/api/auth/login/key", payload, retryOnTransient: false);
         if (result.Ok && result.Data != null &&
             !string.IsNullOrWhiteSpace(result.Data.Stoken) &&
             !string.IsNullOrWhiteSpace(result.Data.Ltoken))

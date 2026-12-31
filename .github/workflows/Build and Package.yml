@@ -351,6 +351,43 @@ jobs:
               choco install innosetup --no-progress -y
           }
 
+      - name: Verify installer payload architecture
+        shell: pwsh
+        run: |
+          $expected = if ($env:TARGET_ARCH -eq "arm64") { "Arm64" } else { "Amd64" }
+          $required = @(
+              "Osmium.exe",
+              "Osmium-cli.exe",
+              "OsmiumEngine.dll",
+              "SDL3.dll",
+              "drivers\osmium_vdd\OsmiumVdd.dll"
+          )
+          if ($env:TARGET_ARCH -eq "x64") {
+              $required += "drivers\usbip2_ude\usbip2_ude.sys"
+          } elseif (Test-Path "app-build\drivers\usbip2_ude\usbip2_ude.sys") {
+              throw "ARM64 installer payload contains the x64 usbip2_ude driver."
+          }
+          foreach ($relative in $required) {
+              $path = Join-Path "app-build" $relative
+              if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+                  throw "Installer payload is missing $relative"
+              }
+              $stream = [IO.File]::OpenRead($path)
+              try {
+                  $pe = [System.Reflection.PortableExecutable.PEReader]::new($stream)
+                  try {
+                      $machine = $pe.PEHeaders.CoffHeader.Machine.ToString()
+                      if ($machine -ne $expected) {
+                          throw "$relative has PE machine $machine, expected $expected"
+                      }
+                  } finally { $pe.Dispose() }
+              } finally { $stream.Dispose() }
+          }
+
+      - name: Run Windows protocol smoke tests
+        shell: pwsh
+        run: .\scripts\test-windows-protocol.ps1
+
       - name: Compile Inno Setup script
         shell: pwsh
         run: |

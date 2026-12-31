@@ -10,10 +10,31 @@ foreach ($required in @(
     'ValueName: "URL Protocol"',
     'shell\open\command',
     '""%1""',
-    'Flags: uninsdeletekey'
+    'Flags: uninsdeletekey',
+    'Parameters: "--register-protocol"; Flags: runhidden waituntilterminated runasoriginaluser',
+    'ExecAsOriginalUser',
+    '--unregister-protocol',
+    'procedure InstallRequiredComponents',
+    'ExecRequiredComponent',
+    'Setup will be aborted',
+    'PayloadExcludes'
 )) {
     if ($source -notlike "*$required*") {
         throw "Installer protocol smoke check failed. Missing: $required"
+    }
+}
+
+$registration = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/Osmium.App/Services/ProtocolRegistration.cs') -Raw
+foreach ($required in @('Registry.CurrentUser', 'Software\Classes\osmium', 'DeleteSubKeyTree')) {
+    if ($registration -notlike "*$required*") {
+        throw "Protocol registration smoke check failed. Missing: $required"
+    }
+}
+
+$program = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/Osmium.App/Program.cs') -Raw
+foreach ($required in @('ProtocolActivationHandoff.Take()', 'ProtocolActivationHandoff.Save(protocolUri)')) {
+    if ($program -notlike "*$required*") {
+        throw "Activation handoff smoke check failed. Missing: $required"
     }
 }
 

@@ -336,6 +336,7 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
   private var hostAttention = 0
   private var hostNotification: UUID?
   private weak var windowRegistrar: FlutterPluginRegistrar?
+  private let deepLinkEvents = OsmiumDeepLinkStreamHandler()
   private var initialSessionSize: NSSize?
   private var mainWindowFit: (before: NSRect, fitted: NSRect)?
 
@@ -355,6 +356,8 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
       .setStreamHandler(plugin.events)
     FlutterEventChannel(name: "com.osmium.mac/clipboard_files", binaryMessenger: registrar.messenger)
       .setStreamHandler(plugin.clipboardFiles)
+    FlutterEventChannel(name: "com.osmium.mac/deep_links", binaryMessenger: registrar.messenger)
+      .setStreamHandler(plugin.deepLinkEvents)
     return plugin
   }
 
@@ -845,6 +848,8 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
       } else {
         result(version)
       }
+    case "getInitialDeepLink":
+      result(OsmiumDeepLinkRouter.shared.takeInitial())
     case "openExternalUrl":
       guard let text = args["url"] as? String, let url = URL(string: text),
             url.scheme == "https", url.host != nil, url.user == nil else { result(false); return }

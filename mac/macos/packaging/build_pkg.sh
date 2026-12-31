@@ -9,6 +9,7 @@ fi
 APP_PATH="$1"
 OUTPUT_PKG="$2"
 VERSION="${3:-}"
+CLI_PATH="${OSMIUM_CLI_PATH:-${APP_PATH}/Contents/MacOS/osmium-cli}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MAC_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"
@@ -19,6 +20,11 @@ SCRIPTS_SRC="${SCRIPT_DIR}/scripts"
 
 if [ ! -d "$APP_PATH" ]; then
   echo "Error: app bundle not found: $APP_PATH" >&2
+  exit 1
+fi
+
+if [ ! -x "$CLI_PATH" ]; then
+  echo "Error: osmium-cli executable not found: $CLI_PATH" >&2
   exit 1
 fi
 
@@ -53,8 +59,11 @@ STAGE_ROOT="${WORK_DIR}/root"
 STAGE_SCRIPTS="${WORK_DIR}/scripts"
 COMPONENT_PLIST="${WORK_DIR}/components.plist"
 
-mkdir -p "${STAGE_ROOT}/Applications" "${STAGE_ROOT}/Library/LaunchAgents" "$STAGE_SCRIPTS"
+mkdir -p "${STAGE_ROOT}/Applications/Osmium.app/Contents/MacOS" "${STAGE_ROOT}/Library/LaunchAgents" \
+  "${STAGE_ROOT}/usr/local/bin" "$STAGE_SCRIPTS"
 ditto "$APP_PATH" "${STAGE_ROOT}/Applications/Osmium.app"
+install -m 755 "$CLI_PATH" "${STAGE_ROOT}/Applications/Osmium.app/Contents/MacOS/osmium-cli"
+ln -s "/Applications/Osmium.app/Contents/MacOS/osmium-cli" "${STAGE_ROOT}/usr/local/bin/osmium-cli"
 
 install -m 644 "$LOGINWINDOW_PLIST" "${STAGE_ROOT}/Library/LaunchAgents/com.osmium.osmiumMac.loginwindow.plist"
 install -m 644 "$AQUA_PLIST" "${STAGE_ROOT}/Library/LaunchAgents/com.osmium.osmiumMac.agent.plist"
@@ -91,6 +100,8 @@ pkgbuild "${PKGBUILD_ARGS[@]}" "$OUTPUT_PKG"
 PAYLOAD="$(pkgutil --payload-files "$OUTPUT_PKG")"
 for expected in \
   "Applications/Osmium.app" \
+  "Applications/Osmium.app/Contents/MacOS/osmium-cli" \
+  "usr/local/bin/osmium-cli" \
   "Library/LaunchAgents/com.osmium.osmiumMac.loginwindow.plist" \
   "Library/LaunchAgents/com.osmium.osmiumMac.agent.plist"; do
   if ! printf '%s\n' "$PAYLOAD" | grep -Fq "$expected"; then

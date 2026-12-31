@@ -238,6 +238,20 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
     }
   }
 
+  /// Handles both the open-URL Apple event sent during a cold launch and the
+  /// same event delivered to an already-running instance. The router retains
+  /// links until the Flutter EventChannel is listening.
+  func application(_ application: NSApplication, open urls: [URL]) -> Bool {
+    let links = urls.filter { $0.scheme?.lowercased() == "osmium" }
+    for url in links {
+      OsmiumDeepLinkRouter.shared.receive(url)
+    }
+    if !links.isEmpty && !Self.isHeadlessLaunch {
+      showWindow()
+    }
+    return !links.isEmpty
+  }
+
   override func applicationWillTerminate(_ notification: Notification) {
     bossKeyHotKey?.dispose()
     bossKeyHotKey = nil

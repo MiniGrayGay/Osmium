@@ -4,6 +4,7 @@
 #include <gio/gio.h>
 
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <vector>
@@ -36,6 +37,8 @@ class OsmiumBroker final {
 
  private:
   struct Client;
+  struct Lifetime;
+  struct CachedResponse;
   struct ReadState;
   struct FlutterRequest;
 
@@ -52,6 +55,7 @@ class OsmiumBroker final {
   void Dispatch(Client* client);
   void DispatchAuthenticated(Client* client);
   void Complete(Client* client, const std::string& response);
+  void PruneCompletedRequests();
   bool WriteAuthFile();
   static bool IsValidAuthFile(const std::string& path);
   static void Reply(Client* client, const std::string& response);
@@ -65,5 +69,6 @@ class OsmiumBroker final {
   std::string auth_token_;
   std::vector<Client*> pending_;
   std::set<std::string> in_flight_requests_;
-  std::map<std::string, std::string> completed_requests_;
+  std::map<std::string, CachedResponse> completed_requests_;
+  std::shared_ptr<Lifetime> lifetime_;
 };

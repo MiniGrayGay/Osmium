@@ -9,6 +9,7 @@
 #include <cstring>
 #include <deque>
 #include <algorithm>
+#include <fstream>
 #include <map>
 #include <memory>
 #include <set>
@@ -101,7 +102,8 @@ struct DesktopBridge {
 };
 
 std::deque<std::string> pending_deep_links;
-std::deque<std::string> consumed_deep_links;
+std::map<std::string, gint64> consumed_deep_links;
+bool consumed_deep_links_loaded = false;
 DesktopBridge* active_bridge = nullptr;
 
 bool IsDigits(const std::string& value) {
@@ -212,13 +214,110 @@ bool ValidateOsmiumUri(const char* uri) {
   return false;
 }
 
-bool RememberDeepLink(const std::string& uri) {
-  if (std::find(consumed_deep_links.begin(), consumed_deep_links.end(), uri) !=
-      consumed_deep_links.end()) {
+std::string DeepLinkSeenPath() {
+  const auto* runtime = g_get_user_runtime_dir();
+  const auto* fallback = g_get_user_cache_dir();
+  std::string root = runtime && *runtime
+      ? runtime
+      : (fallback ? std::string(fallback) + "/osmium/runtime" : "");
+  if (root.empty()) return {};
+  if (root.back() != '/') root.push_back('/');
+  return root + "osmium-remote/deep-links.seen";
+}
+
+void LoadConsumedDeepLinks() {
+  if (consumed_deep_links_loaded) return;
+  consumed_deep_links_loaded = true;
+  const auto path = DeepLinkSeenPath();
+  if (path.empty()) return;
+  std::ifstream input(path);
+  if (!input) return;
+  const auto now = g_get_monotonic_time();
+  std::string line;
+  while (std::getline(input, line)) {
+    const auto separator = line.find(' ');
+    if (separator == std::string::npos) continue;
+    const auto expiry = g_ascii_strtoll(line.substr(0, separator).c_str(), nullptr, 10);
+    const auto digest = line.substr(separator + 1);
+    if (expiry > now && digest.size() == 64) consumed_deep_links[digest] = expiry;
+  }
+}
+
+std::optional<std::string> NormalizeDeepLink(const char* uri) {
+  g_autoptr(GError) error = nullptr;
+  std::unique_ptr<GUri, decltype(&g_uri_unref)> parsed(
+      g_uri_parse(uri, G_URI_FLAGS_NONE, &error), &g_uri_unref);
+  if (!parsed) return std::nullopt;
+  const auto* host = g_uri_get_host(parsed.get());
+  const auto* query = g_uri_get_query(parsed.get());
+  if (!host || !query) return std::nullopt;
+  std::map<std::string, std::string> params;
+  gchar** parts = g_strsplit(query, "&", -1);
+  for (gchar** part = parts; part && *part; ++part) {
+    const auto* equals = std::strchr(*part, '=');
+    if (!equals) {
+      g_strfreev(parts);
+      return std::nullopt;
+    }
+    const std::string raw_key(*part, equals - *part);
+    const std::string raw_value(equals + 1);
+    g_autofree gchar* key = g_uri_unescape_string(raw_key.c_str(), nullptr);
+    g_autofree gchar* value = g_uri_unescape_string(raw_value.c_str(), nullptr);
+    if (!key || !value || !params.emplace(key, value).second) {
+      g_strfreev(parts);
+      return std::nullopt;
+    }
+  }
+  g_strfreev(parts);
+  g_autofree gchar* lower_host = g_ascii_strdown(host, -1);
+  std::string normalized = lower_host ? lower_host : "";
+  normalized += g_uri_get_path(parsed.get()) ? g_uri_get_path(parsed.get()) : "/";
+  for (const auto& [key, value] : params) {
+    normalized.push_back('\n');
+    normalized += key;
+    normalized.push_back('=');
+    normalized += value;
+  }
+  return normalized;
+}
+
+bool RememberDeepLink(const char* uri) {
+  LoadConsumedDeepLinks();
+  const auto normalized = NormalizeDeepLink(uri);
+  if (!normalized) return false;
+  g_autofree gchar* digest = g_compute_checksum_for_string(
+      G_CHECKSUM_SHA256, normalized->c_str(), normalized->size());
+  if (!digest) return false;
+  const auto now = g_get_monotonic_time();
+  for (auto it = consumed_deep_links.begin(); it != consumed_deep_links.end();) {
+    if (it->second <= now) it = consumed_deep_links.erase(it);
+    else ++it;
+  }
+  if (consumed_deep_links.contains(digest)) return false;
+  if (consumed_deep_links.size() >= 4096) return false;
+  const auto expiry = now + 10 * G_TIME_SPAN_MINUTE;
+  const auto path = DeepLinkSeenPath();
+  if (path.empty()) return false;
+  const auto slash = path.find_last_of('/');
+  if (slash == std::string::npos ||
+      g_mkdir_with_parents(path.substr(0, slash).c_str(), 0700) != 0) {
     return false;
   }
-  if (consumed_deep_links.size() >= 128) consumed_deep_links.pop_front();
-  consumed_deep_links.push_back(uri);
+  struct stat info {};
+  if (lstat(path.c_str(), &info) == 0 &&
+      (!S_ISREG(info.st_mode) || info.st_uid != getuid() || (info.st_mode & 0077) != 0)) {
+    return false;
+  }
+  const int fd = open(path.c_str(), O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC |
+                                  O_NOFOLLOW,
+                      0600);
+  if (fd < 0) return false;
+  const std::string line = std::to_string(expiry) + " " + digest + "\n";
+  const auto written = write(fd, line.data(), line.size());
+  fchmod(fd, 0600);
+  close(fd);
+  if (written != static_cast<ssize_t>(line.size())) return false;
+  consumed_deep_links.emplace(digest, expiry);
   return true;
 }
 

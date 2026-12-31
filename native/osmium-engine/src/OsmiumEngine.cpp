@@ -434,7 +434,8 @@ namespace
         OsmiumHostCallbacks callbacks{};
 
         HostCapture capture;
-        HostPrivacyScreen privacyScreen;
+        HostInputInjector injector;
+        HostPrivacyScreen privacyScreen{injector};
         ink::HostInk annotation;
         HostEncodeWorker primaryWorker;
         std::array<std::unique_ptr<HostEncodeWorker>, 2> recoveryWorkers;
@@ -444,7 +445,6 @@ namespace
         HostVideoProgress videoSendProgress;
         std::atomic<bool> sharedNvencDevice{false};
         HostAudioCapture audio;
-        HostInputInjector injector;
         HostTextFocus textFocus;
         UsbIpVirtualDevices virtualUsb;
         HostSystemAgent systemAgent;

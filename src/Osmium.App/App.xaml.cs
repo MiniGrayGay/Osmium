@@ -45,7 +45,9 @@ public partial class App : Application
     // Several remote windows can be open at once (issue #28): one per controlled device.
     private readonly Dictionary<string, RemoteSessionWindow> _remoteWindows = new(StringComparer.Ordinal);
     private readonly HashSet<RemoteSessionWindow> _connectionWindows = [];
+    private readonly HashSet<string> _handledLoginStates = new(StringComparer.Ordinal);
     private readonly object _remoteWindowsLock = new();
+    private readonly object _loginStatesLock = new();
     private int _executingRestart;
 
     public bool IsRemoteControlInProgress =>
@@ -264,15 +266,34 @@ public partial class App : Application
                 window.NavigateToAccount();
                 break;
             case OsmiumUrlRouteKind.Login:
-                // The ticket is intentionally not logged or put in argv again.
-                // The account page remains the single UI entry point for the
-                // callback flow.  A future ticket consumer can subscribe here
-                // without changing activation and validation semantics.
                 window.NavigateToAccount();
+                if (route.Ticket != null && route.State != null && TryUseLoginState(route.State))
+                    _ = ExchangeLoginTicketAsync(route.Ticket, route.State);
                 break;
         }
 
         return true;
+    }
+
+    private bool TryUseLoginState(string state)
+    {
+        lock (_loginStatesLock)
+        {
+            return _handledLoginStates.Add(state);
+        }
+    }
+
+    private async Task ExchangeLoginTicketAsync(string ticket, string state)
+    {
+        try
+        {
+            await Engine.AccountService.LoginWithTicketAsync(ticket, state).ConfigureAwait(false);
+        }
+        catch (Exception error)
+        {
+            // Never include the ticket or state in diagnostics.
+            Engine.Logging.Warn($"Login ticket exchange failed: {error.GetType().Name}");
+        }
     }
 
     public LanguageRestartAction RequestLanguageRestart(string targetLanguage)

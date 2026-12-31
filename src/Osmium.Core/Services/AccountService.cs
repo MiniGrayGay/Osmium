@@ -1195,6 +1195,37 @@ public sealed partial class AccountService : IDisposable
         return result;
     }
 
+    public async Task<AccountApiResult<AccountLoginSessionData>> LoginWithTicketAsync(string ticket, string state)
+    {
+        if (string.IsNullOrWhiteSpace(ticket) || string.IsNullOrWhiteSpace(state))
+        {
+            return new AccountApiResult<AccountLoginSessionData>
+            {
+                Ok = false,
+                HttpStatusCode = 400,
+                Code = OsmiumErrorCode.InvalidInput
+            };
+        }
+
+        var result = await SendAnonymousJsonAsync<AccountLoginSessionData>(HttpMethod.Post,
+            "/api/auth/login/ticket", new
+            {
+                ticket = ticket.Trim(),
+                device_id = _settings.Identity.DeviceId,
+                device_name = _settings.Identity.DeviceName,
+                os_version = Environment.OSVersion.VersionString,
+                device_secret = _settings.Identity.DeviceSecret
+            }, retryOnTransient: false);
+        if (result.Ok && result.Data != null &&
+            !string.IsNullOrWhiteSpace(result.Data.Stoken) &&
+            !string.IsNullOrWhiteSpace(result.Data.Ltoken))
+        {
+            ApplyLoginSession(result.Data.Email, result.Data);
+        }
+
+        return result;
+    }
+
     public Task<AccountApiResult<TwoFaSetupStartData>> StartTwoFaSetupAsync(string password)
         => SendAuthenticatedJsonAsync<TwoFaSetupStartData>(HttpMethod.Post, "/api/account/2fa/setup/start", new
         {

@@ -43,6 +43,7 @@ foreach ($required in @('--accept-agreements', 'TryAcceptCurrentAgreements', 'Se
 $program = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/Osmium.App/Program.cs') -Raw
 $app = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/Osmium.App/App.xaml.cs') -Raw
 $handoff = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/Osmium.App/Services/ProtocolActivationHandoff.cs') -Raw
+$account = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/Osmium.Core/Services/AccountService.cs') -Raw
 foreach ($required in @('ProtocolActivationHandoff.Take()', 'ProtocolActivationHandoff.Save(protocolUri)')) {
     if ($program -notlike "*$required*") {
         throw "Activation handoff smoke check failed. Missing: $required"
@@ -56,6 +57,11 @@ foreach ($required in @('bool Save(Uri uri)', 'ReportSaveFailure', 'if (InitialP
 foreach ($required in @('ProtocolActivationHandoff.Clear()', 'ProtocolActivationHandoff.Quarantine()')) {
     if (($app + $handoff) -notlike "*$required*") {
         throw "Activation stale-handoff smoke check failed. Missing: $required"
+    }
+}
+foreach ($required in @('LoginWithTicketAsync', '"/api/auth/login/ticket"', 'ExchangeLoginTicketAsync', 'TryUseLoginState')) {
+    if (($app + $account) -notlike "*$required*") {
+        throw "Login ticket exchange smoke check failed. Missing: $required"
     }
 }
 

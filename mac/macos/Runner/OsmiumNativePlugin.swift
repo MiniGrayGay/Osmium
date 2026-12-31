@@ -315,6 +315,7 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
   private let registry: FlutterTextureRegistry
   private weak var window: NSWindow?
   private static weak var lastKeyWindow: NSWindow?
+  private static var screenAccessRequested = false
   private let events = InputEvents()
   private let clipboardFiles = FinderClipboardFiles()
   private var video: VideoTexture?
@@ -1067,7 +1068,10 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
   }
 
   private func hasHostScreenAccess(request: Bool) -> Bool {
-    if request { _ = CGRequestScreenCaptureAccess() }
+    if CGPreflightScreenCaptureAccess() { return true }
+    guard request, !Self.screenAccessRequested else { return false }
+    Self.screenAccessRequested = true
+    _ = CGRequestScreenCaptureAccess()
     return CGPreflightScreenCaptureAccess()
   }
 

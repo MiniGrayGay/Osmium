@@ -930,7 +930,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get macPermissionRepairHint =>
-      'In System Settings, open Privacy & Security. Choose Screen & System Audio Recording for screen sharing or Accessibility for keyboard and mouse control.\n\nIf the switch is already on, select the old Osmium entry and click - to remove it. Click + to add the current app and turn it on. Quit and reopen Osmium after granting screen recording access.';
+      'In System Settings, open Privacy & Security. Choose Screen & System Audio Recording for screen sharing or Accessibility for keyboard and mouse control.\n\nIf the switch is already on, it may refer to a different copy. If you modified or re-signed Osmium, install the original signed app in Applications first. Remove old Osmium entries with -, then add the current app with + and turn it on. Quit all copies and reopen the one you authorized.';
 
   @override
   String get macPermissionInstallHint =>
@@ -3774,7 +3774,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get screenRecordingPermissionHint =>
-      'Allow Screen Recording for Osmium in System Settings.';
+      'This copy of Osmium does not have screen recording access. If it is already enabled in System Settings, quit and reopen Osmium or follow the permission help steps.';
 
   @override
   String get screenRecordingSettingsHint =>

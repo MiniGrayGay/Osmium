@@ -921,7 +921,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get macPermissionRepairHint =>
-      '在「系统设置」的「隐私与安全性」中，录屏请选择「录屏与系统录音」，键鼠控制请选择「辅助功能」。\n\n若开关已开启，请选中旧的Osmium，点「-」移除，再点「+」添加当前应用并开启。重新授权录屏后，请完全退出并重新打开Osmium。';
+      '在「系统设置」的「隐私与安全性」中，录屏请选择「录屏与系统录音」，键鼠控制请选择「辅助功能」。\n\n已开启的权限可能属于其他副本。如果修改过应用或重新签名，请先将原版签名应用安装到「应用程序」。点「-」移除旧的Osmium条目，再点「+」添加当前应用并开启权限。完全退出所有副本后，重新打开刚授权的应用。';
 
   @override
   String get macPermissionInstallHint =>
@@ -3572,7 +3572,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get screenRecordingPermissionHint => '请先在系统设置中授予 Osmium 屏幕录制权限';
 
   @override
-  String get screenRecordingSettingsHint => '请在「系统设置」的「录屏与系统录音」中允许Osmium录屏。';
+  String get screenRecordingSettingsHint => '当前这份Osmium尚未获得录屏权限。若「录屏与系统录音」已开启，请完全退出后重新打开，或查看授权帮助。';
 
   @override
   String get screenSharing => '屏幕共享';

@@ -281,7 +281,9 @@ class HostSessionController extends ChangeNotifier {
   String? get authorizationPrompt {
     if (!_settings().allowRemoteControl) return null;
     if (_usesSystemSettings) {
-      return _macPermissionReadFailed ? appStrings.checkRemoteAccessAgain : null;
+      return _macPermissionReadFailed || needsMacScreenAccess
+          ? appStrings.checkRemoteAccessAgain
+          : null;
     }
     if (!_usesWaylandPortal) {
       return _usesLinuxAuthorization && !_enabled && _error != null
@@ -569,10 +571,7 @@ class HostSessionController extends ChangeNotifier {
   Future<void> setEnabled(bool enabled) async {
     if (_changing || _disposed) return;
     if (enabled) {
-      await _checkHostAuthorization(
-        request: _usesLinuxAuthorization,
-        macPane: _usesSystemSettings ? 'screen' : null,
-      );
+      await _checkHostAuthorization(request: _usesLinuxAuthorization);
       return;
     }
     _error = null;

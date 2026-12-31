@@ -23,6 +23,7 @@
 #include "SessionHealth.h"
 #include "WanVideoPolicy.h"
 #include "VideoControlOrder.h"
+#include "VideoEncoderRate.h"
 #include "VideoStreamLimits.h"
 #include <algorithm>
 #include <array>
@@ -744,6 +745,8 @@ struct Host {
     bool encoderUsesRelay = false;
     int routeAtEncode = 0;
     std::atomic<int> pathBitrate{0};
+    std::atomic<int> encoderBitrate{0};
+    video::EncoderRatePolicy ratePolicy;
     video::VideoBitrateProbe bitrateProbe;
     uint64_t lastBitrateChange = 0;
     uint64_t lastAppliedFeedbackMs = 0;
@@ -800,6 +803,7 @@ struct Host {
     void HidePrivacyScreen();
     void ResetEncoder();
     bool SetupEncoder();
+    bool ApplyEncoderBudget(int budgetKbps);
     void ResetBitratePath(int route, uint64_t now);
     int VideoBitrateLimit(int requested, bool relay) const;
     void OnSample(CMSampleBufferRef sample);
@@ -1511,6 +1515,22 @@ void Host::ResetBitratePath(int route, uint64_t now) {
     bitrateProbe.Reset(now);
 }
 
+bool Host::ApplyEncoderBudget(int budgetKbps) {
+    const auto set = [&](int rateKbps) {
+        return VTSessionSetProperty(encoder, kVTCompressionPropertyKey_AverageBitRate,
+                                    (__bridge CFNumberRef)@(rateKbps * 1000)) == noErr;
+    };
+    int targetKbps = ratePolicy.TargetKbps(budgetKbps);
+    if (targetKbps == encoderBitrate.load()) return true;
+    if (!set(targetKbps)) {
+        if (targetKbps == budgetKbps || !set(budgetKbps)) return false;
+        ratePolicy = {};
+        targetKbps = budgetKbps;
+    }
+    encoderBitrate.store(targetKbps);
+    return true;
+}
+
 bool Host::SetupEncoder() {
     auto displayMode = ReadDisplayMode(display);
     const bool paired = desktopPairActive.load();
@@ -1595,7 +1615,11 @@ bool Host::SetupEncoder() {
             VTSessionSetProperty(encoder, kVTCompressionPropertyKey_AllowFrameReordering, kCFBooleanFalse);
             const auto rateResult = VTSessionSetProperty(encoder, kVTCompressionPropertyKey_ExpectedFrameRate,
                                                          (__bridge CFNumberRef)@(candidate.fps));
-            VTSessionSetProperty(encoder, kVTCompressionPropertyKey_AverageBitRate, (__bridge CFNumberRef)@(initialBitrate * 1000));
+            const auto codecId = format == kCMVideoCodecType_HEVC ? proto::VideoCodecId::HEVC : proto::VideoCodecId::H264;
+            ratePolicy = useHdr || hdrFallback || lowLatencyFallback
+                ? video::EncoderRatePolicy{} : video::EncoderRateFor(candidate, codecId);
+            encoderBitrate.store(0);
+            ApplyEncoderBudget(initialBitrate);
             // On direct paths, avoid periodic multi-frame-sized keyframes; recover from loss via IDR/NACK requests.
             VTSessionSetProperty(encoder, kVTCompressionPropertyKey_MaxKeyFrameIntervalDuration,
                                  (__bridge CFNumberRef)@(relay ? 2 : 0));
@@ -1944,8 +1968,7 @@ void Host::Encode(CVPixelBufferRef image, CMTime pts) {
         }
     }
     if (target != currentBitrate) {
-        if (VTSessionSetProperty(encoder, kVTCompressionPropertyKey_AverageBitRate,
-            (__bridge CFNumberRef)@(target * 1000)) == noErr) {
+        if (ApplyEncoderBudget(target)) {
             pathBitrate.store(target);
             lastBitrateChange = now;
         } else {
@@ -2192,7 +2215,7 @@ void Host::SendStatus() {
         @"nativeWidth": @(activeMode.width), @"nativeHeight": @(activeMode.height),
         @"streamWidth": @(width), @"streamHeight": @(height), @"fps": @(fps),
         @"transportRoute": @(transport.GetRoute()),
-        @"bitrateKbps": @(bitrate.load()), @"displays": screens,
+        @"bitrateKbps": @(bitrate.load()), @"encoderBitrateKbps": @(encoderBitrate.load()), @"displays": screens,
         @"extendedDisplay": @(isExtendedDisplay),
         @"hostHdrEnabled": @(hostHdrEnabled), @"hdr": @(hdrActive),
         @"micPlayback": @(!viewOnly && !isExtendedDisplay && ((audioTransport.load() != nullptr) || transport.IsConnected())),

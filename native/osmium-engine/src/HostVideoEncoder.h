@@ -3,6 +3,7 @@
 #include "OsmiumCommon.h"
 #include "OsmiumProtocol.h"
 #include "HostVideoProgress.h"
+#include "VideoEncoderRate.h"
 
 #include <atomic>
 #include <memory>
@@ -90,7 +91,8 @@ namespace osmium
         void ForceKeyFrame() { m_ForceIdr.store(true); }
         bool HasPendingForceKeyFrame() const { return m_ForceIdr.load(std::memory_order_relaxed); }
         void UpdateBitrate(int bitrateKbps);
-        int GetActiveBitrateKbps() const { return m_ActiveBitrateKbps; }
+        int GetAppliedBudgetKbps() const { return m_AppliedBudgetKbps; }
+        int GetActiveBitrateKbps() const { return m_RatePolicy.TargetKbps(m_AppliedBudgetKbps); }
         bool CanPipelineEncoding() const { return !m_IsHardware || m_IsNvenc || (m_HardwareFrame && !m_D3dFramesCtx); }
         bool PrepareFrame(const uint8_t* pixels, int srcStride, AVPixelFormat inputFormat,
                           uint64_t pixelRevision, ID3D11Texture2D* yuv420Texture);
@@ -173,7 +175,8 @@ namespace osmium
         };
 
         bool TryOpenCandidate(const EncoderCandidate& cand, int fps, int bitrateKbps, bool wantHdr, bool wantYuv444,
-                              const EncoderGpuTarget* gpuTarget, bool allowHardwareFrames, bool compatMode = false);
+                              const EncoderGpuTarget* gpuTarget, bool allowHardwareFrames, bool compatMode = false,
+                              bool preserveBitrate = false);
         bool PrepareHardwareFrame(ID3D11Texture2D* yuv420Texture);
         bool EnsureSwsContext(AVPixelFormat srcFmt);
         bool FillYuvFromRgb10Pq(const uint8_t* rgb10, int srcStride);
@@ -194,7 +197,8 @@ namespace osmium
         int m_OutWidth = 0;
         int m_OutHeight = 0;
         int m_ActiveFps = 60;
-        int m_ActiveBitrateKbps = 20000;
+        int m_AppliedBudgetKbps = 20000;
+        video::EncoderRatePolicy m_RatePolicy;
         int m_LastCodecError = 0;
         int64_t m_Pts = 0;
         uint64_t m_ConvertedPixelRevision = 0;

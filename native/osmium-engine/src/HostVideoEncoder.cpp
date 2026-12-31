@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cerrno>
 #include <cmath>
 #include <cstring>
 #include <d3d11_4.h>
@@ -433,20 +434,24 @@ namespace osmium
         return true;
     }
 
+    static void ConfigureRateControl(AVCodecContext& codec, const video::EncoderRatePolicy& policy,
+                                     int budgetKbps, int fps, bool wan)
+    {
+        const int64_t budgetBps = static_cast<int64_t>(budgetKbps) * 1000;
+        codec.bit_rate = static_cast<int64_t>(policy.TargetKbps(budgetKbps)) * 1000;
+        codec.rc_max_rate = wan ? budgetBps * 23 / 20 : budgetBps * 6 / 5;
+        codec.rc_buffer_size = HostVideoEncoder::ComputeVbvBufferBits(budgetKbps, fps, wan);
+        codec.rc_initial_buffer_occupancy = codec.rc_buffer_size * 3 / 4;
+    }
+
     void HostVideoEncoder::UpdateBitrate(int bitrateKbps)
     {
         if (!m_CodecCtx || !m_RuntimeBitrate) return;
         const int minKbps = m_IsWanRoute ? video::kWanMinBitrateKbps : 500;
         const int clamped = std::clamp(bitrateKbps, minKbps, 500000);
-        if (clamped == m_ActiveBitrateKbps) return;
-        const int64_t bps = static_cast<int64_t>(clamped) * 1000LL;
-        m_CodecCtx->bit_rate = bps;
-        m_CodecCtx->rc_max_rate = m_IsWanRoute ? ((bps * 23LL) / 20LL) : ((bps * 6LL) / 5LL);
-
-
-        m_CodecCtx->rc_buffer_size = ComputeVbvBufferBits(clamped, m_ActiveFps, m_IsWanRoute);
-        m_CodecCtx->rc_initial_buffer_occupancy = (m_CodecCtx->rc_buffer_size * 3) / 4;
-        m_ActiveBitrateKbps = clamped;
+        if (clamped == m_AppliedBudgetKbps) return;
+        ConfigureRateControl(*m_CodecCtx, m_RatePolicy, clamped, m_ActiveFps, m_IsWanRoute);
+        m_AppliedBudgetKbps = clamped;
     }
 
     void HostVideoEncoder::ReportNvencStall(bool d3dOnly)
@@ -722,10 +727,10 @@ namespace osmium
             }
 
             OSM_LOG_INFO(
-                "HostVideoEncoder initialized: %s (%s, gpu=%s, %dx%d @ %dfps, %d kbps, vbv=%dB, wan=%d, hdr=%d, pq=%d, yuv444=%d, D3D11 input=%d)",
+                "HostVideoEncoder initialized: %s (%s, gpu=%s, %dx%d @ %dfps, %d kbps, budget=%d kbps, vbv=%dB, wan=%d, hdr=%d, pq=%d, yuv444=%d, D3D11 input=%d)",
                 m_EncoderName.c_str(), m_CodecName.c_str(),
                 m_ActiveGpuName.empty() ? "Auto" : m_ActiveGpuName.c_str(),
-                m_OutWidth, m_OutHeight, fps, bitrateKbps,
+                m_OutWidth, m_OutHeight, fps, GetActiveBitrateKbps(), GetAppliedBudgetKbps(),
                 m_CodecCtx ? (m_CodecCtx->rc_buffer_size / 8) : 0, m_IsWanRoute ? 1 : 0,
                 m_HdrActive ? 1 : 0, m_PqHdrActive ? 1 : 0, m_Yuv444Active ? 1 : 0, m_HardwareFrame ? 1 : 0);
             return true;
@@ -998,7 +1003,7 @@ namespace osmium
 
     bool HostVideoEncoder::TryOpenCandidate(const EncoderCandidate& cand, int fps, int bitrateKbps, bool wantHdr,
                                             bool wantYuv444, const EncoderGpuTarget* gpuTarget,
-                                            bool allowHardwareFrames, bool compatMode)
+                                            bool allowHardwareFrames, bool compatMode, bool preserveBitrate)
     {
         const AVCodec* codec = avcodec_find_encoder_by_name(cand.ffmpegName);
         if (!codec) return false;
@@ -1011,15 +1016,7 @@ namespace osmium
         ctx->time_base = AVRational{1, std::max(1, fps)};
         ctx->framerate = AVRational{std::max(1, fps), 1};
         const int minKbps = m_IsWanRoute ? video::kWanMinBitrateKbps : 500;
-        const int targetBitrateKbps = std::clamp(bitrateKbps, minKbps, 500000);
-        ctx->bit_rate = static_cast<int64_t>(targetBitrateKbps) * 1000LL;
-
-
-        ctx->rc_max_rate = m_IsWanRoute ? ((ctx->bit_rate * 23LL) / 20LL) : ((ctx->bit_rate * 6LL) / 5LL);
-        ctx->rc_buffer_size = ComputeVbvBufferBits(bitrateKbps, fps, m_IsWanRoute);
-        ctx->rc_initial_buffer_occupancy = (ctx->rc_buffer_size * 3) / 4;
-
-
+        const int budgetKbps = std::clamp(bitrateKbps, minKbps, 500000);
         ctx->gop_size = std::max(1, fps * 10);
         ctx->max_b_frames = 0;
         ctx->flags |= AV_CODEC_FLAG_LOW_DELAY;
@@ -1080,6 +1077,10 @@ namespace osmium
         const bool isQsv = (name.find("qsv") != std::string::npos);
         m_UsingQsv.store(isQsv, std::memory_order_relaxed);
         const bool qsvCompatibility = isQsv && m_QsvCompatibility;
+        const auto ratePolicy = preserveBitrate || compatMode || qsvCompatibility || hdrUsed || yuv444Used
+            ? video::EncoderRatePolicy{}
+            : video::EncoderRateFor({m_OutWidth, m_OutHeight, fps}, cand.codecId);
+        ConfigureRateControl(*ctx, ratePolicy, budgetKbps, fps, m_IsWanRoute);
         bool intraRefreshEnabled = false;
         if (isNvenc)
         {
@@ -1228,6 +1229,9 @@ namespace osmium
             av_buffer_unref(&pendingD3dFrames);
             avcodec_free_context(&ctx);
             m_UsingQsv.store(false, std::memory_order_relaxed);
+            if (openErr == AVERROR(EINVAL) && ratePolicy.TargetKbps(budgetKbps) != budgetKbps)
+                return TryOpenCandidate(cand, fps, bitrateKbps, wantHdr, wantYuv444, gpuTarget,
+                                        allowHardwareFrames, compatMode, true);
             if (isNvenc && !compatMode)
             {
                 if (TryOpenCandidate(cand, fps, bitrateKbps, wantHdr, wantYuv444, gpuTarget,
@@ -1257,7 +1261,8 @@ namespace osmium
         m_CodecCtx = ctx;
         m_D3dFramesCtx = pendingD3dFrames;
         m_ActiveFps = std::max(1, fps);
-        m_ActiveBitrateKbps = targetBitrateKbps;
+        m_AppliedBudgetKbps = budgetKbps;
+        m_RatePolicy = ratePolicy;
         m_EncoderName = cand.ffmpegName;
         m_CodecName = cand.codecDisplay;
         m_CodecId = cand.codecId;

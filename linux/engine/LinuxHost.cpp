@@ -6,6 +6,7 @@
 #include "LinuxInk.h"
 #include "LocalConsent.h"
 #include "VideoControlOrder.h"
+#include "VideoEncoderRate.h"
 #include "VideoStreamLimits.h"
 #include "VideoStage.h"
 #include "SessionHealth.h"
@@ -23,6 +24,7 @@ extern "C" {
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -202,6 +204,8 @@ public:
         nextPts_ = 0;
     }
 
+    int BitrateKbps() const { return codec_ ? static_cast<int>(codec_->bit_rate / 1000) : 0; }
+
     uint8_t CodecId() const {
         return static_cast<uint8_t>(codec_->codec_id == AV_CODEC_ID_HEVC
             ? proto::VideoCodecId::HEVC : proto::VideoCodecId::H264);
@@ -315,7 +319,7 @@ private:
         for (auto& worker : workers) worker.join();
     }
 
-    bool OpenCodec(const VideoProfile& profile, const char* name) {
+    bool OpenCodec(const VideoProfile& profile, const char* name, bool preserveBitrate = false) {
         const auto* encoder = avcodec_find_encoder_by_name(name);
         if (!encoder) return false;
         codec_ = avcodec_alloc_context3(encoder);
@@ -332,9 +336,12 @@ private:
         codec_->color_primaries = AVCOL_PRI_BT709;
         codec_->color_trc = AVCOL_TRC_BT709;
         codec_->color_range = AVCOL_RANGE_MPEG;
-        codec_->bit_rate = static_cast<int64_t>(profile.bitrate) * 1000;
-        codec_->rc_max_rate = codec_->bit_rate;
-        codec_->rc_buffer_size = static_cast<int>(codec_->bit_rate / 4);
+        const auto codecId = encoder->id == AV_CODEC_ID_HEVC ? proto::VideoCodecId::HEVC : proto::VideoCodecId::H264;
+        const auto policy = video::EncoderRateFor({profile.width, profile.height, profile.fps}, codecId);
+        const int targetKbps = preserveBitrate ? profile.bitrate : policy.TargetKbps(profile.bitrate);
+        codec_->bit_rate = static_cast<int64_t>(targetKbps) * 1000;
+        codec_->rc_max_rate = static_cast<int64_t>(profile.bitrate) * 1000;
+        codec_->rc_buffer_size = static_cast<int>(codec_->rc_max_rate / 4);
         codec_->max_b_frames = 0;
         codec_->gop_size = profile.fps * 2;
         const bool highThroughput = profile.fps > 60 || profile.width * profile.height > 1920 * 1080;
@@ -355,6 +362,10 @@ private:
         }
         const int result = avcodec_open2(codec_, encoder, &opts);
         av_dict_free(&opts);
+        if (result == AVERROR(EINVAL) && targetKbps != profile.bitrate) {
+            Reset();
+            return OpenCodec(profile, name, true);
+        }
         if (result < 0) return false;
         for (auto* frame : frames_) {
             frame->format = codec_->pix_fmt;
@@ -1022,6 +1033,7 @@ void Host::SendStatus(int displayIndex, int route, bool desktopPair) {
          << R"(,"nativeHeight":)" << screen.height << R"(,"streamWidth":)" << profile_.width
          << R"(,"streamHeight":)" << profile_.height << R"(,"fps":)" << profile_.fps
          << R"(,"transportRoute":)" << route << R"(,"bitrateKbps":)" << profile_.bitrate
+         << R"(,"encoderBitrateKbps":)" << encoder_.BitrateKbps()
          << R"(,"micPlayback":)" << !viewOnly;
     const bool pairAvailable = DesktopPair(displays_).has_value();
     {

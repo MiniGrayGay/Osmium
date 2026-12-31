@@ -4040,7 +4040,7 @@ namespace
                         const auto probePath = relayRoute ? video::BitrateProbePath::Relay :
                             (lanRoute ? video::BitrateProbePath::Lan : video::BitrateProbePath::Wan);
                         const int32_t nextKbps = bitrateProbe.Observe(nowMs, rttMs, probeLoss, offeredVideoKbps,
-                            effectiveBitrateKbps, ctx->Encoder().GetActiveBitrateKbps(),
+                            effectiveBitrateKbps, ctx->Encoder().GetAppliedBudgetKbps(),
                             relayRoute ? relayGuard.Ceiling(nowMs, configuredBitrateKbps) : configuredBitrateKbps,
                             bitrateChangeForcesIdr, sendPressure, probePath, requestedFps > 60 && hadUpdates);
                         if (nextKbps != effectiveBitrateKbps)
@@ -4053,7 +4053,7 @@ namespace
             }
 
 
-            const int32_t activeKbps = ctx->Encoder().GetActiveBitrateKbps();
+            const int32_t activeKbps = ctx->Encoder().GetAppliedBudgetKbps();
             const uint64_t reopenElapsedMs = (lastBitrateReopenMs == 0) ? UINT64_MAX : (nowMs - lastBitrateReopenMs);
             const bool severeDropReady = (effectiveBitrateKbps * 10 <= activeKbps * 6) && (reopenElapsedMs >= 1400ULL);
             const uint64_t stableWindowMs = std::clamp<uint64_t>(baselineRttMs * 6ULL + 1200, 1800, 4500);

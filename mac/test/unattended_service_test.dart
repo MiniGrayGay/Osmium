@@ -1,12 +1,32 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:osmium_network/account_session.dart';
 import 'package:osmium_mac/core/models/account_models.dart';
 import 'package:osmium_mac/core/models/device_identity.dart';
 import 'package:osmium_mac/core/models/osmium_settings.dart';
 import 'package:osmium_mac/services/storage/unattended_host_snapshot.dart';
+import 'package:osmium_mac/services/storage/secure_storage_service.dart';
 
 void main() {
+  test('login ticket tombstones preserve each consumed timestamp', () {
+    final encoded = SecureStorageService.encodeConsumedLoginTickets({
+      'ticket-a': 100,
+      'ticket-b': 200,
+    });
+    expect(encoded, contains('"ticket":"ticket-a"'));
+    expect(encoded, contains('"consumed_at":100'));
+    expect(encoded, contains('"consumed_at":200'));
+    final pending = SecureStorageService.encodePendingLoginTickets([
+      const LoginTicket('ticket-a', state: 'state-a', createdAtMs: 123),
+    ]);
+    expect(pending, contains('"created_at":123'));
+    expect(
+      LoginTicket.tryParse('osmium://login?ticket=t&state=s&extra=x'),
+      isNull,
+    );
+  });
+
   group('UnattendedLaunchMode', () {
     test('detects normal, background, and loginWindow arguments', () {
       expect(UnattendedLaunchMode.fromArgs(const []), UnattendedLaunchMode.normal);

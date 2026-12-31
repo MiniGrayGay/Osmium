@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:osmium_network/account_vault.dart';
+import 'package:osmium_network/account_session.dart';
 import 'package:osmium_network/device_secrets.dart';
 
 import '../../core/models/account_models.dart';
@@ -7,6 +10,9 @@ import '../../core/models/account_models.dart';
 class SecureStorageService {
   static const _kFixedAccessCodeKey = 'osmium_fixed_access_code_v1';
   static const _kTemporaryCodeKey = 'osmium_temporary_code_v1';
+  static const _kPendingLoginTicketsKey = 'osmium_pending_login_tickets_v1';
+  static const _kConsumedLoginTicketsKey = 'osmium_consumed_login_tickets_v1';
+  static const _loginTicketTtl = Duration(minutes: 10);
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage(
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
@@ -17,6 +23,9 @@ class SecureStorageService {
 
   late final AccountVault _vault = AccountVault(DeviceSecrets(_storage));
   AccountVault get sessions => _vault;
+  Future<void> _ticketTail = Future<void>.value();
+  final _inFlightLoginTickets = <String>{};
+  final _consumedLoginTickets = <String, int>{};
 
   Future<AccountSessionData?> loadAccountSession() async {
     try {
@@ -49,4 +58,203 @@ class SecureStorageService {
   Future<void> saveFixedAccessCode(String code) => code.isEmpty
       ? _storage.delete(key: _kFixedAccessCodeKey)
       : _storage.write(key: _kFixedAccessCodeKey, value: code);
+
+  static bool _sameTicket(LoginTicket a, LoginTicket b) => a.ticket == b.ticket;
+
+  static bool _expired(LoginTicket ticket) {
+    final created = ticket.createdAtMs;
+    if (created <= 0) return true;
+    final age = DateTime.now().millisecondsSinceEpoch - created;
+    return age > _loginTicketTtl.inMilliseconds || age < -60000;
+  }
+
+  static String encodePendingLoginTickets(Iterable<LoginTicket> tickets) =>
+      jsonEncode([
+        for (final ticket in tickets)
+          {
+            'ticket': ticket.ticket,
+            'state': ticket.state,
+            'created_at': ticket.createdAtMs,
+          },
+      ]);
+
+  static String encodeConsumedLoginTickets(Map<String, int> tickets) =>
+      jsonEncode([
+        for (final entry in tickets.entries)
+          {'ticket': entry.key, 'consumed_at': entry.value},
+      ]);
+
+  Future<List<LoginTicket>?> loadPendingLoginTickets() async {
+    try {
+      final raw = await _storage.read(key: _kPendingLoginTicketsKey);
+      if (raw == null || raw.isEmpty) return <LoginTicket>[];
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <LoginTicket>[];
+      final result = <LoginTicket>[];
+      var changed = false;
+      for (final item in decoded) {
+        if (item is! Map) {
+          changed = true;
+          continue;
+        }
+        final ticket = item['ticket']?.toString().trim() ?? '';
+        final state = item['state']?.toString().trim() ?? '';
+        final created = int.tryParse(item['created_at']?.toString() ?? '') ?? 0;
+        final parsed = LoginTicket.tryParse(
+          Uri(scheme: 'osmium', host: 'login', queryParameters: {
+            'ticket': ticket,
+            'state': state,
+          }).toString(),
+        );
+        if (parsed == null || created <= 0) {
+          changed = true;
+          continue;
+        }
+        final value = LoginTicket(
+          parsed.ticket,
+          state: parsed.state,
+          createdAtMs: created,
+        );
+        if (_expired(value) || result.any((other) => _sameTicket(other, value))) {
+          changed = true;
+          continue;
+        }
+        result.add(value);
+      }
+      if (changed) {
+        if (result.isEmpty) {
+          await _storage.delete(key: _kPendingLoginTicketsKey);
+        } else {
+          await _storage.write(
+            key: _kPendingLoginTicketsKey,
+            value: encodePendingLoginTickets(result),
+          );
+        }
+      }
+      return result;
+    } catch (_) {
+      // A keychain read failure is unavailable, never an empty queue. This
+      // prevents a transient error from deleting a valid ticket or tombstone.
+      return null;
+    }
+  }
+
+  Future<Map<String, int>?> _loadConsumedLoginTickets() async {
+    try {
+      final raw = await _storage.read(key: _kConsumedLoginTicketsKey);
+      if (raw == null || raw.isEmpty) return <String, int>{};
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <String, int>{};
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final result = <String, int>{};
+      for (final item in decoded) {
+        if (item is! Map) continue;
+        final ticket = item['ticket']?.toString().trim() ?? '';
+        final consumed = int.tryParse(item['consumed_at']?.toString() ?? '') ?? 0;
+        final age = now - consumed;
+        if (ticket.isNotEmpty && consumed > 0 && age >= 0 &&
+            age <= _loginTicketTtl.inMilliseconds) {
+          result[ticket] = consumed;
+        }
+      }
+      return result;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _persistConsumedLoginTickets() => _storage.write(
+    key: _kConsumedLoginTicketsKey,
+    value: encodeConsumedLoginTickets(_consumedLoginTickets),
+  );
+
+  Future<bool?> enqueueLoginTicket(LoginTicket ticket) async {
+    final created = ticket.createdAtMs > 0
+        ? ticket.createdAtMs
+        : DateTime.now().millisecondsSinceEpoch;
+    final parsed = LoginTicket.tryParse(
+      Uri(scheme: 'osmium', host: 'login', queryParameters: {
+        'ticket': ticket.ticket.trim(),
+        'state': ticket.state.trim(),
+      }).toString(),
+    );
+    if (parsed == null) return false;
+    final value = LoginTicket(parsed.ticket, state: parsed.state, createdAtMs: created);
+    final operation = _ticketTail.then<bool>((_) async {
+      final consumed = await _loadConsumedLoginTickets();
+      if (consumed == null) return false;
+      _consumedLoginTickets
+        ..clear()
+        ..addAll(consumed);
+      await _persistConsumedLoginTickets();
+      if (_consumedLoginTickets.containsKey(value.ticket) || _expired(value)) {
+        return false;
+      }
+      final current = await loadPendingLoginTickets();
+      if (current == null) return false;
+      final next = <LoginTicket>[
+        value,
+        ...current.where((item) => !_sameTicket(item, value)),
+      ];
+      await _storage.write(
+        key: _kPendingLoginTicketsKey,
+        value: encodePendingLoginTickets(next),
+      );
+      return true;
+    });
+    _ticketTail = operation.then<void>((_) {}, onError: (_) {});
+    try {
+      return await operation;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool?> beginLoginTicket(LoginTicket ticket) async {
+    if (_expired(ticket) || _inFlightLoginTickets.contains(ticket.ticket)) {
+      return false;
+    }
+    // Claim before keychain I/O to make duplicate deep-link delivery atomic.
+    _inFlightLoginTickets.add(ticket.ticket);
+    final consumed = await _loadConsumedLoginTickets();
+    if (consumed == null) {
+      _inFlightLoginTickets.remove(ticket.ticket);
+      return null;
+    }
+    _consumedLoginTickets
+      ..clear()
+      ..addAll(consumed);
+    await _persistConsumedLoginTickets();
+    if (_consumedLoginTickets.containsKey(ticket.ticket)) {
+      _inFlightLoginTickets.remove(ticket.ticket);
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> completeLoginTicket(
+    LoginTicket ticket, {
+    required bool consumed,
+  }) async {
+    _inFlightLoginTickets.remove(ticket.ticket);
+    if (!consumed) return;
+    final previous = await _loadConsumedLoginTickets();
+    if (previous == null) return;
+    _consumedLoginTickets
+      ..clear()
+      ..addAll(previous)
+      ..[ticket.ticket] = DateTime.now().millisecondsSinceEpoch;
+    await _persistConsumedLoginTickets();
+    final current = await loadPendingLoginTickets();
+    if (current == null) return;
+    final next = current.where((item) => !_sameTicket(item, ticket)).toList();
+    if (next.isEmpty) {
+      await _storage.delete(key: _kPendingLoginTicketsKey);
+    } else {
+      await _storage.write(
+        key: _kPendingLoginTicketsKey,
+        value: encodePendingLoginTickets(next),
+      );
+    }
+  }
 }

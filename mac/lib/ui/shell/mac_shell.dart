@@ -189,6 +189,7 @@ class _MacShellState extends ConsumerState<MacShell>
         );
         await _linuxBroker!.install();
       }
+      await _restorePendingLoginTicket();
       final initialLink = await bridge.getInitialDeepLink();
       if (initialLink != null && mounted) {
         unawaited(_handleLoginDeepLink(initialLink));
@@ -250,6 +251,13 @@ class _MacShellState extends ConsumerState<MacShell>
     unawaited(_processLoginTicket(ticket));
   }
 
+  Future<void> _restorePendingLoginTicket() async {
+    final pending = await ref.read(secureStorageProvider).loadPendingLoginTickets();
+    if (!mounted || pending == null || pending.isEmpty) return;
+    _pendingLoginTicket = pending.first;
+    _retryPendingLoginTicket();
+  }
+
   Future<void> _processLoginTicket(LoginTicket ticket) async {
     final app = ref.read(appControllerProvider);
     if (!app.initialized) await app.initialize();
@@ -261,7 +269,8 @@ class _MacShellState extends ConsumerState<MacShell>
     if (result.message == 'agreements_required') {
       _pendingLoginTicket = ticket;
     } else if (result.ok || result.message == 'unsupported_ticket_exchange' ||
-        result.message == 'invalid_login_ticket') {
+        result.message == 'invalid_login_ticket' ||
+        result.message == 'login_ticket_expired_or_consumed') {
       _pendingLoginTicket = null;
     }
     if (mounted && !result.ok && result.message.isNotEmpty) {

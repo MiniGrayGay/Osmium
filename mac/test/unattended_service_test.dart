@@ -377,6 +377,25 @@ void main() {
       final pending = await storage.loadPendingLoginTickets();
       expect(pending?.single.createdAtMs, first.createdAtMs);
     });
+
+    test('pending ticket survives a cold-start load until consumed', () async {
+      final storage = EphemeralSecureStorageService();
+      final ticket = LoginTicket(
+        'ticket-cold-start',
+        state: 'state-cold-start',
+        createdAtMs: DateTime.now().millisecondsSinceEpoch,
+      );
+      expect(await storage.enqueueLoginTicket(ticket), isTrue);
+      expect((await storage.loadPendingLoginTickets())?.single.ticket,
+          'ticket-cold-start');
+      expect(await storage.beginLoginTicket(ticket), isTrue);
+      expect(await storage.completeLoginTicket(ticket, consumed: false), isTrue);
+      expect((await storage.loadPendingLoginTickets())?.single.ticket,
+          'ticket-cold-start');
+      expect(await storage.beginLoginTicket(ticket), isTrue);
+      expect(await storage.completeLoginTicket(ticket, consumed: true), isTrue);
+      expect(await storage.loadPendingLoginTickets(), isEmpty);
+    });
   });
 
   group('MacSystemServiceStatus & ActionResult', () {

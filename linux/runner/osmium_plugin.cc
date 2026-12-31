@@ -8,6 +8,10 @@
 
 #include <cstring>
 #include <deque>
+#include <algorithm>
+#include <map>
+#include <memory>
+#include <set>
 #include <string>
 #include <vector>
 #include <fcntl.h>
@@ -97,12 +101,103 @@ struct DesktopBridge {
 };
 
 std::deque<std::string> pending_deep_links;
+std::deque<std::string> consumed_deep_links;
 DesktopBridge* active_bridge = nullptr;
 
-bool IsOsmiumUri(const char* uri) {
-  if (!uri || !*uri) return false;
-  g_autofree gchar* scheme = g_uri_parse_scheme(uri);
-  return g_ascii_strcasecmp(scheme, "osmium") == 0;
+bool IsDigits(const std::string& value) {
+  return value.size() >= 10 && value.size() <= 13 &&
+      std::all_of(value.begin(), value.end(), [](unsigned char c) {
+        return c >= '0' && c <= '9';
+      });
+}
+
+bool IsOpaqueId(const std::string& value) {
+  return value.size() >= 8 && value.size() <= 128 &&
+      std::all_of(value.begin(), value.end(), [](unsigned char c) {
+        return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') ||
+            (c >= '0' && c <= '9') || c == '_' || c == '-';
+      });
+}
+
+bool IsSignature(const std::string& value) {
+  return !value.empty() && value.size() <= 128 &&
+      std::all_of(value.begin(), value.end(), [](unsigned char c) {
+        return c >= 0x21 && c <= 0x7e;
+      });
+}
+
+bool ValidateOsmiumUri(const char* uri) {
+  if (!uri || !*uri || std::strlen(uri) > 2048 ||
+      !g_utf8_validate(uri, -1, nullptr)) {
+    return false;
+  }
+  g_autoptr(GError) error = nullptr;
+  std::unique_ptr<GUri, decltype(&g_uri_unref)> parsed(
+      g_uri_parse(uri, G_URI_FLAGS_NONE, &error), &g_uri_unref);
+  const auto* scheme = parsed ? g_uri_get_scheme(parsed.get()) : nullptr;
+  const auto* host = parsed ? g_uri_get_host(parsed.get()) : nullptr;
+  if (!parsed || !scheme || !host ||
+      g_ascii_strcasecmp(scheme, "osmium") != 0 ||
+      g_ascii_strcasecmp(host, "qr-login") != 0 ||
+      (g_uri_get_path(parsed.get()) && *g_uri_get_path(parsed.get()) &&
+       g_strcmp0(g_uri_get_path(parsed.get()), "/") != 0) ||
+      (g_uri_get_userinfo(parsed.get()) && *g_uri_get_userinfo(parsed.get())) ||
+      g_uri_get_port(parsed.get()) != -1 ||
+      (g_uri_get_fragment(parsed.get()) && *g_uri_get_fragment(parsed.get()))) {
+    return false;
+  }
+
+  const auto* query = g_uri_get_query(parsed.get());
+  if (!query || !*query) return false;
+  std::map<std::string, std::string> params;
+  gchar** parts = g_strsplit(query, "&", -1);
+  bool valid = true;
+  for (gchar** part = parts; valid && part && *part; ++part) {
+    const auto* equals = std::strchr(*part, '=');
+    if (!equals || equals == *part) {
+      valid = false;
+      break;
+    }
+    const std::string raw_key(*part, equals - *part);
+    const std::string raw_value(equals + 1);
+    g_autofree gchar* key = g_uri_unescape_string(raw_key.c_str(), nullptr);
+    g_autofree gchar* value = g_uri_unescape_string(raw_value.c_str(), nullptr);
+    if (!key || !value || !*key || !g_utf8_validate(key, -1, nullptr) ||
+        !g_utf8_validate(value, -1, nullptr) || params.contains(key)) {
+      valid = false;
+      break;
+    }
+    params.emplace(key, value);
+  }
+  g_strfreev(parts);
+  if (!valid || params.size() != 9) return false;
+  static const std::set<std::string> allowed = {
+      "v", "qid", "ts", "exp", "nonce", "sig", "ext_ts",
+      "ext_nonce", "ext_sig"};
+  for (const auto& [key, value] : params) {
+    if (!allowed.contains(key)) return false;
+    if (key == "qid" || key == "nonce" || key == "ext_nonce") {
+      if (!IsOpaqueId(value)) return false;
+    } else if (key == "ts" || key == "exp" || key == "ext_ts") {
+      if (!IsDigits(value)) return false;
+    } else if (key == "sig" || key == "ext_sig") {
+      if (!IsSignature(value)) return false;
+    }
+  }
+  if (params.at("v") != "1") return false;
+  const auto ts = g_ascii_strtoull(params.at("ts").c_str(), nullptr, 10);
+  const auto exp = g_ascii_strtoull(params.at("exp").c_str(), nullptr, 10);
+  return exp > ts;
+}
+
+bool RememberDeepLink(const std::string& uri) {
+  if (std::find(consumed_deep_links.begin(), consumed_deep_links.end(), uri) !=
+      consumed_deep_links.end()) {
+    return false;
+  }
+  if (consumed_deep_links.size() >= 128) consumed_deep_links.pop_front();
+  consumed_deep_links.push_back(uri);
+  return true;
 }
 
 void SendDeepLink(DesktopBridge* bridge, const std::string& uri) {
@@ -569,14 +664,15 @@ void Methods(FlMethodChannel*, FlMethodCall* call, gpointer data) {
 }
 } // namespace
 
-void QueueOsmiumDeepLink(const char* uri) {
-  if (!IsOsmiumUri(uri)) return;
+bool QueueOsmiumDeepLink(const char* uri) {
+  if (!ValidateOsmiumUri(uri) || !RememberDeepLink(uri)) return false;
   if (active_bridge && active_bridge->deepLinksListening) {
     SendDeepLink(active_bridge, uri);
-    return;
+    return true;
   }
   if (pending_deep_links.size() >= 64) pending_deep_links.pop_front();
   pending_deep_links.emplace_back(uri);
+  return true;
 }
 
 const char* TakeOsmiumPendingDeepLink() {

@@ -3,6 +3,8 @@
 #include <flutter_linux/flutter_linux.h>
 #include <gio/gio.h>
 
+#include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -30,19 +32,28 @@ class OsmiumBroker final {
   const std::string& socket_path() const { return socket_path_; }
 
   static std::string RuntimeSocketPath();
+  static std::string RuntimeAuthPathForSocket(const std::string& socket_path);
 
  private:
   struct Client;
+  struct ReadState;
+  struct FlutterRequest;
 
   static gboolean OnIncoming(GSocketService* service,
                              GSocketConnection* connection,
                              GObject* source_object,
                              gpointer user_data);
+  static void OnRead(GObject* source_object, GAsyncResult* result,
+                     gpointer user_data);
   static void OnFlutterReply(GObject* source_object,
                              GAsyncResult* result,
                              gpointer user_data);
 
   void Dispatch(Client* client);
+  void DispatchAuthenticated(Client* client);
+  void Complete(Client* client, const std::string& response);
+  bool WriteAuthFile();
+  static bool IsValidAuthFile(const std::string& path);
   static void Reply(Client* client, const std::string& response);
   static bool IsPeerAllowed(GSocketConnection* connection);
 
@@ -50,5 +61,9 @@ class OsmiumBroker final {
   GSocketService* service_ = nullptr;
   FlMethodChannel* flutter_channel_ = nullptr;
   std::string socket_path_;
+  std::string auth_path_;
+  std::string auth_token_;
   std::vector<Client*> pending_;
+  std::set<std::string> in_flight_requests_;
+  std::map<std::string, std::string> completed_requests_;
 };

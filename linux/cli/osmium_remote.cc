@@ -22,14 +22,7 @@
 namespace {
 constexpr int kBrokerWaitMs = 15000;
 constexpr size_t kMaximumResponseBytes = 1024 * 1024;
-constexpr size_t kMaximumSecretBytes = 1024;
 using Clock = std::chrono::steady_clock;
-
-void SecureClear(std::string* value) {
-  if (!value) return;
-  std::fill(value->begin(), value->end(), '\0');
-  value->clear();
-}
 
 std::optional<std::string> RuntimeSocketPath() {
   if (const char* override = std::getenv("OSMIUM_RUNTIME_SOCKET"); override &&
@@ -40,7 +33,7 @@ std::optional<std::string> RuntimeSocketPath() {
   const char* runtime = std::getenv("XDG_RUNTIME_DIR");
   std::string path;
   if (runtime && *runtime) {
-    path = std::string(runtime) + "/osmium-remote";
+    path = runtime;
   } else {
     const char* home = std::getenv("HOME");
     if (!home || !*home) return std::nullopt;
@@ -223,15 +216,9 @@ std::string JsonEscape(std::string_view value) {
 
 bool ReadSecretLine(std::string* value) {
   if (!value) return false;
-  value->clear();
-  char character = 0;
-  while (std::cin.get(character)) {
-    if (character == '\n') break;
-    if (value->size() >= kMaximumSecretBytes) return false;
-    value->push_back(static_cast<char>(character));
-  }
+  if (!std::getline(std::cin, *value)) return false;
   if (!value->empty() && value->back() == '\r') value->pop_back();
-  return !value->empty() && (character == '\n' || std::cin.eof());
+  return !value->empty();
 }
 
 std::string DirectoryOf(const char* argv0) {
@@ -327,7 +314,7 @@ std::string RequestId() {
 void PrintUsage() {
   std::cerr << "Usage: osmium-remote account --json\n"
             << "       osmium-remote account login-key --key-stdin"
-               " [--code-stdin] --accept-agreements --json\n";
+               " [--code-stdin] --json\n";
 }
 
 bool IsFailureResponse(const std::string& response) {
@@ -355,21 +342,18 @@ int main(int argc, char** argv) {
   bool login_key = false;
   bool key_stdin = false;
   bool code_stdin = false;
-  bool accept_agreements = false;
   for (int i = 2; i < argc; ++i) {
     const std::string option(argv[i]);
     if (option == "--json") json = true;
     else if (option == "login-key") login_key = true;
     else if (option == "--key-stdin") key_stdin = true;
     else if (option == "--code-stdin") code_stdin = true;
-    else if (option == "--accept-agreements") accept_agreements = true;
     else {
       PrintUsage();
       return 2;
     }
   }
-  if (!json || (login_key && (!key_stdin || !accept_agreements)) ||
-      (!login_key && (key_stdin || code_stdin || accept_agreements))) {
+  if (!json || (login_key && !key_stdin) || (!login_key && (key_stdin || code_stdin))) {
     PrintUsage();
     return 2;
   }
@@ -391,14 +375,12 @@ int main(int argc, char** argv) {
     }
     request = "{\"command\":\"account.login-key\",\"login_key\":\"" +
               JsonEscape(key) + "\",\"code\":\"" + JsonEscape(code) +
-              "\",\"json\":true,\"accept_agreements\":true,\"request_id\":\"" +
-              RequestId() + "\"}";
-    SecureClear(&key);
-    SecureClear(&code);
+              "\",\"json\":true,\"request_id\":\"" + RequestId() + "\"}";
+    std::fill(key.begin(), key.end(), '\0');
+    std::fill(code.begin(), code.end(), '\0');
   }
 
   const auto response = RequestWithColdStart(argv[0], request);
-  SecureClear(&request);
   if (!response) {
     std::cerr << "Osmium runtime broker is unavailable\n";
     return 1;

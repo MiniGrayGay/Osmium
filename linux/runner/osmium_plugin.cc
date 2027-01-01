@@ -157,6 +157,9 @@ bool ValidateOsmiumUri(const char* uri) {
   }
 
   const auto* query = g_uri_get_query(parsed.get());
+  if (g_ascii_strcasecmp(host, "oauth-done") == 0) {
+    return !query || !*query;
+  }
   if (!query || !*query) return false;
   std::map<std::string, std::string> params;
   gchar** parts = g_strsplit(query, "&", -1);

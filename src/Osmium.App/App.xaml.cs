@@ -180,10 +180,11 @@ public partial class App : Application
         MainWindowInstance?.DispatcherQueue?.TryEnqueue(() =>
         {
             MainWindowInstance?.RestoreFromTray();
-            if (RouteActivation(Program.FindProtocolUri(e)))
-                ProtocolActivationHandoff.Clear();
-            else
-                ProtocolActivationHandoff.Quarantine();
+            var uri = Program.FindProtocolUri(e);
+            if (uri == null) uri = ProtocolActivationHandoff.Take()?.Uri;
+            if (uri == null) return;
+            RouteActivation(uri);
+            ProtocolActivationHandoff.Remove(uri);
         });
     }
 
@@ -235,20 +236,16 @@ public partial class App : Application
             }
             MainWindowInstance.Activate();
             CrashReports.TrackView(typeof(MainWindow), CrashUiAction.Activated);
+        }
 
-            if (Program.InitialProtocolUri is { } initialUri)
+        if (Program.InitialProtocolUri is { } initialUri)
+        {
+            // Route cold-start links independently of splash and tray branches.
+            MainWindowInstance.DispatcherQueue.TryEnqueue(() =>
             {
-                // On a cold shell launch the URI arrives in argv.  Queue it
-                // after the first frame so navigation uses the same path as an
-                // AppInstance redirected activation.
-                MainWindowInstance.DispatcherQueue.TryEnqueue(() =>
-                {
-                    if (RouteActivation(initialUri))
-                        ProtocolActivationHandoff.Clear();
-                    else
-                        ProtocolActivationHandoff.Quarantine();
-                });
-            }
+                RouteActivation(initialUri);
+                ProtocolActivationHandoff.Remove(initialUri);
+            });
         }
 
         _ = InputDriverSetup.InstallMissingOnLaunchAsync();

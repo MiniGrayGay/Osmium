@@ -1,39 +1,71 @@
-using System.Text;
-using System.Security.Cryptography;
 using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Osmium.Core.Helpers;
 
 namespace Osmium.App.Services;
 
+internal sealed class ProtocolActivationEntry
+{
+    internal ProtocolActivationEntry(Uri uri, long createdAtUnixSeconds)
+    {
+        Uri = uri;
+        CreatedAtUnixSeconds = createdAtUnixSeconds;
+    }
+
+    internal Uri Uri { get; }
+    internal long CreatedAtUnixSeconds { get; }
+
+    public override string ToString() => "ProtocolActivation";
+}
+
 internal static class ProtocolActivationHandoff
 {
     private static readonly byte[] Entropy = Encoding.ASCII.GetBytes("Osmium.ProtocolActivation.v1");
     private const long HandoffTtlSeconds = 180;
+    private const string PendingPrefix = "pending_protocol_activation_";
+    private const string LegacyFileName = "pending_protocol_activation.dat";
+    private const int MaxPendingFiles = 16;
 
     private sealed record HandoffEnvelope(string Uri, long CreatedAtUnixSeconds);
 
-    private static string FilePath
+    private static string DirectoryPath
     {
         get
         {
             string data = File.Exists(Path.Combine(AppContext.BaseDirectory, "portable.dat"))
                 ? Path.Combine(AppContext.BaseDirectory, "OsmiumData")
                 : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Osmium");
-            return Path.Combine(data, "pending_protocol_activation.dat");
+            return data;
         }
     }
+
+    private static string LegacyFilePath => Path.Combine(DirectoryPath, LegacyFileName);
 
     internal static bool Save(Uri uri)
     {
         if (!OsmiumUrlSchema.TryParse(uri, out _)) return false;
         byte[] plain = JsonSerializer.SerializeToUtf8Bytes(new HandoffEnvelope(
             uri.AbsoluteUri, DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
+        string? tempPath = null;
         try
         {
+            string directory = DirectoryPath;
+            Directory.CreateDirectory(directory);
+            PruneExpired(directory);
+            string target = Path.Combine(directory,
+                PendingPrefix + Guid.NewGuid().ToString("N") + ".dat");
             byte[]? cipher = DpapiStorageHelper.ProtectBytes(plain, Entropy, "Osmium protocol activation", false);
             if (cipher == null) return false;
-            DpapiStorageHelper.WriteBytesAtomic(FilePath, cipher);
+            tempPath = target + ".tmp";
+            using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(cipher, 0, cipher.Length);
+                stream.Flush(flushToDisk: true);
+            }
+            File.Move(tempPath, target, overwrite: false);
+            tempPath = null;
             return true;
         }
         catch (IOException error)
@@ -59,25 +91,68 @@ internal static class ProtocolActivationHandoff
         finally
         {
             CryptographicOperations.ZeroMemory(plain);
+            if (tempPath != null) DpapiStorageHelper.SecureDeleteFile(tempPath);
         }
     }
 
     private static void ReportSaveFailure(Exception error) =>
         Trace.WriteLine($"Protocol activation handoff unavailable: {error.GetType().Name} (0x{error.HResult:X8})");
 
-    internal static Uri? Take()
+    private static List<string> PendingFiles(string directory)
     {
-        string path = FilePath;
-        if (!File.Exists(path)) return null;
-        string consumedPath = path + ".consumed-" + Guid.NewGuid().ToString("N");
+        var files = new List<string>();
+        if (!Directory.Exists(directory)) return files;
         try
         {
-            // Rename first so a concurrent startup cannot consume the same
-            // ticket twice.  The consumed name is unique per attempt.
-            File.Move(path, consumedPath);
-            byte[] cipher = File.ReadAllBytes(consumedPath);
+            foreach (string path in Directory.EnumerateFiles(directory, PendingPrefix + "*.dat"))
+            {
+                files.Add(path);
+            }
+            string legacy = Path.Combine(directory, LegacyFileName);
+            if (File.Exists(legacy)) files.Add(legacy);
+            files.Sort((left, right) =>
+            {
+                int order = File.GetLastWriteTimeUtc(left).CompareTo(File.GetLastWriteTimeUtc(right));
+                return order != 0 ? order : string.CompareOrdinal(left, right);
+            });
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+        return files;
+    }
+
+    private static void PruneExpired(string directory)
+    {
+        var files = PendingFiles(directory);
+        if (files.Count > MaxPendingFiles)
+        {
+            foreach (string path in files.Take(files.Count - MaxPendingFiles))
+            {
+                DpapiStorageHelper.SecureDeleteFile(path);
+            }
+            files = PendingFiles(directory);
+        }
+        foreach (string path in files)
+        {
+            if (!TryRead(path, out var entry) || entry == null)
+            {
+                DpapiStorageHelper.SecureDeleteFile(path);
+            }
+        }
+    }
+
+    private static bool TryRead(string path, out ProtocolActivationEntry? entry)
+    {
+        entry = null;
+        try
+        {
+            byte[] cipher = File.ReadAllBytes(path);
             byte[]? plain = DpapiStorageHelper.UnprotectBytes(cipher, Entropy);
-            if (plain == null) return null;
+            if (plain == null) return true;
             try
             {
                 HandoffEnvelope? envelope = null;
@@ -87,23 +162,33 @@ internal static class ProtocolActivationHandoff
                 }
                 catch (JsonException)
                 {
-                    // Older builds stored the bare URI.  Fall through to the
-                    // timestamped file-mtime compatibility path below.
                 }
 
+                long created;
+                string? rawUri;
                 if (envelope != null)
                 {
-                    long age = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - envelope.CreatedAtUnixSeconds;
-                    if (age is < 0 or > HandoffTtlSeconds ||
-                        !OsmiumUrlSchema.TryGetUri(envelope.Uri, out var uri)) return null;
-                    return OsmiumUrlSchema.TryParse(uri, out _) ? uri : null;
+                    rawUri = envelope.Uri;
+                    created = envelope.CreatedAtUnixSeconds;
+                }
+                else
+                {
+                    // Legacy single-file handoffs stored the bare URI and used
+                    // the file mtime for expiry.
+                    rawUri = Encoding.UTF8.GetString(plain);
+                    created = new DateTimeOffset(File.GetLastWriteTimeUtc(path)).ToUnixTimeSeconds();
                 }
 
-                string legacy = Encoding.UTF8.GetString(plain);
-                long legacyAge = (long)(DateTime.UtcNow - File.GetLastWriteTimeUtc(consumedPath)).TotalSeconds;
-                if (legacyAge is < 0 or > HandoffTtlSeconds ||
-                    !OsmiumUrlSchema.TryGetUri(legacy, out var legacyUri)) return null;
-                return OsmiumUrlSchema.TryParse(legacyUri, out _) ? legacyUri : null;
+                long age = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - created;
+                if (age is < 0 or > HandoffTtlSeconds ||
+                    string.IsNullOrWhiteSpace(rawUri) ||
+                    !OsmiumUrlSchema.TryGetUri(rawUri, out var uri) ||
+                    !OsmiumUrlSchema.TryParse(uri, out _))
+                {
+                    return true;
+                }
+                entry = new ProtocolActivationEntry(uri, created);
+                return true;
             }
             finally
             {
@@ -112,44 +197,96 @@ internal static class ProtocolActivationHandoff
         }
         catch (IOException)
         {
-            return null;
+            return false;
         }
         catch (UnauthorizedAccessException)
         {
-            return null;
+            return false;
         }
         catch (CryptographicException)
         {
-            return null;
+            return true;
         }
         catch (JsonException)
         {
-            return null;
-        }
-        finally
-        {
-            DpapiStorageHelper.SecureDeleteFile(consumedPath);
+            return true;
         }
     }
 
-    internal static void Clear() => DpapiStorageHelper.SecureDeleteFile(FilePath);
-
-    internal static void Quarantine()
+    internal static ProtocolActivationEntry? Peek()
     {
-        string path = FilePath;
-        if (!File.Exists(path)) return;
-        string rejected = path + ".rejected";
+        string directory = DirectoryPath;
+        PruneExpired(directory);
+        foreach (string path in PendingFiles(directory))
+        {
+            if (TryRead(path, out var entry) && entry != null) return entry;
+        }
+        return null;
+    }
+
+    internal static ProtocolActivationEntry? Take()
+    {
+        string directory = DirectoryPath;
+        PruneExpired(directory);
+        foreach (string path in PendingFiles(directory))
+        {
+            string consumed = path + ".consumed-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                // Rename first so concurrent activations cannot route the same
+                // ticket twice. The consumed name is unique per attempt.
+                File.Move(path, consumed);
+            }
+            catch (IOException)
+            {
+                continue;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                continue;
+            }
+            try
+            {
+                if (TryRead(consumed, out var entry) && entry != null) return entry;
+            }
+            finally
+            {
+                DpapiStorageHelper.SecureDeleteFile(consumed);
+            }
+        }
+        return null;
+    }
+
+    internal static void Remove(Uri uri)
+    {
+        string directory = DirectoryPath;
+        string target = uri.AbsoluteUri;
+        foreach (string path in PendingFiles(directory))
+        {
+            if (TryRead(path, out var entry) && entry != null &&
+                string.Equals(entry.Uri.AbsoluteUri, target, StringComparison.OrdinalIgnoreCase))
+            {
+                DpapiStorageHelper.SecureDeleteFile(path);
+            }
+        }
+    }
+
+    internal static void Clear()
+    {
+        string directory = DirectoryPath;
+        if (!Directory.Exists(directory)) return;
         try
         {
-            File.Move(path, rejected, overwrite: true);
+            foreach (string path in Directory.EnumerateFiles(directory, "pending_protocol_activation*"))
+            {
+                DpapiStorageHelper.SecureDeleteFile(path);
+            }
         }
         catch (IOException)
         {
-            Clear();
         }
         catch (UnauthorizedAccessException)
         {
-            Clear();
         }
     }
 }

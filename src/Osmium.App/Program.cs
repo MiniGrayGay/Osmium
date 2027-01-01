@@ -113,15 +113,14 @@ public static class Program
         interactive = true;
         WaitForPreviousProcessExit(args);
 
-        InitialProtocolUri = FindProtocolUri(args) ?? ProtocolActivationHandoff.Take();
-        if (InitialProtocolUri is { } protocolUri && !ProtocolActivationHandoff.Save(protocolUri))
+        var argumentProtocolUri = FindProtocolUri(args);
+        InitialProtocolUri = argumentProtocolUri ?? ProtocolActivationHandoff.Peek()?.Uri;
+        if (argumentProtocolUri is { } protocolUri)
         {
-            // Persistence is only needed to bridge a startup update.  If DPAPI
-            // or the user data directory is unavailable, reject this URI in
-            // memory and continue normal WinUI startup without risking a stale
-            // replay on a future launch.
-            InitialProtocolUri = null;
-            ProtocolActivationHandoff.Quarantine();
+            // Persistence bridges a startup-update handoff. If DPAPI or the
+            // data directory is unavailable, keep routing in memory for this
+            // launch without touching an unrelated pending activation.
+            _ = ProtocolActivationHandoff.Save(protocolUri);
         }
 
         LaunchedAtStartup =
@@ -257,7 +256,35 @@ public static class Program
     {
         if (activation?.Data is IProtocolActivatedEventArgs protocol)
             return protocol.Uri;
+        if (activation?.Data is ILaunchActivatedEventArgs launch &&
+            !string.IsNullOrWhiteSpace(launch.Arguments))
+        {
+            return FindProtocolUri(SplitActivationArguments(launch.Arguments));
+        }
         return null;
+    }
+
+    private static IEnumerable<string> SplitActivationArguments(string arguments)
+    {
+        int index = 0;
+        while (index < arguments.Length)
+        {
+            while (index < arguments.Length && char.IsWhiteSpace(arguments[index])) index++;
+            if (index >= arguments.Length) yield break;
+            bool quoted = false;
+            var token = new StringBuilder();
+            while (index < arguments.Length && (quoted || !char.IsWhiteSpace(arguments[index])))
+            {
+                char c = arguments[index++];
+                if (c == '"')
+                {
+                    quoted = !quoted;
+                    continue;
+                }
+                token.Append(c);
+            }
+            if (token.Length > 0) yield return token.ToString();
+        }
     }
 
     private static void InitializeWindowsAppRuntime()

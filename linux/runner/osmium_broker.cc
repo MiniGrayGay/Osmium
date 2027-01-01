@@ -723,7 +723,7 @@ void OsmiumBroker::Dispatch(Client* client) {
                               : R"({"ok":false,"error":"invalid_uri"})");
     return;
   }
-  if (!flutter_channel_) {
+  if (!flutter_channel_ || !flutter_ready_) {
     if (pending_.size() >= 16) {
       Complete(client, R"({"ok":false,"error":"broker_busy"})");
       return;
@@ -732,7 +732,7 @@ void OsmiumBroker::Dispatch(Client* client) {
     return;
   }
 
-  const auto flutter_payload = StripJsonStringField(client->request, "request_id");
+  auto flutter_payload = StripJsonStringField(client->request, "request_id");
   if (!flutter_payload) {
     Complete(client, R"({"ok":false,"error":"broker_unavailable"})");
     return;
@@ -802,8 +802,12 @@ void OsmiumBroker::OnFlutterReply(GObject* source_object, GAsyncResult* result,
   const auto lifetime = pending->lifetime.lock();
   auto* channel = FL_METHOD_CHANNEL(source_object);
   GError* error = nullptr;
-  g_autoptr(FlValue) response =
+  g_autoptr(FlMethodResponse) method_response =
       fl_method_channel_invoke_method_finish(channel, result, &error);
+  FlValue* response = nullptr;
+  if (method_response && !error) {
+    response = fl_method_response_get_result(method_response, &error);
+  }
   std::string payload;
   if (!response || fl_value_get_type(response) != FL_VALUE_TYPE_STRING) {
     payload = ErrorJson(error ? error->message : nullptr);

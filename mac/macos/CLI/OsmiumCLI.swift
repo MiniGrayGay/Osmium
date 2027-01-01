@@ -6,6 +6,7 @@ import Security
 // native target, so it performs the same Keychain read/write without starting
 // a Flutter engine.
 private let accountSessionKey = "osmium_account_session_v1"
+private let deviceSecretKey = "osmium_device_secret"
 private let flutterSecureStorageService = "flutter_secure_storage_service"
 // SecureStorageService intentionally leaves kSecAttrAccessGroup unset.
 // Keeping the default login keychain (rather than an app-group keychain) is
@@ -78,7 +79,17 @@ private struct DeviceIdentity {
       id = String(id.filter(\.isNumber))
     }
 
-    var secret = (defaults.string(forKey: "osmium_device_secret") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    var secret = (try FlutterKeychain.readString(account: deviceSecretKey) ?? "")
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    if secret.count < 16 {
+      let legacy = (defaults.string(forKey: "osmium_device_secret") ?? "")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+      if legacy.count >= 16 {
+        secret = legacy
+        try FlutterKeychain.writeString(account: deviceSecretKey, value: secret)
+        defaults.removeObject(forKey: "osmium_device_secret")
+      }
+    }
     if secret.count < 16 {
       var bytes = [UInt8](repeating: 0, count: 32)
       guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
@@ -88,7 +99,8 @@ private struct DeviceIdentity {
         .replacingOccurrences(of: "+", with: "-")
         .replacingOccurrences(of: "/", with: "_")
         .replacingOccurrences(of: "=", with: "")
-      defaults.set(secret, forKey: "osmium_device_secret")
+      try FlutterKeychain.writeString(account: deviceSecretKey, value: secret)
+      defaults.removeObject(forKey: "osmium_device_secret")
     }
 
     let savedName = defaults.string(forKey: "osmium_device_name")?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -103,10 +115,10 @@ private struct DeviceIdentity {
 }
 
 private enum FlutterKeychain {
-  static func read() throws -> [String: Any]? {
-    var query: [CFString: Any] = [
+  static func readData(account: String) throws -> Data? {
+    let query: [CFString: Any] = [
       kSecClass: kSecClassGenericPassword,
-      kSecAttrAccount: accountSessionKey,
+      kSecAttrAccount: account,
       kSecAttrService: flutterSecureStorageService,
       kSecAttrSynchronizable: false,
       kSecUseDataProtectionKeychain: false,
@@ -117,17 +129,14 @@ private enum FlutterKeychain {
     let status = SecItemCopyMatching(query as CFDictionary, &item)
     if status == errSecItemNotFound { return nil }
     guard status == errSecSuccess else { throw CLIError.message("keychain_read_failed (\(status))") }
-    guard let data = item as? Data,
-          let value = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-    else { throw CLIError.message("invalid_account_vault") }
-    return value
+    guard let data = item as? Data else { throw CLIError.message("invalid_account_vault") }
+    return data
   }
 
-  static func write(_ value: [String: Any]) throws {
-    let data = try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])
+  static func writeData(account: String, data: Data) throws {
     let query: [CFString: Any] = [
       kSecClass: kSecClassGenericPassword,
-      kSecAttrAccount: accountSessionKey,
+      kSecAttrAccount: account,
       kSecAttrService: flutterSecureStorageService,
       kSecAttrSynchronizable: false,
       kSecUseDataProtectionKeychain: false,
@@ -141,6 +150,30 @@ private enum FlutterKeychain {
     add[kSecValueData] = data
     let addStatus = SecItemAdd(add as CFDictionary, nil)
     guard addStatus == errSecSuccess else { throw CLIError.message("keychain_write_failed (\(addStatus))") }
+  }
+
+  static func readString(account: String) throws -> String? {
+    guard let data = try readData(account: account) else { return nil }
+    guard let value = String(data: data, encoding: .utf8) else {
+      throw CLIError.message("invalid_keychain_value")
+    }
+    return value
+  }
+
+  static func writeString(account: String, value: String) throws {
+    try writeData(account: account, data: Data(value.utf8))
+  }
+
+  static func read() throws -> [String: Any]? {
+    guard let data = try readData(account: accountSessionKey) else { return nil }
+    guard let value = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { throw CLIError.message("invalid_account_vault") }
+    return value
+  }
+
+  static func write(_ value: [String: Any]) throws {
+    let data = try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])
+    try writeData(account: accountSessionKey, data: data)
   }
 }
 

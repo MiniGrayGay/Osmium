@@ -1,5 +1,6 @@
 #include "my_application.h"
 #include "osmium_plugin.h"
+#include "osmium_broker.h"
 
 #include <flutter_linux/flutter_linux.h>
 #ifdef GDK_WINDOWING_WAYLAND
@@ -20,6 +21,7 @@ struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
   GtkWindow* window;
+  OsmiumBroker* broker;
   gboolean quitting;
 #ifdef HAVE_APPINDICATOR
   AppIndicator* indicator;
@@ -189,7 +191,7 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_realize(GTK_WIDGET(view));
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
-  RegisterOsmiumPlugin(view, window);
+  RegisterOsmiumPlugin(view, window, self->broker);
 
   if (wayland) gtk_widget_show(GTK_WIDGET(window));
   gtk_widget_grab_focus(GTK_WIDGET(view));
@@ -203,46 +205,93 @@ static void my_application_activate(GApplication* application) {
 #endif
 }
 
-// Implements GApplication::local_command_line.
+static bool is_osmium_uri(const gchar* value) {
+  if (!value || !*value) return false;
+  g_autofree gchar* scheme = g_uri_parse_scheme(value);
+  return scheme != nullptr && g_ascii_strcasecmp(scheme, "osmium") == 0;
+}
+
+static char** copy_dart_arguments(gchar** arguments) {
+  GPtrArray* copied = g_ptr_array_new_with_free_func(g_free);
+  for (gchar** it = arguments; it && *it; ++it) {
+    if (is_osmium_uri(*it)) continue;
+    g_ptr_array_add(copied, g_strdup(*it));
+  }
+  g_ptr_array_add(copied, nullptr);
+  return reinterpret_cast<char**>(g_ptr_array_free(copied, FALSE));
+}
+
+// Implements GApplication::local_command_line.  Returning FALSE delegates
+// registration and dispatch to GApplication, which then calls command_line or
+// open on the primary instance.  Keeping this path local only lets us preserve
+// Flutter's private file-window entrypoint and remove URI arguments from Dart.
 static gboolean my_application_local_command_line(GApplication* application,
                                                   gchar*** arguments,
                                                   int* exit_status) {
   MyApplication* self = MY_APPLICATION(application);
-  // Strip out the first argument as it is the binary name.
-  self->dart_entrypoint_arguments = g_strdupv(*arguments + 1);
+  g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  // Strip out the first argument as it is the binary name and keep URI routing
+  // in the native GApplication layer.
+  self->dart_entrypoint_arguments = copy_dart_arguments(*arguments + 1);
   // Only the file window entrypoint starts a separate Flutter engine.
   if (g_strv_length(self->dart_entrypoint_arguments) == 2 &&
       g_str_equal(self->dart_entrypoint_arguments[0], "--osmium-file-window"))
-    g_application_set_flags(application, G_APPLICATION_NON_UNIQUE);
-
-  g_autoptr(GError) error = nullptr;
-  if (!g_application_register(application, nullptr, &error)) {
-    g_warning("Failed to register: %s", error->message);
-    *exit_status = 1;
-    return TRUE;
-  }
-
-  g_application_activate(application);
+    g_application_set_flags(
+        application, static_cast<GApplicationFlags>(
+                         g_application_get_flags(application) |
+                         G_APPLICATION_NON_UNIQUE));
   *exit_status = 0;
+  return FALSE;
+}
 
-  return TRUE;
+// Implements GApplication::command_line for command-line invocations that are
+// delivered to the already running instance.  URI arguments are queued before
+// the Flutter engine subscribes to the deep-links EventChannel.
+static int my_application_command_line(GApplication* application,
+                                       GApplicationCommandLine* command_line) {
+  int argc = 0;
+  gchar** arguments = g_application_command_line_get_arguments(command_line,
+                                                                &argc);
+  for (int i = 1; i < argc; ++i) {
+    if (is_osmium_uri(arguments[i])) QueueOsmiumDeepLink(arguments[i]);
+  }
+  g_strfreev(arguments);
+  g_application_activate(application);
+  g_application_command_line_set_exit_status(command_line, 0);
+  return 0;
+}
+
+// Implements GApplication::open for desktop-file URI launches.  GFile is used
+// by GTK for URI handlers, so preserve the canonical URI string and queue it in
+// the same path as command_line.
+static void my_application_open(GApplication* application, GFile** files,
+                                gint n_files, const gchar*) {
+  for (gint i = 0; i < n_files; ++i) {
+    if (!files[i]) continue;
+    g_autofree gchar* uri = g_file_get_uri(files[i]);
+    if (is_osmium_uri(uri)) QueueOsmiumDeepLink(uri);
+  }
+  g_application_activate(application);
 }
 
 // Implements GApplication::startup.
 static void my_application_startup(GApplication* application) {
-  // MyApplication* self = MY_APPLICATION(object);
-
-  // Perform any actions required at application startup.
-
+  auto* self = MY_APPLICATION(application);
+  // Start before the Flutter view is created so CLI requests can wait through
+  // the cold-start window without carrying credentials in argv.
+  self->broker = new OsmiumBroker(application);
+  if (!self->broker->Start()) {
+    delete self->broker;
+    self->broker = nullptr;
+  }
   G_APPLICATION_CLASS(my_application_parent_class)->startup(application);
 }
 
 // Implements GApplication::shutdown.
 static void my_application_shutdown(GApplication* application) {
-  // MyApplication* self = MY_APPLICATION(object);
-
-  // Perform any actions required at application shutdown.
-
+  auto* self = MY_APPLICATION(application);
+  delete self->broker;
+  self->broker = nullptr;
   G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
 }
 
@@ -257,6 +306,8 @@ static void my_application_class_init(MyApplicationClass* klass) {
   G_APPLICATION_CLASS(klass)->activate = my_application_activate;
   G_APPLICATION_CLASS(klass)->local_command_line =
       my_application_local_command_line;
+  G_APPLICATION_CLASS(klass)->command_line = my_application_command_line;
+  G_APPLICATION_CLASS(klass)->open = my_application_open;
   G_APPLICATION_CLASS(klass)->startup = my_application_startup;
   G_APPLICATION_CLASS(klass)->shutdown = my_application_shutdown;
   G_OBJECT_CLASS(klass)->dispose = my_application_dispose;
@@ -271,6 +322,9 @@ MyApplication* my_application_new() {
   // the application to be recognized beyond its binary name.
   g_set_prgname(APPLICATION_ID);
 
-  return MY_APPLICATION(g_object_new(my_application_get_type(),
-                                     "application-id", APPLICATION_ID, nullptr));
+  return MY_APPLICATION(g_object_new(
+      my_application_get_type(), "application-id", APPLICATION_ID,
+      "flags", static_cast<GApplicationFlags>(
+                    G_APPLICATION_HANDLES_COMMAND_LINE |
+                    G_APPLICATION_HANDLES_OPEN), nullptr));
 }

@@ -9,6 +9,7 @@ using Osmium.App.Services;
 using Osmium.Core.Interop;
 using Osmium.Core.Services;
 using Osmium.Update;
+using Windows.ApplicationModel.Activation;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.WindowsAndMessaging;
@@ -30,6 +31,11 @@ public static class Program
 
     internal static bool StartupUpdateChecked { get; private set; }
 
+    // The shell protocol launcher supplies the URI as the initial command-line
+    // argument.  Keep it in memory until App.OnLaunched has created the window,
+    // then feed it through the same router used by redirected activations.
+    internal static Uri? InitialProtocolUri { get; private set; }
+
     private static unsafe int MessageBox(IntPtr hWnd, string text, string caption, uint type)
     {
         fixed (char* pText = text)
@@ -45,6 +51,13 @@ public static class Program
         if (string.Equals(Path.GetFileName(Environment.ProcessPath), "Osmium-cli.exe", StringComparison.OrdinalIgnoreCase))
         {
             Environment.ExitCode = DeploymentCli.Run(args);
+            return;
+        }
+
+        if (args.Any(value => value.StartsWith("osmium:", StringComparison.OrdinalIgnoreCase) ||
+                value.Equals("--protocol", StringComparison.OrdinalIgnoreCase)) && FindProtocolUri(args) == null)
+        {
+            Environment.ExitCode = 2;
             return;
         }
 
@@ -106,6 +119,17 @@ public static class Program
 
         interactive = true;
         WaitForPreviousProcessExit(args);
+        ProtocolRegistration.EnsureRegisteredForCurrentUser();
+
+        var argumentProtocolUri = FindProtocolUri(args);
+        InitialProtocolUri = argumentProtocolUri ?? ProtocolActivationHandoff.Peek()?.Uri;
+        if (argumentProtocolUri is { } protocolUri)
+        {
+            // Persistence bridges a startup-update handoff. If DPAPI or the
+            // data directory is unavailable, keep routing in memory for this
+            // launch without touching an unrelated pending activation.
+            _ = ProtocolActivationHandoff.Save(protocolUri);
+        }
 
         LaunchedAtStartup =
             args != null && args.Any(a => string.Equals(a, "--startup", StringComparison.OrdinalIgnoreCase));
@@ -139,8 +163,7 @@ public static class Program
             if (!mainInstance.IsCurrent)
             {
                 var activationArgs = AppInstance.GetCurrent().GetActivatedEventArgs();
-                var task = mainInstance.RedirectActivationToAsync(activationArgs).AsTask();
-                task.Wait();
+                mainInstance.RedirectActivationToAsync(activationArgs).AsTask().GetAwaiter().GetResult();
                 return;
             }
 
@@ -226,6 +249,54 @@ public static class Program
         }
     }
 
+    internal static Uri? FindProtocolUri(IEnumerable<string>? args)
+    {
+        if (args == null) return null;
+        var arguments = args.Take(3).ToArray();
+        string? value = arguments switch
+        {
+            [var direct] => direct,
+            ["--protocol", var supplied] => supplied,
+            _ => null
+        };
+        return OsmiumUrlSchema.TryGetUri(value, out var uri) ? uri : null;
+    }
+
+    internal static Uri? FindProtocolUri(AppActivationArguments? activation)
+    {
+        if (activation?.Data is IProtocolActivatedEventArgs protocol)
+            return OsmiumUrlSchema.TryParse(protocol.Uri, out _) ? protocol.Uri : null;
+        if (activation?.Data is ILaunchActivatedEventArgs launch &&
+            !string.IsNullOrWhiteSpace(launch.Arguments))
+        {
+            return FindProtocolUri(SplitActivationArguments(launch.Arguments));
+        }
+        return null;
+    }
+
+    private static IEnumerable<string> SplitActivationArguments(string arguments)
+    {
+        int index = 0;
+        while (index < arguments.Length)
+        {
+            while (index < arguments.Length && char.IsWhiteSpace(arguments[index])) index++;
+            if (index >= arguments.Length) yield break;
+            bool quoted = false;
+            var token = new StringBuilder();
+            while (index < arguments.Length && (quoted || !char.IsWhiteSpace(arguments[index])))
+            {
+                char c = arguments[index++];
+                if (c == '"')
+                {
+                    quoted = !quoted;
+                    continue;
+                }
+                token.Append(c);
+            }
+            if (token.Length > 0) yield return token.ToString();
+        }
+    }
+
     private static void InitializeWindowsAppRuntime()
     {
         Environment.SetEnvironmentVariable("MICROSOFT_WINDOWSAPPRUNTIME_BASE_DIRECTORY", AppContext.BaseDirectory);
@@ -263,6 +334,7 @@ public static class Program
         exitCode = 0;
         if (args == null || args.Length == 0) return false;
         if (args.Length == 1 && InputDriverSetup.TryRunCommand(args[0], out exitCode)) return true;
+        if (args.Length == 1 && ProtocolRegistration.TryRunCommand(args[0], out exitCode)) return true;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -316,6 +388,25 @@ public static class Program
             if (string.Equals(args[i], "--uninstall-service", StringComparison.OrdinalIgnoreCase))
             {
                 exitCode = NativeMethods.Osmium_UninstallSystemService() != 0 ? 0 : 1;
+                return true;
+            }
+
+            if (args.Length == 1 &&
+                (string.Equals(args[0], "--vdd-installed", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(args[0], "--usbip-installed", StringComparison.OrdinalIgnoreCase)))
+            {
+                int status = NativeMethods.Osmium_GetDriverInstallStatus(out int vddInstalled, out int usbIpInstalled);
+                if (status == 0)
+                {
+                    exitCode = 2;
+                }
+                else
+                {
+                    bool installed = string.Equals(args[0], "--vdd-installed", StringComparison.OrdinalIgnoreCase)
+                        ? vddInstalled != 0
+                        : usbIpInstalled != 0;
+                    exitCode = installed ? 0 : 1;
+                }
                 return true;
             }
 

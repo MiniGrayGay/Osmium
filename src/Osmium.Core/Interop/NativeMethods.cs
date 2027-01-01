@@ -507,6 +507,12 @@ public static partial class NativeMethods
 
     [LibraryImport(DllName)]
     [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+    public static partial int Osmium_GetDriverInstallStatus(
+        out int outVddInstalled,
+        out int outUsbIpInstalled);
+
+    [LibraryImport(DllName)]
+    [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
     public static partial int Osmium_InstallUsbIpDriver();
 
     [LibraryImport(DllName)]

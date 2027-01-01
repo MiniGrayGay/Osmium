@@ -2,15 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'device_secrets.dart';
+import 'account_session.dart';
 
 typedef _Data = Map<String, dynamic>;
 
 String _emailHint(Object? value) {
-  final email = (value ?? '').toString().trim();
-  final at = email.lastIndexOf('@');
-  if (at < 1 || at == email.length - 1) return '';
-  final prefix = email.substring(0, at).runes.take(at > 3 ? 2 : 1);
-  return '${String.fromCharCodes(prefix)}***${email.substring(at)}';
+  return maskAccountEmail(value);
 }
 
 bool _expired(_Data data) {

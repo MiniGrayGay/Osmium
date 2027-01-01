@@ -87,6 +87,7 @@ public sealed partial class AccountPage : Page
         {
             _ = LoadAgreementsAsync();
             _ = RefreshAuthAvailabilityAsync();
+            TryHandlePendingLoginTicket();
         }
     }
 

@@ -45,7 +45,11 @@ public partial class App : Application
     // Several remote windows can be open at once (issue #28): one per controlled device.
     private readonly Dictionary<string, RemoteSessionWindow> _remoteWindows = new(StringComparer.Ordinal);
     private readonly HashSet<RemoteSessionWindow> _connectionWindows = [];
+    private readonly Dictionary<string, long> _handledLoginStates = new(StringComparer.Ordinal);
     private readonly object _remoteWindowsLock = new();
+    private readonly object _loginStatesLock = new();
+    private static readonly object _pendingLoginTicketLock = new();
+    private static (string Ticket, string State, Uri Server, long Expires)? _pendingLoginTicket;
     private int _executingRestart;
 
     public bool IsRemoteControlInProgress =>
@@ -178,6 +182,11 @@ public partial class App : Application
         MainWindowInstance?.DispatcherQueue?.TryEnqueue(() =>
         {
             MainWindowInstance?.RestoreFromTray();
+            var uri = Program.FindProtocolUri(e);
+            if (uri == null) uri = ProtocolActivationHandoff.Take()?.Uri;
+            if (uri == null) return;
+            RouteActivation(uri);
+            ProtocolActivationHandoff.Remove(uri);
         });
     }
 
@@ -231,8 +240,77 @@ public partial class App : Application
             CrashReports.TrackView(typeof(MainWindow), CrashUiAction.Activated);
         }
 
+        if (Program.InitialProtocolUri is { } initialUri)
+        {
+            // Route cold-start links independently of splash and tray branches.
+            MainWindowInstance.DispatcherQueue.TryEnqueue(() =>
+            {
+                RouteActivation(initialUri);
+                ProtocolActivationHandoff.Remove(initialUri);
+            });
+        }
+
         _ = InputDriverSetup.InstallMissingOnLaunchAsync();
         if (!Program.StartupUpdateChecked) _ = CheckForUpdateAsync();
+    }
+
+    private bool RouteActivation(Uri? uri)
+    {
+        if (MainWindowInstance is not { } window || !OsmiumUrlSchema.TryParse(uri, out var route)) return false;
+
+        window.RestoreFromTray();
+        switch (route.Kind)
+        {
+            case OsmiumUrlRouteKind.Account:
+                window.NavigateToAccount();
+                break;
+            case OsmiumUrlRouteKind.Login:
+                if (route.Ticket != null && route.State != null && TryUseLoginState(route.State))
+                    QueuePendingLoginTicket(route.Ticket, route.State);
+                window.NavigateToAccount();
+                break;
+        }
+
+        return true;
+    }
+
+    private bool TryUseLoginState(string state)
+    {
+        lock (_loginStatesLock)
+        {
+            var now = Environment.TickCount64;
+            foreach (var key in _handledLoginStates.Where(pair => pair.Value <= now).Select(pair => pair.Key).ToArray())
+                _handledLoginStates.Remove(key);
+            return _handledLoginStates.Count < 128 && _handledLoginStates.TryAdd(state, now + 120000);
+        }
+    }
+
+    internal static void QueuePendingLoginTicket(string ticket, string state)
+    {
+        lock (_pendingLoginTicketLock)
+        {
+            if (Engine.AccountService.IsLoggedIn) return;
+            _pendingLoginTicket = (ticket, state, Engine.AccountService.GetServiceBaseUri(), Environment.TickCount64 + 120000);
+        }
+    }
+
+    internal static (string Ticket, string State)? PeekPendingLoginTicket()
+    {
+        lock (_pendingLoginTicketLock)
+        {
+            if (_pendingLoginTicket is { } value && value.Expires > Environment.TickCount64 &&
+                value.Server == Engine.AccountService.GetServiceBaseUri()) return (value.Ticket, value.State);
+            _pendingLoginTicket = null;
+            return null;
+        }
+    }
+
+    internal static void ClearPendingLoginTicket(string? state = null)
+    {
+        lock (_pendingLoginTicketLock)
+        {
+            if (state == null || _pendingLoginTicket?.State == state) _pendingLoginTicket = null;
+        }
     }
 
     public LanguageRestartAction RequestLanguageRestart(string targetLanguage)

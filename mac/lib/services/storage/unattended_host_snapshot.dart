@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:osmium_network/account_vault.dart';
+import 'package:osmium_network/account_session.dart';
 
 import '../../core/models/account_models.dart';
 import '../../core/models/device_identity.dart';
@@ -207,7 +208,8 @@ class UnattendedHostSnapshot {
     'settings': settings.toJson(),
     'fixed_access_code': fixedAccessCode.trim(),
     'temporary_code': temporaryCode.trim(),
-    if (accountSession != null) 'account_session': accountSession!.toJson(),
+    if (accountSession != null)
+      'account_session': accountSession!.toSecureJson(),
   };
 
   static UnattendedHostSnapshot? tryFromJson(Map<String, dynamic> json) {
@@ -348,7 +350,7 @@ class EphemeralSecureStorageService extends SecureStorageService {
     AccountSessionData? initialSession,
     String fixedAccessCode = '',
     String temporaryCode = '',
-  }) : sessions = AccountVault.memory(initialSession?.toJson()),
+  }) : sessions = AccountVault.memory(initialSession?.toSecureJson()),
        _fixedCode = fixedAccessCode,
        _tempCode = temporaryCode;
 
@@ -356,6 +358,11 @@ class EphemeralSecureStorageService extends SecureStorageService {
   final AccountVault sessions;
   String _fixedCode;
   String _tempCode;
+  static const _ticketTtl = LoginTicket.lifetime;
+  static const _maxPendingTickets = 4;
+  final _pendingTickets = <LoginTicket>[];
+  final _consumedTickets = <String, int>{};
+  final _inFlightTickets = <String>{};
 
   @override
   Future<String> loadTemporaryCode() async => _tempCode;
@@ -371,6 +378,103 @@ class EphemeralSecureStorageService extends SecureStorageService {
   @override
   Future<void> saveFixedAccessCode(String code) async {
     _fixedCode = code;
+  }
+
+  static bool _expired(LoginTicket ticket) {
+    if (ticket.createdAtMs <= 0) return true;
+    final age = DateTime.now().millisecondsSinceEpoch - ticket.createdAtMs;
+    return age >= _ticketTtl.inMilliseconds || age < 0;
+  }
+
+  static String _identity(LoginTicket ticket) => '${ticket.ticket}\u0000${ticket.state}';
+  static bool _same(LoginTicket left, LoginTicket right) => _identity(left) == _identity(right);
+
+  void _pruneConsumed() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _consumedTickets.removeWhere(
+      (_, at) => now - at >= _ticketTtl.inMilliseconds || now - at < 0,
+    );
+  }
+
+  bool _isConsumed(LoginTicket ticket) =>
+      _consumedTickets.containsKey(ticket.replayKey);
+
+  @override
+  Future<List<LoginTicket>?> loadPendingLoginTickets() async {
+    _pruneConsumed();
+    _pendingTickets.removeWhere(
+      (ticket) => _expired(ticket) || _isConsumed(ticket),
+    );
+    return List.unmodifiable(_pendingTickets);
+  }
+
+  @override
+  Future<bool?> enqueueLoginTicket(LoginTicket ticket) async {
+    _pruneConsumed();
+    final created = ticket.createdAtMs > 0
+        ? ticket.createdAtMs
+        : DateTime.now().millisecondsSinceEpoch;
+    final parsed = LoginTicket.tryParse(
+      Uri(scheme: 'osmium', host: 'login', queryParameters: {
+        'ticket': ticket.ticket.trim(),
+        'state': ticket.state.trim(),
+      }).toString(),
+    );
+    if (parsed == null) return false;
+    final value = LoginTicket(
+      parsed.ticket,
+      state: parsed.state,
+      createdAtMs: created,
+    );
+    final existing = _pendingTickets
+        .where((item) => _same(item, value))
+        .firstOrNull;
+    final queued = existing == null
+        ? value
+        : LoginTicket(
+            value.ticket,
+            state: value.state,
+            createdAtMs: existing.createdAtMs,
+          );
+    if (_expired(queued) || _isConsumed(queued)) return false;
+    _pendingTickets.removeWhere((item) => _same(item, queued));
+    _pendingTickets.insert(0, queued);
+    if (_pendingTickets.length > _maxPendingTickets) {
+      _pendingTickets.removeRange(_maxPendingTickets, _pendingTickets.length);
+    }
+    return true;
+  }
+
+  @override
+  Future<bool> removePendingLoginTicket(LoginTicket ticket) async {
+    _pendingTickets.removeWhere((item) => _same(item, ticket));
+    return true;
+  }
+
+  @override
+  Future<bool?> beginLoginTicket(LoginTicket ticket) async {
+    _pruneConsumed();
+    final identity = ticket.replayKey;
+    if (_expired(ticket) || !_inFlightTickets.add(identity)) return false;
+    if (_isConsumed(ticket)) {
+      _inFlightTickets.remove(identity);
+      return false;
+    }
+    return true;
+  }
+
+  @override
+  Future<bool> completeLoginTicket(
+    LoginTicket ticket, {
+    required bool consumed,
+  }) async {
+    _pruneConsumed();
+    final identity = ticket.replayKey;
+    _inFlightTickets.remove(identity);
+    if (!consumed) return true;
+    _consumedTickets[ticket.replayKey] = DateTime.now().millisecondsSinceEpoch;
+    _pendingTickets.removeWhere((item) => _same(item, ticket));
+    return true;
   }
 }
 

@@ -24,13 +24,27 @@ public sealed partial class AccountService
     private sealed record Consent(Uri Origin, string Terms, string Privacy);
     private Consent? _consent;
     public event Action? AgreementsChanged;
+    public event Action? AgreementConsentChanged;
 
     public bool HasAgreementConsent => Volatile.Read(ref _consent)?.Origin == GetServiceBaseUri();
 
-    public async Task<AgreementManifest?> GetAgreementsAsync()
+    public async Task<AccountApiResult<AgreementManifest>> GetAgreementsResultAsync()
     {
         var result = await SendAnonymousJsonAsync<AgreementManifest>(HttpMethod.Get, "/api/legal");
-        return result.Ok && result.Data is { } manifest && manifest.IsValid() ? manifest : null;
+        if (result.Ok && result.Data is { } manifest && manifest.IsValid()) return result;
+        return new AccountApiResult<AgreementManifest>
+        {
+            Ok = false,
+            HttpStatusCode = result.HttpStatusCode,
+            RetryAfter = result.RetryAfter,
+            Code = result.Ok ? OsmiumErrorCode.InvalidResponse : result.Code
+        };
+    }
+
+    public async Task<AgreementManifest?> GetAgreementsAsync()
+    {
+        var result = await GetAgreementsResultAsync();
+        return result.Ok ? result.Data : null;
     }
 
     public void SetAgreementConsent(Uri origin, AgreementManifest? manifest)
@@ -38,10 +52,12 @@ public sealed partial class AccountService
         Volatile.Write(ref _consent, manifest?.IsValid() == true && origin == GetServiceBaseUri()
             ? new Consent(origin, manifest.Terms, manifest.Privacy)
             : null);
+        AgreementConsentChanged?.Invoke();
     }
 
     private static bool RequiresAgreements(string path) => path is
-        "/api/auth/login" or "/api/auth/login/key" or "/api/auth/login/2fa/verify" or
+        "/api/auth/login" or "/api/auth/login/key" or "/api/auth/login/ticket" or
+        "/api/auth/login/2fa/verify" or
         "/api/auth/login/2fa/email/send-code" or
         "/api/auth/login/passkey/options" or "/api/auth/login/passkey/verify" or
         "/api/auth/login/2fa/phone/options" or "/api/auth/login/2fa/phone/request" or

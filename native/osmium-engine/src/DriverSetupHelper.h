@@ -13,7 +13,7 @@ namespace osmium
 
         static std::wstring GetDriversBaseDir();
 
-        static bool IsDeviceInstalled(const wchar_t* hardwareId, bool* outIsRunning = nullptr);
+        static bool IsDeviceInstalled(const wchar_t* hardwareId, bool* outIsRunning = nullptr, bool* outQueryOk = nullptr);
 
         static bool TrustCatalogSignerCert(const std::wstring& catPath);
 

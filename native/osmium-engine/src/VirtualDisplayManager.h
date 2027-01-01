@@ -28,7 +28,7 @@ namespace osmium
         static VirtualDisplayManager& Instance();
         static std::wstring PhysicalOutputId(const std::wstring& name);
 
-        bool IsDriverInstalled(bool* outIsRunning = nullptr);
+        bool IsDriverInstalled(bool* outIsRunning = nullptr, bool* outQueryOk = nullptr);
         bool IsDriverReady(uint32_t* outActiveCount = nullptr);
         bool EnsureDriverInstalled();
         bool UninstallDriver();

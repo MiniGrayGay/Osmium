@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/models/device_identity.dart';
@@ -10,6 +11,34 @@ class SettingsRepository {
   static const _kDeviceId = 'osmium_device_id';
   static const _kDeviceSecret = 'osmium_device_secret';
   static const _kDeviceName = 'osmium_device_name';
+  static const _secretStorage = FlutterSecureStorage(
+    mOptions: MacOsOptions(
+      accountName: 'flutter_secure_storage_service',
+      groupId: null,
+      useDataProtectionKeyChain: false,
+    ),
+  );
+
+  Future<String> _readDeviceSecret(SharedPreferences prefs) async {
+    final secret = (await _secretStorage.read(key: _kDeviceSecret) ?? '').trim();
+    if (secret.length >= 16) {
+      if (prefs.containsKey(_kDeviceSecret)) await prefs.remove(_kDeviceSecret);
+      return secret;
+    }
+    final legacy = (prefs.getString(_kDeviceSecret) ?? '').trim();
+    final next = legacy.length >= 16 ? legacy : DeviceIdentity.generateDeviceSecret();
+    await _writeDeviceSecret(prefs, next);
+    return next;
+  }
+
+  Future<void> _writeDeviceSecret(SharedPreferences prefs, String secret) async {
+    await _secretStorage.write(key: _kDeviceSecret, value: secret);
+    if (await _secretStorage.read(key: _kDeviceSecret) != secret) {
+      throw StateError('device_secret_unavailable');
+    }
+    await prefs.remove(_kDeviceSecret);
+  }
+
   static const _kCustomDeviceName = 'osmium_device_name_custom';
   static const _kSettings = 'osmium_settings_v1';
   static const _kHistory = 'osmium_conn_history_v1';
@@ -41,11 +70,7 @@ class SettingsRepository {
       id = DeviceIdentity.generateDeviceId();
       await prefs.setString(_kDeviceId, id);
     }
-    var secret = (prefs.getString(_kDeviceSecret) ?? '').trim();
-    if (secret.length < 16) {
-      secret = DeviceIdentity.generateDeviceSecret();
-      await prefs.setString(_kDeviceSecret, secret);
-    }
+    final secret = await _readDeviceSecret(prefs);
     final savedName = prefs.getString(_kDeviceName)?.trim();
     // "Mac" was stored as a default in the controller-only build, not a system name.
     final explicitName = prefs.getBool(_kCustomDeviceName) == true;
@@ -68,7 +93,7 @@ class SettingsRepository {
     final prefs = await _ensurePrefs();
     await prefs.setString(_kDeviceId, normalized);
     if (deviceSecret != null && deviceSecret.trim().length >= 16) {
-      await prefs.setString(_kDeviceSecret, deviceSecret.trim());
+      await _writeDeviceSecret(prefs, deviceSecret.trim());
     }
   }
 

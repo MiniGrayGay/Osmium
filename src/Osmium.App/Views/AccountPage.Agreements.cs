@@ -72,6 +72,7 @@ public sealed partial class AccountPage
         App.Engine.AccountService.SetAgreementConsent(_agreementOrigin, accepted ? _agreements : null);
         if (accepted) AgreementsChangedText.Visibility = Visibility.Collapsed;
         ApplyAuthAvailabilityUi();
+        if (accepted) TryHandlePendingLoginTicket();
     }
 
     private Hyperlink CreateAgreementLink(string id, string label)

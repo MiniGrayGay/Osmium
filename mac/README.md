@@ -41,6 +41,8 @@ flutter build macos --release
 
 Release 应用位于 `mac/build/macos/Build/Products/Release/Osmium.app`。Xcode 自动构建并嵌入 `libosmium_mac_engine.dylib`，无需手动复制。C++ 传输、加密、重组和 Opus 音频处理与 Android 共用；macOS 的解码、纹理和音频 I/O 使用 VideoToolbox、Flutter Texture 和 Core Audio。麦克风直通只在会话内开启时申请权限。
 
+Release 包同时包含 `osmium-cli`。PKG 安装后可直接运行 `osmium-cli account whoami --json`，或将登录密钥和可选的双因素验证码按行传入 `osmium-cli account login-key --key-stdin --code-stdin --json`。CLI 使用应用相同的 macOS Keychain 项和 AccountVault JSON，不会在输出中显示访问令牌。
+
 ## GitHub Actions
 
 `Build Mac` 将 Release 应用打包为同时支持 Apple Silicon 和 Intel 的 `.dmg` 以及带无人值守系统服务的 `.pkg` 安装包。在运行详情的 Artifacts 中下载安装包和 SHA-256 校验文件。产物使用临时签名，供测试使用。本地可使用 `bash macos/packaging/build_pkg.sh build/macos/Build/Products/Release/Osmium.app build/Osmium.pkg` 构建 `.pkg`。

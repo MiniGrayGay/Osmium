@@ -21,20 +21,26 @@ namespace osmium
 {
     namespace
     {
-        bool MatchesHardwareId(HDEVINFO devInfo, SP_DEVINFO_DATA& devData, const wchar_t* targetHwId)
+        bool MatchesHardwareId(HDEVINFO devInfo, SP_DEVINFO_DATA& devData, const wchar_t* targetHwId, bool* failed = nullptr)
         {
             DWORD reqSize = 0;
             DWORD regType = 0;
             SetupDiGetDeviceRegistryPropertyW(devInfo, &devData, SPDRP_HARDWAREID, nullptr, nullptr, 0, &reqSize);
-            if (reqSize == 0) return false;
+            if (reqSize == 0)
+            {
+                const DWORD error = GetLastError();
+                if (failed && error != ERROR_INVALID_DATA && error != ERROR_NOT_FOUND) *failed = true;
+                return false;
+            }
 
             std::vector<wchar_t> buf(reqSize / sizeof(wchar_t) + 4, L'\0');
             if (!SetupDiGetDeviceRegistryPropertyW(
                 devInfo, &devData, SPDRP_HARDWAREID, &regType,
                 reinterpret_cast<PBYTE>(buf.data()),
                 static_cast<DWORD>(buf.size() * sizeof(wchar_t)),
-                &reqSize))
+                &reqSize) || (regType != REG_MULTI_SZ && regType != REG_SZ))
             {
+                if (failed) *failed = true;
                 return false;
             }
 
@@ -108,8 +114,9 @@ namespace osmium
         return candidate;
     }
 
-    bool DriverSetupHelper::IsDeviceInstalled(const wchar_t* hardwareId, bool* outIsRunning)
+    bool DriverSetupHelper::IsDeviceInstalled(const wchar_t* hardwareId, bool* outIsRunning, bool* outQueryOk)
     {
+        if (outQueryOk) *outQueryOk = false;
         if (outIsRunning) *outIsRunning = false;
         if (!hardwareId) return false;
 
@@ -117,12 +124,13 @@ namespace osmium
         if (devInfo == INVALID_HANDLE_VALUE) return false;
 
         bool found = false;
+        bool failed = false;
         SP_DEVINFO_DATA devData{};
         devData.cbSize = sizeof(devData);
 
         for (DWORD i = 0; SetupDiEnumDeviceInfo(devInfo, i, &devData); ++i)
         {
-            if (!MatchesHardwareId(devInfo, devData, hardwareId)) continue;
+            if (!MatchesHardwareId(devInfo, devData, hardwareId, &failed)) continue;
             found = true;
 
             ULONG status = 0, problem = 0;
@@ -136,6 +144,7 @@ namespace osmium
             break;
         }
 
+        if (outQueryOk) *outQueryOk = found || (!failed && GetLastError() == ERROR_NO_MORE_ITEMS);
         SetupDiDestroyDeviceInfoList(devInfo);
         return found;
     }

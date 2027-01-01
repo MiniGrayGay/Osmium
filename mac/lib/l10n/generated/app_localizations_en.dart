@@ -3971,6 +3971,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInLabel => 'Sign In';
 
   @override
+  String get loginLinkConfirm => 'Sign in with the login link from your browser?';
+
+  @override
   String get signInMethodAlreadyLinked =>
       'This sign-in method is already linked to your account';
 

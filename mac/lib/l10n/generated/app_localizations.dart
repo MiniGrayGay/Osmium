@@ -5945,6 +5945,10 @@ abstract class AppLocalizations {
   /// **'Sign In'**
   String get signInLabel;
 
+  /// In en, this message translates to:
+  /// **'Sign in with the login link from your browser?'**
+  String get loginLinkConfirm;
+
   /// No description provided for @signInMethodAlreadyLinked.
   ///
   /// In en, this message translates to:

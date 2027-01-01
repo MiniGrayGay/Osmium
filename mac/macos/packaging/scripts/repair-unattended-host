@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+umask 077
+
+SUPPORT_DIR="/Library/Application Support/Osmium"
+SNAPSHOT_FILE="${SUPPORT_DIR}/unattended-host.json"
+CONSOLE_USER="$(/usr/bin/stat -f '%Su' /dev/console 2>/dev/null || true)"
+
+if [ -z "$CONSOLE_USER" ] || [ "$CONSOLE_USER" = "root" ] || [ "$CONSOLE_USER" = "loginwindow" ]; then
+  exit 0
+fi
+
+CONSOLE_UID="$(/usr/bin/id -u "$CONSOLE_USER" 2>/dev/null || true)"
+CONSOLE_GID="$(/usr/bin/id -g "$CONSOLE_USER" 2>/dev/null || true)"
+if [ -z "$CONSOLE_UID" ] || [ -z "$CONSOLE_GID" ] || [ "$CONSOLE_UID" -le 0 ] 2>/dev/null; then
+  exit 0
+fi
+
+[ "$CONSOLE_UID" -ge 501 ] || exit 0
+[ ! -L "$SUPPORT_DIR" ] || exit 0
+if [ ! -d "$SUPPORT_DIR" ]; then
+  /bin/mkdir -m 700 "$SUPPORT_DIR" || exit 0
+fi
+[ -d "$SUPPORT_DIR" ] && [ ! -L "$SUPPORT_DIR" ] || exit 0
+[ "$(/usr/bin/stat -f '%u' "$SUPPORT_DIR")" = "0" ] || exit 0
+[ "$(/usr/bin/stat -f '%Lp' "$SUPPORT_DIR")" = "700" ] || exit 0
+[ ! -L "$SNAPSHOT_FILE" ] && [ ! -e "$SNAPSHOT_FILE" ] || exit 0
+CONTENTS="$(/bin/ls -A "$SUPPORT_DIR")" || exit 0
+[ -z "$CONTENTS" ] || exit 0
+[ "$(/usr/bin/stat -f '%u' /dev/console)" = "$CONSOLE_UID" ] || exit 0
+/usr/sbin/chown -h "$CONSOLE_UID:$CONSOLE_GID" "$SUPPORT_DIR"

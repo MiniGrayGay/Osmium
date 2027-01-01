@@ -219,8 +219,8 @@ jobs:
             fi
 
             if [ -x "$target_app/Contents/MacOS/osmium-cli" ]; then
-              if [ "$(basename "$target_app")" = "Osmium.app" ] && [ "$target_app" = "$appstore_app" ]; then
-                codesign --force --identifier com.osmium.osmiumMac.cli --options runtime --timestamp --entitlements macos/Runner/CLI.entitlements --sign "$identity" "$target_app/Contents/MacOS/osmium-cli"
+              if [ "$target_app" = "$appstore_app" ]; then
+                codesign --force --identifier com.osmium.osmiumMac.cli --options runtime --timestamp --entitlements "$appstore_cli_entitlements" --sign "$identity" "$target_app/Contents/MacOS/osmium-cli"
               else
                 codesign --force --identifier com.osmium.osmiumMac.cli --options runtime --timestamp --sign "$identity" "$target_app/Contents/MacOS/osmium-cli"
               fi
@@ -273,6 +273,14 @@ jobs:
           /usr/libexec/PlistBuddy -c "Set :com.apple.security.app-sandbox true" "$appstore_entitlements" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :com.apple.security.app-sandbox bool true" "$appstore_entitlements"
           /usr/libexec/PlistBuddy -c "Set :com.apple.application-identifier $app_id" "$appstore_entitlements" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $app_id" "$appstore_entitlements"
           /usr/libexec/PlistBuddy -c "Set :com.apple.developer.team-identifier $team_id" "$appstore_entitlements" 2>/dev/null || /usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string $team_id" "$appstore_entitlements"
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.security.keychain-access-groups" "$appstore_entitlements" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :com.apple.security.keychain-access-groups array" -c "Add :com.apple.security.keychain-access-groups:0 string $app_id" "$appstore_entitlements"
+
+          appstore_cli_entitlements="$RUNNER_TEMP/cli-appstore.entitlements"
+          cp macos/Runner/CLI.entitlements "$appstore_cli_entitlements"
+          /usr/libexec/PlistBuddy -c "Add :com.apple.application-identifier string $app_id" "$appstore_cli_entitlements"
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string $team_id" "$appstore_cli_entitlements"
+          /usr/libexec/PlistBuddy -c "Add :com.apple.security.keychain-access-groups array" -c "Add :com.apple.security.keychain-access-groups:0 string $app_id" "$appstore_cli_entitlements"
 
           sign_app_bundle "$appstore_app" "$MACOS_APPSTORE_SIGNING_IDENTITY" "$appstore_entitlements"
           codesign --verify --deep --strict --verbose=2 "$appstore_app"
@@ -372,4 +380,4 @@ jobs:
           if [ -n "${SIGNING_KEYCHAIN_PATH:-}" ]; then
             security delete-keychain "$SIGNING_KEYCHAIN_PATH" || true
           fi
-          rm -f "$RUNNER_TEMP/appstore.p12" "$RUNNER_TEMP/installer.p12" "$RUNNER_TEMP/direct.p12" "$RUNNER_TEMP/profile.plist" "$RUNNER_TEMP/appstore.entitlements" "$RUNNER_TEMP/direct.entitlements"
+          rm -f "$RUNNER_TEMP/appstore.p12" "$RUNNER_TEMP/installer.p12" "$RUNNER_TEMP/direct.p12" "$RUNNER_TEMP/profile.plist" "$RUNNER_TEMP/appstore.entitlements" "$RUNNER_TEMP/cli-appstore.entitlements" "$RUNNER_TEMP/direct.entitlements"

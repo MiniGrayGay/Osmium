@@ -109,14 +109,18 @@ class MacOSPackagingContractTests(unittest.TestCase):
         self.assertIn("confirmMobileQrLogin", qr_sheet)
         self.assertIn("qrConfirmCooldown", qr_sheet)
 
-    def test_cli_helper_entitlements_are_sandboxed_and_inherited(self) -> None:
+    def test_cli_helper_entitlements_allow_network_and_match_app_keychain_group(self) -> None:
         with CLI_ENTITLEMENTS.open("rb") as stream:
             entitlements = plistlib.load(stream)
         self.assertTrue(entitlements["com.apple.security.app-sandbox"])
-        self.assertTrue(entitlements["com.apple.security.inherit"])
-        self.assertNotIn("com.apple.security.network.client", entitlements)
+        self.assertTrue(entitlements["com.apple.security.network.client"])
+        self.assertNotIn("com.apple.security.inherit", entitlements)
         workflow = WORKFLOW.read_text(encoding="utf-8")
         self.assertIn("--identifier com.osmium.osmiumMac.cli --entitlements macos/Runner/CLI.entitlements --sign -", workflow)
+        self.assertIn('appstore_cli_entitlements="$RUNNER_TEMP/cli-appstore.entitlements"', workflow)
+        self.assertIn('cp macos/Runner/CLI.entitlements "$appstore_cli_entitlements"', workflow)
+        self.assertIn("com.apple.security.keychain-access-groups:0 string $app_id", workflow)
+        self.assertIn('--entitlements "$appstore_cli_entitlements"', workflow)
         self.assertIn("$(basename \"$p\")\" = \"ClipboardFileProvider.appex\"", workflow)
         self.assertNotIn('$p" = "$appstore_app/Contents/PlugIns/ClipboardFileProvider.appex"', workflow)
 

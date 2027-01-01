@@ -258,6 +258,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
   double _scrollAccumX = 0.0;
   int _physicalMouseButtons = 0;
   late RemotePen _pen = RemotePen(send: widget.controller.sendPen);
+  Rect? _penHoverRect;
 
   final ClickAligner _clicks = ClickAligner();
   late final TapDrag _trackpadDrag = TapDrag(
@@ -481,6 +482,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
   void _followKeyboard() => _updateLift(trackKeyboard: true);
 
   void _onVideoChanged() {
+    _pen.leave();
     if (widget.controller.displaySwitch.value?.ready == false &&
         !_lastViewport.isEmpty) {
       _pan = _clampPan(_pan, _zoom, _lastViewport);
@@ -768,8 +770,10 @@ class TouchControlLayerState extends State<TouchControlLayer>
     return norm;
   }
 
-  Offset _placeCursor(Offset pos, Size viewport) {
-    final norm = _viewportToNorm(pos, _computeVideoRect(viewport));
+  Offset _placeCursor(Offset pos, Size viewport) => _mapCursor(pos, _computeVideoRect(viewport));
+
+  Offset _mapCursor(Offset pos, Rect rect) {
+    final norm = _viewportToNorm(pos, rect);
     _cursorNorm.value = norm;
     return norm;
   }
@@ -919,6 +923,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
 
   void _checkPhysicalMouse() {
     if (widget.controller.viewOnly || widget.controller.pointerCaptureActive) {
+      _pen.cancel();
       _trackpadDrag.end();
       _inertia.stop();
       _pinch.stop();
@@ -954,16 +959,30 @@ class TouchControlLayerState extends State<TouchControlLayer>
     final status = widget.controller.hostStatus;
     return status.penInput &&
         !status.requiresSecureDesktopInput &&
+        !widget.controller.pointerCaptureActive &&
         !widget.controller.viewOnly;
+  }
+
+  Rect _penRect(Size viewport) {
+    final size = widget.signals.video.value.size;
+    return size.isEmpty ? Rect.zero : _rectForPixels(viewport, size);
   }
 
   void _onPencilGesture(PencilGesture gesture) {
     if (!_acceptsPointerEvents || !_hostTakesPen) return;
+    final tip = _pen.hovering.value;
+    if (tip != null) {
+      final rect = _penRect(_lastViewport);
+      if (rect != _penHoverRect || !rect.contains(tip)) {
+        _pen.leave();
+        return;
+      }
+    }
     switch (gesture) {
       case PencilGesture.doubleTap:
         _pen.toggleEraser();
       case PencilGesture.squeeze:
-        if (_pen.clickRight()) _addRipple(_pen.hovering.value!, rightClick: true);
+        if (tip != null && _pen.clickRight()) _addRipple(tip, rightClick: true);
     }
   }
 
@@ -975,7 +994,13 @@ class TouchControlLayerState extends State<TouchControlLayer>
     }
     if (_pen.isNear) {
       if (_hostTakesPen) {
-        _pen.hover(e, _placeCursor(e.localPosition, viewport));
+        final rect = _penRect(viewport);
+        if (!rect.contains(e.localPosition)) {
+          _pen.leave();
+          return;
+        }
+        _penHoverRect = rect;
+        _pen.hover(e, _mapCursor(e.localPosition, rect));
         return;
       }
       // Moving the mouse along would pull it away from under a tapping finger.
@@ -1065,9 +1090,14 @@ class TouchControlLayerState extends State<TouchControlLayer>
     _pinch.stop();
     widget.onUserInteraction();
     if (e.kind == PointerDeviceKind.stylus && _hostTakesPen) {
+      final rect = _penRect(viewport);
+      if (!rect.contains(e.localPosition)) {
+        _pen.leave();
+        return;
+      }
       _cancelGestures(widget.controller);
       final origin = e.position - e.localPosition;
-      _pen.down(e, (at) => _placeCursor(at - origin, viewport));
+      _pen.down(e, (at) => _mapCursor(at - origin, rect));
       return;
     }
     if (e.kind == PointerDeviceKind.touch && _hostTakesPen && _pen.rejectsTouch(e.timeStamp)) return;

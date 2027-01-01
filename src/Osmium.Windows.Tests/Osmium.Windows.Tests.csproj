@@ -11,6 +11,7 @@
     <Compile Include="../Osmium.App/Services/OsmiumUrlSchema.cs" Link="OsmiumUrlSchema.cs" />
     <Compile Include="../Osmium.App/Services/AccountCliPolicy.cs" Link="AccountCliPolicy.cs" />
     <Compile Include="../Osmium.Core/Services/AccountLoginKeyRequest.cs" Link="AccountLoginKeyRequest.cs" />
+    <Compile Include="../Osmium.Core/Services/AccountLoginTicketRequest.cs" Link="AccountLoginTicketRequest.cs" />
     <Compile Include="../Osmium.Core/Models/AccountModels.cs" Link="AccountModels.cs" />
     <Compile Include="../Osmium.Core/Models/DeviceIdentity.cs" Link="DeviceIdentity.cs" />
   </ItemGroup>

@@ -74,6 +74,31 @@ Check(correctCode.TryGetValue("code", out var code) && code as string == "123456
     "correct TOTP is sent in the login request payload");
 Check(AccountCliPolicy.ErrorName(OsmiumErrorCode.TwoFaInvalid) == "TWO_FA_INVALID",
     "wrong TOTP code is surfaced as TWO_FA_INVALID");
+Check(AccountCliPolicy.ErrorName(OsmiumErrorCode.NetworkError) == "NETWORK_ERROR",
+    "agreement fetch network failure is surfaced as NETWORK_ERROR");
+Check(AccountCliPolicy.ErrorName(OsmiumErrorCode.InvalidResponse) == "INVALID_RESPONSE",
+    "invalid agreement manifest is surfaced as INVALID_RESPONSE");
+Check(AccountCliPolicy.ErrorName(OsmiumErrorCode.UpstreamError) == "UPSTREAM_ERROR",
+    "upstream failure is surfaced as UPSTREAM_ERROR");
+Check(AccountCliPolicy.ErrorName(OsmiumErrorCode.AgreementsRequired) == "AGREEMENTS_REQUIRED",
+    "agreements required is surfaced as AGREEMENTS_REQUIRED");
+
+var ticketPayload = AccountLoginTicketRequest.Create(
+    " ticket-123 ", " state-abc ", "123456789", "Desktop", "Windows", "device-secret");
+Check(ticketPayload.TryGetValue("ticket", out var ticketValue) && ticketValue as string == "ticket-123",
+    "ticket payload trims ticket");
+Check(ticketPayload.TryGetValue("state", out var stateValue) && stateValue as string == "state-abc",
+    "ticket payload includes trimmed state");
+Check(ticketPayload.TryGetValue("target", out var target) && target as string == "desktop",
+    "ticket payload uses desktop target");
+Check(ticketPayload.TryGetValue("scope", out var scope) && scope as string == "client",
+    "ticket payload uses client scope");
+Check(ticketPayload.TryGetValue("target_scope", out var targetScope) && targetScope as string == "client",
+    "ticket payload uses client target_scope");
+Check(ticketPayload.TryGetValue("platform", out var platform) && platform as string == "windows",
+    "ticket payload uses windows platform");
+Check(ticketPayload.TryGetValue("device_secret", out var secret) && secret as string == "device-secret",
+    "ticket payload includes device secret");
 
 const string email = "person@example.com";
 string? redacted = AccountCliPolicy.RedactEmail(email);

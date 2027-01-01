@@ -106,7 +106,8 @@ chs.InstallingDrivers=正在部署虚拟外设与手柄驱动，请稍候...
 chs.InstallingService=正在注册系统辅助服务，请稍候...
 chs.UpdateBusy=无法锁定安装目录。请等待正在进行的Osmium更新结束后重试。
 chs.ServiceBusy=未能停止Osmium后台服务。请稍后重试，或重新启动电脑后再安装。
-chs.BackupFailed=无法备份现有安装目录，安装已取消。请关闭正在运行的 Osmium 后重试。
+chs.BackupFailed=无法备份现有安装目录，安装已取消。请关闭正在运行的Osmium后重试。
+chs.RollbackFailed=未能完整恢复原安装。请保留备份，并检查安装目录及系统服务状态。
 chs.DriverCheckFailed=无法检测现有驱动状态，安装已取消。请稍后重试。
 chs.RecoveryPending=上次Osmium更新尚未恢复。请先运行原安装目录中的updater\Osmium.Updater.exe，待恢复完成后再重试安装。
 
@@ -121,6 +122,7 @@ en.InstallingService=Registering Osmium system service, please wait...
 en.UpdateBusy=Setup could not lock the installation folder. Wait for any Osmium update to finish and try again.
 en.ServiceBusy=The Osmium background service could not be stopped. Retry in a moment or restart Windows before installing.
 en.BackupFailed=Setup could not back up the existing installation directory. Close Osmium and retry.
+en.RollbackFailed=Setup could not fully restore the previous installation. Keep the backup and check the installation folder and service status.
 en.DriverCheckFailed=Setup could not check the existing driver state. Retry in a moment.
 en.RecoveryPending=An interrupted Osmium update needs recovery. Run updater\Osmium.Updater.exe in the existing installation folder, wait for recovery to finish, then retry Setup.
 
@@ -548,37 +550,40 @@ begin
     Result := False;
 end;
 
-function RunRobocopy(Source, Dest: string; Mirror: Boolean): Boolean;
+function RunRobocopy(Source, Dest: string): Boolean;
 var
-  Args, Mode: string;
+  Args: string;
   ResultCode: Integer;
 begin
-  if Mirror then Mode := '/MIR' else Mode := '/E';
-  Args := '"' + Source + '" "' + Dest + '" ' + Mode +
+  Args := '"' + Source + '" "' + Dest + '" /E' +
     ' /COPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /XJ /XF .osmium-update.lock .osmium-inno.lock';
   Result := Exec(ExpandConstant('{sysnative}\robocopy.exe'), Args, '', SW_HIDE,
-      ewWaitUntilTerminated, ResultCode) and (ResultCode < 8);
+      ewWaitUntilTerminated, ResultCode) and (ResultCode >= 0) and (ResultCode < 8);
 end;
 
 procedure DeleteInstallBackup;
 begin
   if GBackupDir <> '' then
-    if DirExists(GBackupDir) then
+    if DirExists(GBackupDir) and ((UpdateAttributes(GBackupDir) and $400) = 0) then
       DelTree(GBackupDir, True, True, True);
+  GBackupDir := '';
   GBackupCreated := False;
 end;
 
 function BackupExistingInstallation: Boolean;
+var
+  Candidate: string;
 begin
   Result := True;
   if not GInstallHadExistingApp then Exit;
-  GBackupDir := ExpandConstant('{app}') + '.osmium-rollback';
-  if not DelTree(GBackupDir, True, True, True) and DirExists(GBackupDir) then
+  Candidate := ExpandConstant('{app}') + '.osmium-rollback-' + GetDateTimeString('yyyymmddhhnnss', '', '');
+  if DirExists(Candidate) or FileExists(Candidate) or (not CreateDir(Candidate)) then
   begin
     Result := False;
     Exit;
   end;
-  if not RunRobocopy(ExpandConstant('{app}'), GBackupDir, False) then
+  GBackupDir := Candidate;
+  if not RunRobocopy(ExpandConstant('{app}'), GBackupDir) then
   begin
     DeleteInstallBackup;
     Result := False;
@@ -591,8 +596,9 @@ function RestoreInstallBackup: Boolean;
 begin
   Result := False;
   if not GBackupCreated then Exit;
-  Result := DirExists(GBackupDir) and
-    RunRobocopy(GBackupDir, ExpandConstant('{app}'), True);
+  if (UpdateAttributes(GBackupDir) and $400) <> 0 then Exit;
+  if (UpdateAttributes(ExpandConstant('{app}')) and $400) <> 0 then Exit;
+  Result := DirExists(GBackupDir) and RunRobocopy(GBackupDir, ExpandConstant('{app}'));
 end;
 
 procedure ReleaseInstallLock;
@@ -692,8 +698,8 @@ begin
     // --install-service starts the new service before driver setup can fail.
     // Stop it so the restored binaries are not locked.
     if not StopOsmiumServiceProcess then
-      Success := False;
-    if GBackupCreated then
+      Success := False
+    else if GBackupCreated then
     begin
       if RestoreInstallBackup then
         DeleteInstallBackup
@@ -702,12 +708,6 @@ begin
     end
     else
       Success := False;
-  end
-  else if DirExists(ExpandConstant('{app}')) then
-  begin
-    // A fresh install has no previous files to preserve, so remove the partial
-    // payload after uninstalling any components created above.
-    if not DelTree(ExpandConstant('{app}'), True, True, True) then Success := False;
   end;
 
   if GServiceWasPresent and GServiceWasRunning and (not RestoreOsmiumService) then
@@ -715,7 +715,7 @@ begin
 
   GRollbackFailed := not Success;
   if GRollbackFailed then
-    MsgBox('Osmium setup rollback failed. Review the installation and service state manually.',
+    MsgBox(CustomMessage('RollbackFailed'),
       mbCriticalError, MB_OK);
 end;
 
@@ -762,8 +762,13 @@ begin
   // Hold the updater's exclusive lock across InstallDelete and the entire file copy.
   ReleaseInstallLock;
   GInstallHadExistingApp := not UpdatePathMissing('{app}');
-  if not UpdatePathMissing('{app}') then
+  if GInstallHadExistingApp then
   begin
+    if (UpdateAttributes(ExpandConstant('{app}')) and $400) <> 0 then
+    begin
+      Result := CustomMessage('BackupFailed');
+      Exit;
+    end;
     InstallLock := OpenLockFile(ExpandConstant('{app}\.osmium-update.lock'),
       $80000000, 0, 0, 4, $00200000, 0); // GENERIC_READ, OPEN_ALWAYS, OPEN_REPARSE_POINT
     if InstallLock = THandle(-1) then

@@ -7,7 +7,6 @@ import 'package:macos_ui/macos_ui.dart';
 import '../../../core/strings.dart';
 import '../../../core/constants/osmium_constants.dart';
 import '../../../core/models/account_models.dart';
-import '../../../services/account/account_service.dart';
 import '../../../state/app_controller.dart';
 import '../../session/captcha_webview_page.dart';
 import '../../theme/osmium_mac_theme.dart';

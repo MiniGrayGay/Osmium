@@ -389,9 +389,9 @@ namespace osmium
         return result;
     }
 
-    bool VirtualDisplayManager::IsDriverInstalled(bool* outIsRunning)
+    bool VirtualDisplayManager::IsDriverInstalled(bool* outIsRunning, bool* outQueryOk)
     {
-        return DriverSetupHelper::IsDeviceInstalled(OSMIUM_VDD_HARDWARE_ID, outIsRunning);
+        return DriverSetupHelper::IsDeviceInstalled(OSMIUM_VDD_HARDWARE_ID, outIsRunning, outQueryOk);
     }
 
     bool VirtualDisplayManager::IsDriverReady(uint32_t* outActiveCount)

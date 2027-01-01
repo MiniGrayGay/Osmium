@@ -141,4 +141,3 @@ foreach ($target in @(
 }
 
 Write-Output 'Windows URL schema, ticket payload, and installer registration smoke tests passed.'
-

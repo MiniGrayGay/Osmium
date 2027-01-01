@@ -17,13 +17,20 @@ static bool Parse(string value, out OsmiumUrlRoute route)
 
 Check(Parse("osmium://account", out var account) && account.Kind == OsmiumUrlRouteKind.Account,
     "account URI");
-Check(Parse("osmium://login?ticket=one-time-123&state=state_ABC", out var login) &&
-      login.Kind == OsmiumUrlRouteKind.Login && login.Ticket == "one-time-123" && login.State == "state_ABC",
-    "login URI");
+string validTicket = "lticket_" + new string('T', 43);
+string validState = new string('S', 43);
+string loginUri = $"osmium://login?ticket={validTicket}&state={validState}";
+Check(Parse(loginUri, out var login) && login.Kind == OsmiumUrlRouteKind.Login &&
+      login.Ticket == validTicket && login.State == validState, "login URI");
+Check(Parse($"osmium://login?state={validState}&ticket={validTicket}", out _), "state first");
+Check(!Parse(loginUri + "#", out _), "empty fragment");
+Check(!Parse(loginUri.Replace("login?", "login/../?"), out _), "normalized path");
+Check(!Parse(loginUri.Replace("ticket=", "ticket=%00"), out _), "escaped character");
+Check(!Parse(loginUri + "&state=" + validState, out _), "duplicate state");
 
 foreach (string blocked in new[] { "key", "login_key", "code", "totp", "two_fa_token", "stoken", "ltoken", "password", "secret" })
 {
-    Check(!Parse($"osmium://login?ticket=t&state=s&{blocked}=x", out _), $"blocked parameter {blocked}");
+    Check(!Parse($"{loginUri}&{blocked}=x", out _), $"blocked parameter {blocked}");
 }
 
 foreach (string malformed in new[]

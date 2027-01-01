@@ -538,7 +538,10 @@ public sealed partial class AccountService : IDisposable
             provider = provider.Trim().ToLowerInvariant()
         }, retryOnTransient: false);
 
-    public void ApplyLoginSession(string email, AccountLoginSessionData loginData)
+    public void ApplyLoginSession(string email, AccountLoginSessionData loginData) =>
+        TryApplyLoginSession(loginData);
+
+    private bool TryApplyLoginSession(AccountLoginSessionData loginData, long? generation = null, Uri? server = null)
     {
         string normAssigned = !string.IsNullOrWhiteSpace(loginData.DeviceId)
             ? DeviceIdentity.NormalizeDeviceId(loginData.DeviceId)
@@ -546,6 +549,8 @@ public sealed partial class AccountService : IDisposable
 
         lock (_sessionLock)
         {
+            if (generation.HasValue && (_loginGeneration != generation || IsLoggedIn ||
+                GetServiceBaseUri() != server || !HasAgreementConsent)) return false;
             _loginGeneration++;
             if (_userId != loginData.UserId) _sameAccountDevices = [];
             var origin = GetServiceBaseUri().AbsoluteUri;
@@ -563,6 +568,7 @@ public sealed partial class AccountService : IDisposable
 
         SessionChanged?.Invoke();
         _ = RefreshDevicesAsync();
+        return true;
     }
 
     private void ApplyLoginState(AccountLoginSessionData loginData, string normAssigned, bool save = true)
@@ -1197,34 +1203,38 @@ public sealed partial class AccountService : IDisposable
 
     public async Task<AccountApiResult<AccountLoginSessionData>> LoginWithTicketAsync(string ticket, string state)
     {
-        if (string.IsNullOrWhiteSpace(ticket) || string.IsNullOrWhiteSpace(state))
-        {
-            return new AccountApiResult<AccountLoginSessionData>
-            {
-                Ok = false,
-                HttpStatusCode = 400,
-                Code = OsmiumErrorCode.InvalidInput
-            };
-        }
+        static AccountApiResult<AccountLoginSessionData> Rejected(int status, int code) =>
+            new() { Ok = false, HttpStatusCode = status, Code = code };
 
+        if (!AccountLoginTicketRequest.IsValid(ticket, state))
+            return Rejected(400, OsmiumErrorCode.InvalidInput);
+        var server = GetServiceBaseUri();
+        var generation = LoginGeneration;
+        if (IsLoggedIn) return Rejected(409, OsmiumErrorCode.ConcurrentOperation);
+        if (!HasAgreementConsent) return Rejected(428, OsmiumErrorCode.AgreementsRequired);
+        var deviceId = _settings.Identity.DeviceId;
         var payload = AccountLoginTicketRequest.Create(
-            ticket,
-            state,
-            _settings.Identity.DeviceId,
-            _settings.Identity.DeviceName,
-            Environment.OSVersion.VersionString,
-            _settings.Identity.DeviceSecret);
-
+            ticket, state, deviceId, _settings.Identity.DeviceName,
+            Environment.OSVersion.VersionString, _settings.Identity.DeviceSecret);
         var result = await SendAnonymousJsonAsync<AccountLoginSessionData>(HttpMethod.Post,
             "/api/auth/login/ticket", payload, retryOnTransient: false);
-        if (result.Ok && result.Data != null &&
-            !string.IsNullOrWhiteSpace(result.Data.Stoken) &&
-            !string.IsNullOrWhiteSpace(result.Data.Ltoken))
-        {
-            ApplyLoginSession(result.Data.Email, result.Data);
-        }
+        if (GetServiceBaseUri() != server || LoginGeneration != generation || IsLoggedIn)
+            return Rejected(409, OsmiumErrorCode.ConcurrentOperation);
+        return CompleteTicketLogin(result, generation, server);
+    }
 
-        return result;
+    public AccountApiResult<AccountLoginSessionData> CompleteTicketLogin(
+        AccountApiResult<AccountLoginSessionData> result, long generation, Uri server)
+    {
+        if (!result.Ok || result.RequiresCaptcha || result.RequiresTwoFa) return result;
+        if (result.HttpStatusCode != 200 || result.Code != OsmiumErrorCode.Ok || result.Data is not { } data ||
+            data.TokenScope != "client" || data.DeviceId != _settings.Identity.DeviceId || data.DeviceIdReassigned ||
+            string.IsNullOrWhiteSpace(data.UserId) || data.StokenExpiresIn <= 0 || data.LtokenExpiresIn <= 0 ||
+            data.Stoken?.StartsWith("st_", StringComparison.Ordinal) != true ||
+            data.Ltoken?.StartsWith("lt_", StringComparison.Ordinal) != true)
+            return new() { Ok = false, HttpStatusCode = 403, Code = OsmiumErrorCode.Forbidden };
+        return TryApplyLoginSession(data, generation, server)
+            ? result : new() { Ok = false, HttpStatusCode = 409, Code = OsmiumErrorCode.ConcurrentOperation };
     }
 
     public Task<AccountApiResult<TwoFaSetupStartData>> StartTwoFaSetupAsync(string password)

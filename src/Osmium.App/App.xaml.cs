@@ -45,11 +45,11 @@ public partial class App : Application
     // Several remote windows can be open at once (issue #28): one per controlled device.
     private readonly Dictionary<string, RemoteSessionWindow> _remoteWindows = new(StringComparer.Ordinal);
     private readonly HashSet<RemoteSessionWindow> _connectionWindows = [];
-    private readonly HashSet<string> _handledLoginStates = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, long> _handledLoginStates = new(StringComparer.Ordinal);
     private readonly object _remoteWindowsLock = new();
     private readonly object _loginStatesLock = new();
     private static readonly object _pendingLoginTicketLock = new();
-    private static (string Ticket, string State)? _pendingLoginTicket;
+    private static (string Ticket, string State, Uri Server, long Expires)? _pendingLoginTicket;
     private int _executingRestart;
 
     public bool IsRemoteControlInProgress =>
@@ -278,7 +278,10 @@ public partial class App : Application
     {
         lock (_loginStatesLock)
         {
-            return _handledLoginStates.Add(state);
+            var now = Environment.TickCount64;
+            foreach (var key in _handledLoginStates.Where(pair => pair.Value <= now).Select(pair => pair.Key).ToArray())
+                _handledLoginStates.Remove(key);
+            return _handledLoginStates.Count < 128 && _handledLoginStates.TryAdd(state, now + 120000);
         }
     }
 
@@ -286,7 +289,8 @@ public partial class App : Application
     {
         lock (_pendingLoginTicketLock)
         {
-            _pendingLoginTicket = (ticket, state);
+            if (Engine.AccountService.IsLoggedIn) return;
+            _pendingLoginTicket = (ticket, state, Engine.AccountService.GetServiceBaseUri(), Environment.TickCount64 + 120000);
         }
     }
 
@@ -294,15 +298,18 @@ public partial class App : Application
     {
         lock (_pendingLoginTicketLock)
         {
-            return _pendingLoginTicket;
+            if (_pendingLoginTicket is { } value && value.Expires > Environment.TickCount64 &&
+                value.Server == Engine.AccountService.GetServiceBaseUri()) return (value.Ticket, value.State);
+            _pendingLoginTicket = null;
+            return null;
         }
     }
 
-    internal static void ClearPendingLoginTicket()
+    internal static void ClearPendingLoginTicket(string? state = null)
     {
         lock (_pendingLoginTicketLock)
         {
-            _pendingLoginTicket = null;
+            if (state == null || _pendingLoginTicket?.State == state) _pendingLoginTicket = null;
         }
     }
 

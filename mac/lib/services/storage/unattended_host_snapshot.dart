@@ -358,7 +358,7 @@ class EphemeralSecureStorageService extends SecureStorageService {
   final AccountVault sessions;
   String _fixedCode;
   String _tempCode;
-  static const _ticketTtl = Duration(minutes: 10);
+  static const _ticketTtl = LoginTicket.lifetime;
   static const _maxPendingTickets = 4;
   final _pendingTickets = <LoginTicket>[];
   final _consumedTickets = <String, int>{};
@@ -383,7 +383,7 @@ class EphemeralSecureStorageService extends SecureStorageService {
   static bool _expired(LoginTicket ticket) {
     if (ticket.createdAtMs <= 0) return true;
     final age = DateTime.now().millisecondsSinceEpoch - ticket.createdAtMs;
-    return age > _ticketTtl.inMilliseconds || age < -60000;
+    return age >= _ticketTtl.inMilliseconds || age < 0;
   }
 
   static String _identity(LoginTicket ticket) => '${ticket.ticket}\u0000${ticket.state}';
@@ -392,13 +392,12 @@ class EphemeralSecureStorageService extends SecureStorageService {
   void _pruneConsumed() {
     final now = DateTime.now().millisecondsSinceEpoch;
     _consumedTickets.removeWhere(
-      (_, at) => now - at > _ticketTtl.inMilliseconds || now - at < 0,
+      (_, at) => now - at >= _ticketTtl.inMilliseconds || now - at < 0,
     );
   }
 
   bool _isConsumed(LoginTicket ticket) =>
-      _consumedTickets.containsKey(ticket.ticket) ||
-      _consumedTickets.containsKey(_identity(ticket));
+      _consumedTickets.containsKey(ticket.replayKey);
 
   @override
   Future<List<LoginTicket>?> loadPendingLoginTickets() async {
@@ -449,7 +448,7 @@ class EphemeralSecureStorageService extends SecureStorageService {
   @override
   Future<bool?> beginLoginTicket(LoginTicket ticket) async {
     _pruneConsumed();
-    final identity = _identity(ticket);
+    final identity = ticket.replayKey;
     if (_expired(ticket) || !_inFlightTickets.add(identity)) return false;
     if (_isConsumed(ticket)) {
       _inFlightTickets.remove(identity);
@@ -464,10 +463,10 @@ class EphemeralSecureStorageService extends SecureStorageService {
     required bool consumed,
   }) async {
     _pruneConsumed();
-    final identity = _identity(ticket);
+    final identity = ticket.replayKey;
     _inFlightTickets.remove(identity);
     if (!consumed) return true;
-    _consumedTickets[ticket.ticket] = DateTime.now().millisecondsSinceEpoch;
+    _consumedTickets[ticket.replayKey] = DateTime.now().millisecondsSinceEpoch;
     _pendingTickets.removeWhere((item) => _same(item, ticket));
     return true;
   }

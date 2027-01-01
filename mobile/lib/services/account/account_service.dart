@@ -74,6 +74,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
 
   String get apiBaseUrl => _apiBaseUrl;
 
+  int _authenticationRevision = 0;
+
   void setApiBaseUrl(String baseUrl) {
     var trimmed = baseUrl.trim();
     while (trimmed.endsWith('/')) {
@@ -88,6 +90,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       _rotateInFlight = null;
     }
     if (trimmed == _apiBaseUrl) return;
+    _authenticationRevision++;
     mailDelivery.cancel();
     _apiBaseUrl = trimmed;
     _dio.options.baseUrl = trimmed;
@@ -2866,6 +2869,14 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     required DeviceIdentity identity,
     Map<String, String>? agreementHeaders,
   }) async {
+    final revision = _authenticationRevision;
+    if (isLoggedIn || !agreements.accepted) {
+      return AccountApiResult(
+        ok: false,
+        httpStatusCode: isLoggedIn ? 409 : 428,
+        message: isLoggedIn ? 'already_authenticated' : 'agreements_required',
+      );
+    }
     final normalizedTicket = ticket.trim();
     final normalizedState = state.trim();
     final parsedTicket = LoginTicket.tryParse(
@@ -2891,6 +2902,13 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         identity: identity,
         agreementHeaders: agreementHeaders,
       );
+      if (revision != _authenticationRevision || isLoggedIn || !agreements.accepted) {
+        return const AccountApiResult(
+          ok: false,
+          httpStatusCode: 409,
+          message: 'account_changed',
+        );
+      }
       return result.ok ? await _finishSignIn(result, result.data) : result;
     } catch (e) {
       return AccountApiResult(
@@ -2908,6 +2926,14 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     required DeviceIdentity identity,
     Map<String, String>? agreementHeaders,
   }) async {
+    final revision = _authenticationRevision;
+    if (isLoggedIn || !agreements.accepted) {
+      return AccountApiResult(
+        ok: false,
+        httpStatusCode: isLoggedIn ? 409 : 428,
+        message: isLoggedIn ? 'already_authenticated' : 'agreements_required',
+      );
+    }
     final queued = await _secureStorage.enqueueLoginTicket(ticket);
     if (queued == null) {
       return const AccountApiResult(
@@ -2953,6 +2979,14 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       );
     }
     try {
+      if (revision != _authenticationRevision || isLoggedIn || !agreements.accepted) {
+        await _secureStorage.completeLoginTicket(current, consumed: false);
+        return const AccountApiResult(
+          ok: false,
+          httpStatusCode: 409,
+          message: 'account_changed',
+        );
+      }
       final result = await loginWithTicket(
         ticket: current.ticket,
         state: current.state,
@@ -3218,6 +3252,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     encode: (session) => session.toSecureJson(),
     decode: AccountSessionData.fromStoredJson,
     publish: (session) {
+      _authenticationRevision++;
       if (_session?.stoken != session?.stoken) _rotateInFlight = null;
       if (_session?.userId != session?.userId) mailDelivery.cancel();
       _session = session?.copyWith(serviceUrl: _apiBaseUrl);
@@ -3242,6 +3277,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   Future<void> clearSession() => accounts.clear();
 
   void dispose() {
+    _authenticationRevision++;
     mailDelivery.cancel();
     mailDelivery.onRejected = null;
     CrashReports.detach(this);

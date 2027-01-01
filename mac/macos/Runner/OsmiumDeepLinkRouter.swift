@@ -18,9 +18,20 @@ final class OsmiumDeepLinkRouter {
   private init() {}
 
   func receive(_ url: URL) {
-    guard url.scheme?.lowercased() == "osmium" else { return }
     let link = url.absoluteString
-    guard !link.isEmpty else { return }
+    guard link.utf8.count <= 4096, url.scheme?.lowercased() == "osmium",
+          let host = url.host?.lowercased(), ["login", "qr-login", "oauth-done"].contains(host),
+          url.user == nil, url.password == nil, url.port == nil, url.fragment == nil,
+          let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return }
+    let items = parts.queryItems ?? []
+    let keys = Set(items.map { $0.name.lowercased() })
+    guard keys.count == items.count,
+          keys.isDisjoint(with: ["key", "login_key", "loginkey", "otp", "totp", "two_fa_token",
+                                 "password", "device_secret", "stoken", "ltoken"]) else { return }
+    if host == "login" {
+      guard link.utf8.count <= 256, url.path.isEmpty || url.path == "/",
+            keys == Set(["ticket", "state"]), !link.contains("%") else { return }
+    }
     if sinks.isEmpty {
       if pending.count >= Self.maxPendingLinks {
         pending.removeFirst(pending.count - Self.maxPendingLinks + 1)

@@ -9,11 +9,14 @@ void main() {
   group('login deep links', () {
     test('accepts a one-time ticket and never treats a key or TOTP as a ticket', () {
       final parsed = LoginTicket.tryParse(
-        'osmium://login?ticket=web-ticket-123&state=csrf-state',
+        'osmium://login?ticket=lticket_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&state=SSSSSSSSSSSSSSSSSSSSSS',
       );
-      expect(parsed?.ticket, 'web-ticket-123');
-      expect(parsed?.state, 'csrf-state');
-      expect(LoginTicket.tryParse('osmium://login?ticket=web-ticket-123'), isNull);
+      expect(parsed?.ticket, 'lticket_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+      expect(parsed?.state, 'SSSSSSSSSSSSSSSSSSSSSS');
+      expect(LoginTicket.tryParse('osmium://login?ticket=lticket_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&state=SSSSSSSSSSSSSSSSSSSSSS#'), isNull);
+      expect(LoginTicket.tryParse('osmium://login?state=SSSSSSSSSSSSSSSSSSSSSS&ticket=lticket_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA')?.replayKey, parsed?.replayKey);
+      expect(LoginTicket.tryParse('osmium://login?ticket=lticket_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA&state=too-short'), isNull);
+      expect(LoginTicket.tryParse('osmium://login?ticket=lticket_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'), isNull);
       expect(LoginTicket.tryParse('osmium://login?ticket=t&state=s&extra=x'), isNull);
       expect(LoginTicket.tryParse('osmium://login/path?ticket=t&state=s'), isNull);
       expect(LoginTicket.tryParse('osmium://user@login?ticket=t&state=s'), isNull);

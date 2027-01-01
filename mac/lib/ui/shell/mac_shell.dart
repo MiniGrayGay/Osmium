@@ -21,7 +21,6 @@ import '../../core/models/device_identity.dart';
 import '../../services/network/mac_update_service.dart';
 import '../../services/account/linux_broker_handler.dart';
 import '../../services/network/lan_host_service.dart';
-import '../../services/storage/secure_storage_service.dart';
 import '../../services/session/host_session_controller.dart';
 import '../../services/session/remote_session_controller.dart';
 import '../../services/signaling/signaling_client.dart';
@@ -197,6 +196,7 @@ class _MacShellState extends ConsumerState<MacShell>
       if (Platform.isLinux) {
         _linuxBroker = LinuxBrokerHandler(
           account: _account,
+          solveCaptcha: _solveAccountCaptcha,
           identity: () => ref.read(appControllerProvider).identity,
         );
         await _linuxBroker!.install();
@@ -252,6 +252,8 @@ class _MacShellState extends ConsumerState<MacShell>
   /// ticket exchanges cannot overlap.
   Future<void> _routeDeepLink(String rawLink) async {
     if (!mounted) return;
+    if (rawLink.length > 4096 || _pendingDeepLinks.length >= 16 ||
+        _pendingDeepLinks.contains(rawLink)) return;
     _pendingDeepLinks.add(rawLink);
     if (_handlingDeepLink) return;
     _handlingDeepLink = true;
@@ -365,8 +367,11 @@ class _MacShellState extends ConsumerState<MacShell>
     });
   }
 
-  Future<bool> _solveReadCaptcha(AccountChallengeInfo challenge) async {
-    if (!mounted || _storageCaptchaOpen) return false;
+  Future<bool> _solveReadCaptcha(AccountChallengeInfo challenge) async =>
+      await _solveAccountCaptcha(challenge) != null;
+
+  Future<Map<String, dynamic>?> _solveAccountCaptcha(AccountChallengeInfo challenge) async {
+    if (!mounted || _storageCaptchaOpen) return null;
     _storageCaptchaOpen = true;
     try {
       final result = await Navigator.of(context).push<Map<String, dynamic>>(
@@ -377,7 +382,7 @@ class _MacShellState extends ConsumerState<MacShell>
           ),
         ),
       );
-      return mounted && result != null;
+      return mounted ? result : null;
     } finally {
       _storageCaptchaOpen = false;
     }

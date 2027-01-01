@@ -18,7 +18,6 @@ import 'package:osmium_mobile/core/constants/osmium_constants.dart';
 import 'package:osmium_mobile/services/session/remote_session_controller.dart';
 import 'package:osmium_mobile/services/signaling/signaling_client.dart';
 import 'package:osmium_mobile/services/update/mobile_update_service.dart';
-import 'package:osmium_mobile/services/storage/secure_storage_service.dart';
 import 'package:osmium_mobile/state/app_controller.dart';
 import 'package:osmium_mobile/ui/auth/login_page.dart';
 import 'package:osmium_mobile/ui/auth/phone_approvals.dart';

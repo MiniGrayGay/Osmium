@@ -8,7 +8,7 @@ namespace Osmium.App.Views;
 public sealed partial class AccountPage
 {
     private bool _pendingLoginTicketBusy;
-    private (string Ticket, string State)? _confirmedLoginTicket;
+    private (string Ticket, string State, Uri Server)? _confirmedLoginTicket;
 
     internal void TryHandlePendingLoginTicket()
     {
@@ -18,7 +18,7 @@ public sealed partial class AccountPage
         var acc = App.Engine.AccountService;
         if (acc.IsLoggedIn)
         {
-            App.ClearPendingLoginTicket();
+            App.ClearPendingLoginTicket(pending.Value.State);
             return;
         }
         if (!acc.HasAgreementConsent)
@@ -39,7 +39,9 @@ public sealed partial class AccountPage
         var acc = App.Engine.AccountService;
         try
         {
-            if (_confirmedLoginTicket != (ticket, state))
+            var server = acc.GetServiceBaseUri();
+            var generation = acc.LoginGeneration;
+            if (_confirmedLoginTicket != (ticket, state, server))
             {
                 var confirm = new ContentDialog
                 {
@@ -54,44 +56,46 @@ public sealed partial class AccountPage
                     },
                     PrimaryButtonText = LocalizationService.GetString("Acc_LoginTicketConfirmBtn"),
                     CloseButtonText = LocalizationService.GetString("Dialog_Cancel"),
-                    DefaultButton = ContentDialogButton.Primary
+                    DefaultButton = ContentDialogButton.Close
                 };
                 var decision = await confirm.ShowAsync();
                 if (!IsLoaded || XamlRoot == null) return;
                 if (decision != ContentDialogResult.Primary)
                 {
-                    App.ClearPendingLoginTicket();
+                    App.ClearPendingLoginTicket(state);
                     return;
                 }
-                _confirmedLoginTicket = (ticket, state);
+                _confirmedLoginTicket = (ticket, state, server);
             }
+            if (App.PeekPendingLoginTicket() != (ticket, state) || server != acc.GetServiceBaseUri() ||
+                generation != acc.LoginGeneration || acc.IsLoggedIn) return;
             var result = await acc.LoginWithTicketAsync(ticket, state);
             if (!IsLoaded || XamlRoot == null) return;
             if (result.RequiresCaptcha && result.Challenge != null)
             {
                 var verified = await CloudCaptchaWindow.ShowChallengeAsync<AccountLoginSessionData>(
                     acc, result.Challenge);
+                if (App.PeekPendingLoginTicket() != (ticket, state) || server != acc.GetServiceBaseUri() ||
+                    generation != acc.LoginGeneration || acc.IsLoggedIn) return;
                 if (verified == null)
                 {
                     ShowStatus(InfoBarSeverity.Informational, LocalizationService.GetString("Conn_CaptchaCancelled"));
                     return;
                 }
-                result = verified;
-                if (result.Ok && result.Data is { Stoken.Length: > 0, Ltoken.Length: > 0 } session)
-                    acc.ApplyLoginSession(session.Email, session);
+                result = acc.CompleteTicketLogin(verified, generation, server);
                 if (!IsLoaded || XamlRoot == null) return;
             }
 
             if (result.RequiresTwoFa && result.TwoFaChallenge != null)
             {
-                App.ClearPendingLoginTicket();
+                App.ClearPendingLoginTicket(state);
                 await ShowTwoFaVerifyDialogAsync(string.Empty, result.TwoFaChallenge.TwoFaToken);
                 return;
             }
 
             if (result.Ok && acc.IsLoggedIn)
             {
-                App.ClearPendingLoginTicket();
+                App.ClearPendingLoginTicket(state);
                 _wizardStep = -1;
                 ShowStatus(InfoBarSeverity.Success, LocalizationService.GetString("Acc_MsgLoginSuccess"));
                 RefreshViewState();
@@ -114,7 +118,7 @@ public sealed partial class AccountPage
             var terminal = result.HttpStatusCode is 400 or 401 or 403 or 410 ||
                            result.Code is OsmiumErrorCode.TicketExpired or OsmiumErrorCode.Forbidden
                                or OsmiumErrorCode.InvalidInput;
-            if (terminal) App.ClearPendingLoginTicket();
+            if (terminal) App.ClearPendingLoginTicket(state);
             ShowStatus(
                 InfoBarSeverity.Error,
                 acc.FormatFriendlyError(result.Code, result.HttpStatusCode, result.RetryAfter));
@@ -127,6 +131,8 @@ public sealed partial class AccountPage
         {
             _pendingLoginTicketBusy = false;
             if (IsLoaded) SetBusy(false);
+            if (App.PeekPendingLoginTicket() is { } next && next.State != state)
+                DispatcherQueue.TryEnqueue(TryHandlePendingLoginTicket);
         }
     }
 }

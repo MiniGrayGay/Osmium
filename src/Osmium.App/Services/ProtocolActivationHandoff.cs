@@ -23,7 +23,7 @@ internal sealed class ProtocolActivationEntry
 internal static class ProtocolActivationHandoff
 {
     private static readonly byte[] Entropy = Encoding.ASCII.GetBytes("Osmium.ProtocolActivation.v1");
-    private const long HandoffTtlSeconds = 180;
+    private const long HandoffTtlSeconds = 120;
     private const string PendingPrefix = "pending_protocol_activation_";
     private const string LegacyFileName = "pending_protocol_activation.dat";
     private const int MaxPendingFiles = 16;
@@ -53,7 +53,7 @@ internal static class ProtocolActivationHandoff
         {
             string directory = DirectoryPath;
             Directory.CreateDirectory(directory);
-            PruneExpired(directory);
+            PruneExpired(directory, reserveSlot: true);
             string target = Path.Combine(directory,
                 PendingPrefix + Guid.NewGuid().ToString("N") + ".dat");
             byte[]? cipher = DpapiStorageHelper.ProtectBytes(plain, Entropy, "Osmium protocol activation", false);
@@ -91,8 +91,15 @@ internal static class ProtocolActivationHandoff
         finally
         {
             CryptographicOperations.ZeroMemory(plain);
-            if (tempPath != null) DpapiStorageHelper.SecureDeleteFile(tempPath);
+            if (tempPath != null) DeleteHandoff(tempPath);
         }
+    }
+
+    private static void DeleteHandoff(string path)
+    {
+        try { File.Delete(path); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     private static void ReportSaveFailure(Exception error) =>
@@ -125,14 +132,15 @@ internal static class ProtocolActivationHandoff
         return files;
     }
 
-    private static void PruneExpired(string directory)
+    private static void PruneExpired(string directory, bool reserveSlot = false)
     {
         var files = PendingFiles(directory);
-        if (files.Count > MaxPendingFiles)
+        var limit = reserveSlot ? MaxPendingFiles - 1 : MaxPendingFiles;
+        if (files.Count > limit)
         {
-            foreach (string path in files.Take(files.Count - MaxPendingFiles))
+            foreach (string path in files.Take(files.Count - limit))
             {
-                DpapiStorageHelper.SecureDeleteFile(path);
+                DeleteHandoff(path);
             }
             files = PendingFiles(directory);
         }
@@ -140,7 +148,7 @@ internal static class ProtocolActivationHandoff
         {
             if (!TryRead(path, out var entry) || entry == null)
             {
-                DpapiStorageHelper.SecureDeleteFile(path);
+                DeleteHandoff(path);
             }
         }
     }
@@ -150,7 +158,10 @@ internal static class ProtocolActivationHandoff
         entry = null;
         try
         {
-            byte[] cipher = File.ReadAllBytes(path);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (stream.Length is <= 0 or > 16384) return true;
+            byte[] cipher = new byte[(int)stream.Length];
+            stream.ReadExactly(cipher);
             byte[]? plain = DpapiStorageHelper.UnprotectBytes(cipher, Entropy);
             if (plain == null) return true;
             try
@@ -180,7 +191,7 @@ internal static class ProtocolActivationHandoff
                 }
 
                 long age = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - created;
-                if (age is < 0 or > HandoffTtlSeconds ||
+                if (age is < 0 or >= HandoffTtlSeconds ||
                     string.IsNullOrWhiteSpace(rawUri) ||
                     !OsmiumUrlSchema.TryGetUri(rawUri, out var uri) ||
                     !OsmiumUrlSchema.TryParse(uri, out _))
@@ -251,7 +262,7 @@ internal static class ProtocolActivationHandoff
             }
             finally
             {
-                DpapiStorageHelper.SecureDeleteFile(consumed);
+                DeleteHandoff(consumed);
             }
         }
         return null;
@@ -264,9 +275,9 @@ internal static class ProtocolActivationHandoff
         foreach (string path in PendingFiles(directory))
         {
             if (TryRead(path, out var entry) && entry != null &&
-                string.Equals(entry.Uri.AbsoluteUri, target, StringComparison.OrdinalIgnoreCase))
+                string.Equals(entry.Uri.AbsoluteUri, target, StringComparison.Ordinal))
             {
-                DpapiStorageHelper.SecureDeleteFile(path);
+                DeleteHandoff(path);
             }
         }
     }
@@ -279,7 +290,7 @@ internal static class ProtocolActivationHandoff
         {
             foreach (string path in Directory.EnumerateFiles(directory, "pending_protocol_activation*"))
             {
-                DpapiStorageHelper.SecureDeleteFile(path);
+                DeleteHandoff(path);
             }
         }
         catch (IOException)

@@ -14,7 +14,7 @@ class SecureStorageService {
   static const _pendingLoginTicketsKey = 'osmium_pending_login_tickets_v1';
   static const _consumedLoginTicketsKey = 'osmium_consumed_login_tickets_v1';
   static const _maxPendingLoginTickets = 4;
-  static const _loginTicketTtl = Duration(minutes: 10);
+  static const _loginTicketTtl = LoginTicket.lifetime;
   Future<void> _ticketTail = Future<void>.value();
   final _inFlightLoginTickets = <String>{};
   final _consumedLoginTickets = <String, int>{};
@@ -44,16 +44,15 @@ class SecureStorageService {
     final created = ticket.createdAtMs;
     if (created <= 0) return false;
     final age = DateTime.now().millisecondsSinceEpoch - created;
-    return age > _loginTicketTtl.inMilliseconds || age < -60000;
+    return age >= _loginTicketTtl.inMilliseconds || age < 0;
   }
 
   bool _isConsumed(LoginTicket ticket) =>
-      _consumedLoginTickets.containsKey(ticket.ticket) ||
-      _consumedLoginTickets.containsKey(_identity(ticket));
+      _consumedLoginTickets.containsKey(ticket.replayKey);
 
   static String encodeConsumedLoginTickets(Map<String, int> tickets) =>
       jsonEncode([
-        for (final entry in tickets.entries)
+        for (final entry in tickets.entries.toList().reversed.take(128))
           {'ticket': entry.key, 'consumed_at': entry.value},
       ]);
 
@@ -70,6 +69,7 @@ class SecureStorageService {
   Future<Map<String, int>?> _loadConsumedTicketsUnlocked() async {
     try {
       final raw = await _storage.read(key: _consumedLoginTicketsKey);
+      if (raw != null && raw.length > 32768) return null;
       if (raw == null || raw.isEmpty) return <String, int>{};
       final decoded = jsonDecode(raw);
       if (decoded is! List) return <String, int>{};
@@ -81,8 +81,9 @@ class SecureStorageService {
         final at = int.tryParse(value['consumed_at']?.toString() ?? '') ?? 0;
         final age = now - at;
         if (ticket.isNotEmpty && at > 0 &&
-            age >= 0 && age <= _loginTicketTtl.inMilliseconds) {
-          valid[ticket] = at;
+            age >= 0 && age < _loginTicketTtl.inMilliseconds) {
+          final digest = LoginTicket.storedDigest(ticket);
+          if (digest != null) valid[digest] = at;
         }
       }
       return valid;
@@ -243,7 +244,7 @@ class SecureStorageService {
       });
 
   Future<bool?> beginLoginTicket(LoginTicket ticket) async {
-    final identity = _identity(ticket);
+    final identity = ticket.replayKey;
     if (_isExpired(ticket) || _inFlightLoginTickets.contains(identity)) {
       return false;
     }
@@ -274,7 +275,7 @@ class SecureStorageService {
     LoginTicket ticket, {
     required bool consumed,
   }) async {
-    final identity = _identity(ticket);
+    final identity = ticket.replayKey;
     _inFlightLoginTickets.remove(identity);
     if (!consumed) return true;
     try {
@@ -284,7 +285,7 @@ class SecureStorageService {
         _consumedLoginTickets
           ..clear()
           ..addAll(loaded);
-        _consumedLoginTickets[ticket.ticket] = DateTime.now().millisecondsSinceEpoch;
+        _consumedLoginTickets[ticket.replayKey] = DateTime.now().millisecondsSinceEpoch;
         try {
           await _persistConsumedTickets();
         } catch (_) {

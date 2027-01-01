@@ -68,6 +68,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
 
   String get apiBaseUrl => _apiBaseUrl;
 
+  int _authenticationRevision = 0;
+
   void setApiBaseUrl(String baseUrl) {
     var trimmed = baseUrl.trim();
     while (trimmed.endsWith('/')) {
@@ -82,6 +84,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       _rotateInFlight = null;
     }
     if (trimmed == _apiBaseUrl) return;
+    _authenticationRevision++;
     mailDelivery.cancel();
     _apiBaseUrl = trimmed;
     _dio.options.baseUrl = trimmed;
@@ -2559,6 +2562,14 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     required DeviceIdentity identity,
     Map<String, String>? agreementHeaders,
   }) async {
+    final revision = _authenticationRevision;
+    if (isLoggedIn || !agreements.accepted) {
+      return AccountApiResult(
+        ok: false,
+        httpStatusCode: isLoggedIn ? 409 : 428,
+        message: isLoggedIn ? 'already_authenticated' : 'agreements_required',
+      );
+    }
     if (LoginTicket.tryParse(
       Uri(
         scheme: 'osmium',
@@ -2592,9 +2603,23 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
           headers: agreementHeaders,
         ),
       );
+      if (revision != _authenticationRevision || isLoggedIn || !agreements.accepted) {
+        return const AccountApiResult(
+          ok: false,
+          httpStatusCode: 409,
+          message: 'account_changed',
+        );
+      }
       final parsed = _parseEnvelope<AccountSessionData>(
         resp,
-        AccountSessionData.fromLoginPayload,
+        (data) {
+          if (resp.statusCode != 200 || resp.data is! Map ||
+              resp.data['code'] != OsmiumErrorCode.ok ||
+              !LoginTicket.acceptsSession(data, identity.deviceId)) {
+            throw const FormatException('invalid_login_session');
+          }
+          return AccountSessionData.fromLoginPayload(data);
+        },
       );
       if (parsed.needsCaptcha || parsed.requiresTwoFa) return parsed;
       if (!parsed.ok) {
@@ -2616,6 +2641,12 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         );
       }
       return await _finishSignIn(parsed, parsed.data);
+    } on FormatException {
+      return const AccountApiResult(
+        ok: false,
+        httpStatusCode: 403,
+        message: 'invalid_login_ticket',
+      );
     } catch (e) {
       return AccountApiResult(
         ok: false,
@@ -2633,6 +2664,14 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     required DeviceIdentity identity,
     Map<String, String>? agreementHeaders,
   }) async {
+    final revision = _authenticationRevision;
+    if (isLoggedIn || !agreements.accepted) {
+      return AccountApiResult(
+        ok: false,
+        httpStatusCode: isLoggedIn ? 409 : 428,
+        message: isLoggedIn ? 'already_authenticated' : 'agreements_required',
+      );
+    }
     final queued = await _secureStorage.enqueueLoginTicket(ticket);
     if (queued == null) {
       return const AccountApiResult(
@@ -2678,6 +2717,14 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       );
     }
     try {
+      if (revision != _authenticationRevision || isLoggedIn || !agreements.accepted) {
+        await _secureStorage.completeLoginTicket(current, consumed: false);
+        return const AccountApiResult(
+          ok: false,
+          httpStatusCode: 409,
+          message: 'account_changed',
+        );
+      }
       final result = await loginWithTicket(
         ticket: current.ticket,
         state: current.state,
@@ -2693,7 +2740,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
           result.message == 'unsupported_ticket_exchange' ||
           result.message == 'invalid_login_ticket' ||
           result.code == OsmiumErrorCode.ticketExpired ||
-          result.httpStatusCode == 410 ||
+          const {400, 401, 403, 410}.contains(result.httpStatusCode) ||
           normalizedError.contains('TICKET_EXPIRED') ||
           normalizedError.contains('TICKET_REPLAY'));
       final persisted = await _secureStorage.completeLoginTicket(
@@ -2926,6 +2973,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     encode: (session) => session.toSecureJson(),
     decode: AccountSessionData.fromStoredJson,
     publish: (session) {
+      _authenticationRevision++;
       if (_session?.stoken != session?.stoken) _rotateInFlight = null;
       if (_session?.userId != session?.userId) mailDelivery.cancel();
       _session = session?.copyWith(serviceUrl: _apiBaseUrl);
@@ -3427,6 +3475,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   }
 
   void dispose() {
+    _authenticationRevision++;
     mailDelivery.cancel();
     mailDelivery.onRejected = null;
     CrashReports.detach(this);

@@ -62,16 +62,17 @@ final class OsmiumNativeBridge: NSObject, FlutterStreamHandler, FlutterSceneLife
   }
 
   private func isSupportedDeepLink(_ url: URL) -> Bool {
-    guard url.scheme?.lowercased() == "osmium",
+    guard url.absoluteString.utf8.count <= 4096, url.scheme?.lowercased() == "osmium",
+          url.user == nil, url.password == nil, url.port == nil, url.fragment == nil,
           let host = url.host?.lowercased(),
           ["qr-login", "oauth-done", "login"].contains(host) else { return false }
     let forbidden = Set(["key", "login_key", "loginkey", "totp", "otp",
-                         "two_fa_token", "twofatoken"])
+                         "two_fa_token", "twofatoken", "password", "device_secret", "stoken", "ltoken"])
     let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
     guard let components else { return false }
     if host == "login" {
-      guard url.user == nil, url.port == nil, url.fragment == nil,
-            url.path.isEmpty,
+      guard url.absoluteString.utf8.count <= 256, !url.absoluteString.contains("%"),
+            url.path.isEmpty || url.path == "/",
             components.queryItems?.count == 2,
             Set(components.queryItems?.map(\.name) ?? []) == Set(["ticket", "state"]),
             components.queryItems?.allSatisfy({ !($0.value ?? "").isEmpty }) == true else {

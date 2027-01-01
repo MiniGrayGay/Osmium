@@ -99,7 +99,7 @@ internal static class DeploymentCli
         try
         {
             Console.InputEncoding = new UTF8Encoding(false, true);
-            string? key = ReadSecretLine(2048);
+            string? key = ReadSecretLine(128);
             if (key == null || !IsLoginKeyInput(key))
                 return Error("Cli_Input", 2);
 
@@ -222,16 +222,31 @@ internal static class DeploymentCli
 
     private static string? ReadSecretLine(int maxLength)
     {
-        string? line = Console.ReadLine();
-        if (line == null || line.Length == 0 || line.Length > maxLength || line.Any(char.IsControl)) return null;
-        return line.Trim();
+        var line = new char[maxLength];
+        try
+        {
+            var length = 0;
+            while (true)
+            {
+                int next = Console.In.Read();
+                if (next is -1 or '\n' or '\r')
+                {
+                    if (next == '\r' && Console.In.Peek() == '\n') Console.In.Read();
+                    return length == 0 ? null : new string(line, 0, length);
+                }
+                if (length >= maxLength || next < 33 || next > 126) return null;
+                line[length++] = (char)next;
+            }
+        }
+        finally { Array.Clear(line); }
     }
 
     private static bool IsLoginKeyInput(string value) =>
-        value.Length is >= 8 and <= 2048 && !value.Any(char.IsWhiteSpace);
+        value.Length is >= 24 and <= 128 && value.StartsWith("osmk_", StringComparison.Ordinal) &&
+        value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
     private static bool IsTotpInput(string value) =>
-        value.Length is 6 or 8 && value.All(char.IsAsciiDigit);
+        value.Length == 6 && value.All(char.IsAsciiDigit);
 
     private static int AccountResult(AccountApiResult<AccountLoginSessionData> result, AccountService account,
         string? factor = null)

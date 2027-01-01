@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 /// A platform-neutral view of an Osmium account session.
 ///
 /// The desktop and mobile clients still keep their platform-specific session
@@ -257,46 +259,52 @@ class LoginTicket {
   final String state;
   final int createdAtMs;
 
-  static const _forbidden = {
-    'key',
-    'login_key',
-    'loginkey',
-    'totp',
-    'otp',
-    'two_fa_token',
-    'twofatoken',
-  };
+  static const lifetime = Duration(minutes: 2);
+  static final _ticket = RegExp(r'^lticket_[A-Za-z0-9_-]{43}$');
+  static final _state = RegExp(r'^[A-Za-z0-9_-]{22,128}$');
+  static final _digest = RegExp(r'^[a-f0-9]{64}$');
+
+  String get replayKey => digest(ticket);
+  static String digest(String value) => sha256.convert(utf8.encode(value)).toString();
+
+  static String? storedDigest(String value) {
+    if (_digest.hasMatch(value)) return value;
+    final raw = value.split('\u0000').first;
+    return _ticket.hasMatch(raw) ? digest(raw) : null;
+  }
 
   static LoginTicket? tryParse(String raw) {
-    final trimmed = raw.replaceAll(RegExp(r'[\u0000-\u001F\u007F]'), '').trim();
-    if (trimmed.isEmpty || trimmed.length > 2048) return null;
-    final uri = Uri.tryParse(trimmed);
-    if (uri == null || uri.scheme.toLowerCase() != 'osmium' ||
-        uri.host.toLowerCase() != 'login' || uri.userInfo.isNotEmpty ||
-        uri.hasPort || uri.fragment.isNotEmpty || uri.path.isNotEmpty) {
+    if (raw.length > 256 || raw.contains(RegExp(r'[^A-Za-z0-9:/?&=_-]'))) {
       return null;
     }
-    final allParams = uri.queryParametersAll;
-    const allowed = {'ticket', 'state'};
-    if (allParams.length != allowed.length ||
-        allParams.keys.any((key) => !allowed.contains(key)) ||
-        allParams.values.any((values) => values.length != 1) ||
-        allParams.keys.any((key) => _forbidden.contains(key.toLowerCase()))) {
-      return null;
-    }
-    final queryTicket = allParams['ticket']?.single.trim() ?? '';
-    final state = allParams['state']?.single.trim() ?? '';
-    final ticket = queryTicket;
-    if (ticket.isEmpty || ticket.length > 1024 || state.isEmpty ||
-        ticket.contains(RegExp(r'[\u0000-\u001F\u007F&=#?]')) ||
-        state.length > 512 ||
-        state.contains(RegExp(r'[\u0000-\u001F\u007F&=#?]'))) return null;
+    final queryIndex = raw.indexOf('?');
+    if (queryIndex < 0) return null;
+    final route = raw.substring(0, queryIndex).toLowerCase();
+    if (route != 'osmium://login' && route != 'osmium://login/') return null;
+    final parts = raw.substring(queryIndex + 1).split('&');
+    if (parts.length != 2) return null;
+    final first = parts[0].startsWith('ticket=') ? 0 : 1;
+    if (!parts[first].startsWith('ticket=') ||
+        !parts[1 - first].startsWith('state=')) return null;
+    final ticket = parts[first].substring(7);
+    final state = parts[1 - first].substring(6);
+    if (!_ticket.hasMatch(ticket) || !_state.hasMatch(state)) return null;
     return LoginTicket(
       ticket,
       state: state,
       createdAtMs: DateTime.now().millisecondsSinceEpoch,
     );
   }
+
+  static bool acceptsSession(Map<String, dynamic> data, String deviceId) =>
+      data['token_scope'] == 'client' &&
+      data['device_id'] == deviceId &&
+      data['device_id_reassigned'] == false &&
+      data['user_id'] is String && (data['user_id'] as String).trim().isNotEmpty &&
+      data['stoken'] is String && (data['stoken'] as String).startsWith('st_') &&
+      data['ltoken'] is String && (data['ltoken'] as String).startsWith('lt_') &&
+      data['stoken_expires_in'] is int && (data['stoken_expires_in'] as int) > 0 &&
+      data['ltoken_expires_in'] is int && (data['ltoken_expires_in'] as int) > 0;
 
   @override
   String toString() =>

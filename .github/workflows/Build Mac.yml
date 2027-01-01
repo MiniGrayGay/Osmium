@@ -126,19 +126,19 @@ jobs:
           security unlock-keychain -p "$keychain_pwd" "$keychain_path"
 
           printf '%s' "$MACOS_APPSTORE_CERT_P12" | base64 --decode > "$RUNNER_TEMP/appstore.p12"
-          security import "$RUNNER_TEMP/appstore.p12" -P "$MACOS_APPSTORE_CERT_PWD" -A -t cert -f pkcs12 -k "$keychain_path"
+          security import "$RUNNER_TEMP/appstore.p12" -P "$MACOS_APPSTORE_CERT_PWD" -T /usr/bin/codesign -T /usr/bin/productsign -T /usr/bin/productbuild -T /usr/bin/pkgbuild -t cert -f pkcs12 -k "$keychain_path"
 
           printf '%s' "$MACOS_INSTALLER_CERT_P12" | base64 --decode > "$RUNNER_TEMP/installer.p12"
-          security import "$RUNNER_TEMP/installer.p12" -P "$MACOS_INSTALLER_CERT_PWD" -A -t cert -f pkcs12 -k "$keychain_path"
+          security import "$RUNNER_TEMP/installer.p12" -P "$MACOS_INSTALLER_CERT_PWD" -T /usr/bin/codesign -T /usr/bin/productsign -T /usr/bin/productbuild -T /usr/bin/pkgbuild -t cert -f pkcs12 -k "$keychain_path"
 
           if [ -n "$MACOS_DIRECT_CERT_P12" ]; then
             printf '%s' "$MACOS_DIRECT_CERT_P12" | base64 --decode > "$RUNNER_TEMP/direct.p12"
-            security import "$RUNNER_TEMP/direct.p12" -P "$MACOS_DIRECT_CERT_PWD" -A -t cert -f pkcs12 -k "$keychain_path"
+            security import "$RUNNER_TEMP/direct.p12" -P "$MACOS_DIRECT_CERT_PWD" -T /usr/bin/codesign -T /usr/bin/productsign -T /usr/bin/productbuild -T /usr/bin/pkgbuild -t cert -f pkcs12 -k "$keychain_path"
           fi
 
           if [ -n "$MACOS_DEVELOPER_ID_INSTALLER_CERT_P12" ]; then
             printf '%s' "$MACOS_DEVELOPER_ID_INSTALLER_CERT_P12" | base64 --decode > "$RUNNER_TEMP/developer-installer.p12"
-            security import "$RUNNER_TEMP/developer-installer.p12" -P "$MACOS_DEVELOPER_ID_INSTALLER_CERT_PWD" -A -t cert -f pkcs12 -k "$keychain_path"
+            security import "$RUNNER_TEMP/developer-installer.p12" -P "$MACOS_DEVELOPER_ID_INSTALLER_CERT_PWD" -T /usr/bin/codesign -T /usr/bin/productsign -T /usr/bin/productbuild -T /usr/bin/pkgbuild -t cert -f pkcs12 -k "$keychain_path"
           fi
 
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_pwd" "$keychain_path"

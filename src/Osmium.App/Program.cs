@@ -54,6 +54,13 @@ public static class Program
             return;
         }
 
+        if (args.Any(value => value.StartsWith("osmium:", StringComparison.OrdinalIgnoreCase) ||
+                value.Equals("--protocol", StringComparison.OrdinalIgnoreCase)) && FindProtocolUri(args) == null)
+        {
+            Environment.ExitCode = 2;
+            return;
+        }
+
         bool interactive = false;
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
@@ -245,18 +252,20 @@ public static class Program
     internal static Uri? FindProtocolUri(IEnumerable<string>? args)
     {
         if (args == null) return null;
-        foreach (string? argument in args)
+        var arguments = args.Take(3).ToArray();
+        string? value = arguments switch
         {
-            if (OsmiumUrlSchema.TryGetUri(argument, out var uri)) return uri;
-        }
-
-        return null;
+            [var direct] => direct,
+            ["--protocol", var supplied] => supplied,
+            _ => null
+        };
+        return OsmiumUrlSchema.TryGetUri(value, out var uri) ? uri : null;
     }
 
     internal static Uri? FindProtocolUri(AppActivationArguments? activation)
     {
         if (activation?.Data is IProtocolActivatedEventArgs protocol)
-            return protocol.Uri;
+            return OsmiumUrlSchema.TryParse(protocol.Uri, out _) ? protocol.Uri : null;
         if (activation?.Data is ILaunchActivatedEventArgs launch &&
             !string.IsNullOrWhiteSpace(launch.Arguments))
         {

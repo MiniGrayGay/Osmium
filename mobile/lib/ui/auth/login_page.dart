@@ -66,7 +66,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _obscureLoginKey = true;
   String? _loginKeyError;
   bool _loginTicketStarted = false;
-  bool _loginTicketConfirmed = false;
+  String? _loginTicketConfirmedServer;
 
   bool _twoFaVisible = false;
   bool _twoFaSubmitting = false;
@@ -219,7 +219,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     }
     final app = ref.read(appControllerProvider);
     final accountSvc = ref.read(accountServiceProvider);
-    if (!_loginTicketConfirmed) {
+    final server = accountSvc.apiBaseUrl;
+    if (_loginTicketConfirmedServer != server) {
       final confirmed = await showMiuixConfirmDialog(
         context: context,
         title: context.l10n.confirmSignIn,
@@ -233,7 +234,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         if (mounted) Navigator.of(context).pop(true);
         return;
       }
-      _loginTicketConfirmed = true;
+      if (accountSvc.apiBaseUrl != server || accountSvc.isLoggedIn) {
+        await accountSvc.discardLoginTicket(ticket);
+        if (mounted) Navigator.of(context).pop(true);
+        return;
+      }
+      _loginTicketConfirmedServer = server;
     }
     setState(() {
       _loginKeySubmitting = true;

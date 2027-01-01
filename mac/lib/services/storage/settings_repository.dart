@@ -20,38 +20,25 @@ class SettingsRepository {
   );
 
   Future<String> _readDeviceSecret(SharedPreferences prefs) async {
-    var secret = '';
-    try {
-      secret = (await _secretStorage.read(key: _kDeviceSecret) ?? '').trim();
-    } catch (_) {}
+    final secret = (await _secretStorage.read(key: _kDeviceSecret) ?? '').trim();
+    if (secret.length >= 16) {
+      if (prefs.containsKey(_kDeviceSecret)) await prefs.remove(_kDeviceSecret);
+      return secret;
+    }
     final legacy = (prefs.getString(_kDeviceSecret) ?? '').trim();
-    if (secret.length < 16 && legacy.length >= 16) {
-      secret = legacy;
-      try {
-        await _secretStorage.write(key: _kDeviceSecret, value: secret);
-        await prefs.remove(_kDeviceSecret);
-      } catch (_) {}
-    }
-    if (secret.length < 16) {
-      secret = DeviceIdentity.generateDeviceSecret();
-      try {
-        await _secretStorage.write(key: _kDeviceSecret, value: secret);
-        await prefs.remove(_kDeviceSecret);
-      } catch (_) {
-        await prefs.setString(_kDeviceSecret, secret);
-      }
-    }
-    return secret;
+    final next = legacy.length >= 16 ? legacy : DeviceIdentity.generateDeviceSecret();
+    await _writeDeviceSecret(prefs, next);
+    return next;
   }
 
   Future<void> _writeDeviceSecret(SharedPreferences prefs, String secret) async {
-    try {
-      await _secretStorage.write(key: _kDeviceSecret, value: secret);
-      await prefs.remove(_kDeviceSecret);
-    } catch (_) {
-      await prefs.setString(_kDeviceSecret, secret);
+    await _secretStorage.write(key: _kDeviceSecret, value: secret);
+    if (await _secretStorage.read(key: _kDeviceSecret) != secret) {
+      throw StateError('device_secret_unavailable');
     }
+    await prefs.remove(_kDeviceSecret);
   }
+
   static const _kCustomDeviceName = 'osmium_device_name_custom';
   static const _kSettings = 'osmium_settings_v1';
   static const _kHistory = 'osmium_conn_history_v1';

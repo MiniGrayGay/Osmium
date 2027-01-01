@@ -95,7 +95,8 @@ class HttpLoginTicketExchange implements LoginTicketExchangeAdapter {
       );
     }
     final data = envelope.data;
-    if (data == null) {
+    if (data == null || response.statusCode != 200 || envelope.code != OsmiumErrorCode.ok ||
+        !LoginTicket.acceptsSession(data, identity.deviceId)) {
       return AccountApiResult(
         ok: false,
         httpStatusCode: envelope.httpStatusCode,

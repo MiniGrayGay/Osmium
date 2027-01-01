@@ -22,7 +22,7 @@
 namespace {
 constexpr int kBrokerWaitMs = 15000;
 constexpr size_t kMaximumResponseBytes = 1024 * 1024;
-constexpr size_t kMaximumSecretBytes = 1024;
+constexpr size_t kMaximumSecretBytes = 128;
 using Clock = std::chrono::steady_clock;
 
 void SecureClear(std::string* value) {
@@ -213,6 +213,13 @@ std::optional<std::string> SendRequest(const std::string& path,
     close(fd);
     return std::nullopt;
   }
+  struct ucred peer {};
+  socklen_t peer_size = sizeof(peer);
+  if (getsockopt(fd, SOL_SOCKET, SO_PEERCRED, &peer, &peer_size) != 0 ||
+      peer_size != sizeof(peer) || peer.uid != getuid()) {
+    close(fd);
+    return std::nullopt;
+  }
   std::string framed = request + "\n";
   const bool wrote = WriteAll(fd, framed, deadline);
   SecureClear(&framed);
@@ -355,7 +362,9 @@ std::optional<std::string> RequestWithColdStart(const char* argv0,
     std::string request = "{\"auth\":\"" + *token + "\",\"payload\":" +
                           payload + "}";
     SecureClear(&*token);
-    const auto response = SendRequest(*path, request, kBrokerWaitMs);
+    const int timeout = payload.find("\"factor\":\"email\"") != std::string::npos
+                            ? 150000 : kBrokerWaitMs;
+    const auto response = SendRequest(*path, request, timeout);
     SecureClear(&request);
     return response;
   };
@@ -426,6 +435,7 @@ int main(int argc, char** argv) {
   }
   const std::string first(argv[1]);
   if (IsOsmiumUri(first)) {
+    if (argc != 2 || first.size() > 4096) return 2;
     return OpenUri(argv[0], argv[1]) ? 0 : 1;
   }
   if (first != "account") {
@@ -460,7 +470,8 @@ int main(int argc, char** argv) {
   }
   const bool whoami = !login_key && !login_ticket;
   if (!json || (login_key && login_ticket) ||
-      (login_key && (!key_stdin || !accept_agreements || (code_stdin && email_code_stdin))) ||
+      (login_key && (!key_stdin || !accept_agreements || ticket_stdin || state_stdin ||
+                     (code_stdin && email_code_stdin))) ||
       (login_ticket && (!ticket_stdin || !state_stdin || !accept_agreements ||
                         key_stdin || code_stdin || email_code_stdin)) ||
       (whoami && (key_stdin || code_stdin || email_code_stdin || ticket_stdin ||
@@ -495,18 +506,33 @@ int main(int argc, char** argv) {
       std::cerr << "login key must be provided on stdin\n";
       return 2;
     }
+    auto build_request = [&](const std::string& code) {
+      std::string payload = "{\"command\":\"account.login-key\",\"login_key\":\"" +
+                            JsonEscape(key) + "\",\"code\":\"" + JsonEscape(code) +
+                            "\",\"json\":true,\"accept_agreements\":true";
+      if (email_code_stdin) payload += ",\"factor\":\"email\"";
+      payload += ",\"request_id\":\"" + RequestId() + "\"}";
+      return payload;
+    };
+    if (email_code_stdin) {
+      auto start = build_request("");
+      const auto result = RequestWithColdStart(argv[0], start);
+      SecureClear(&start);
+      if (!result || *result != "{\"ok\":true,\"awaiting_email\":true}") {
+        SecureClear(&key);
+        if (!result) return 1;
+        std::cout << *result << '\n';
+        return IsFailureResponse(*result) ? 1 : 0;
+      }
+    }
     std::string code;
     if ((code_stdin || email_code_stdin) && !ReadSecretLine(&code)) {
-      // A caller may pass --code-stdin for passwordless accounts that never
-      // reach two-factor verification. Leave the inline code empty and let
-      // the broker report whether a code is actually required.
-      code.clear();
+      SecureClear(&key);
+      SecureClear(&code);
+      std::cerr << "verification code required on stdin\n";
+      return 2;
     }
-    request = "{\"command\":\"account.login-key\",\"login_key\":\"" +
-              JsonEscape(key) + "\",\"code\":\"" + JsonEscape(code) +
-              "\",\"json\":true,\"accept_agreements\":true";
-    if (email_code_stdin) request += ",\"factor\":\"email\"";
-    request += ",\"request_id\":\"" + RequestId() + "\"}";
+    request = build_request(code);
     SecureClear(&key);
     SecureClear(&code);
   }

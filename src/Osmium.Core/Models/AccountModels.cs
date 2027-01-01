@@ -299,6 +299,9 @@ public sealed record AvatarReviewInfo(
 
 public sealed class AccountLoginSessionData
 {
+    [JsonPropertyName("token_scope")]
+    public string TokenScope { get; set; } = string.Empty;
+
     [JsonPropertyName("avatar_review")]
     public AvatarReviewInfo? AvatarReview { get; set; }
 

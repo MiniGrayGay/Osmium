@@ -50,10 +50,12 @@ class _LoginTicketConfirmSheetState
   bool _started = false;
   bool _retryable = true;
   bool _confirmed = false;
+  late final String _initialServer;
 
   @override
   void initState() {
     super.initState();
+    _initialServer = _account.apiBaseUrl;
     _account.agreements.addListener(_onAgreementsChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_bootstrap());
@@ -117,6 +119,10 @@ class _LoginTicketConfirmSheetState
 
   Future<void> _exchange() async {
     if (!mounted || _started || !_confirmed) return;
+    if (_initialServer != _account.apiBaseUrl || _account.isLoggedIn) {
+      Navigator.of(context).pop(false);
+      return;
+    }
     _started = true;
     setState(() {
       _stage = _LoginTicketStage.loading;

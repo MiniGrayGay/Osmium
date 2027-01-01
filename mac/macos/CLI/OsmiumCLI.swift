@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import Darwin
 
 // Keep this key and JSON shape in lockstep with
 // shared/osmium_network/lib/account_vault.dart (`AccountVault`). The CLI is a
@@ -71,18 +72,18 @@ private struct DeviceIdentity {
 
   static func loadOrCreate() throws -> DeviceIdentity {
     let defaults = UserDefaults(suiteName: appBundleIdentifier) ?? .standard
-    var id = defaults.string(forKey: "osmium_device_id") ?? ""
+    var id = defaults.string(forKey: "flutter.osmium_device_id") ?? defaults.string(forKey: "osmium_device_id") ?? ""
     if id.filter(\.isNumber).count != 9 {
       id = String(Int.random(in: 1...9)) + String((0..<8).map { _ in Int.random(in: 0...9) }.map(String.init).joined())
-      defaults.set(id, forKey: "osmium_device_id")
     } else {
       id = String(id.filter(\.isNumber))
     }
 
+    defaults.set(id, forKey: "flutter.osmium_device_id")
     var secret = (try FlutterKeychain.readString(account: deviceSecretKey) ?? "")
       .trimmingCharacters(in: .whitespacesAndNewlines)
     if secret.count < 16 {
-      let legacy = (defaults.string(forKey: "osmium_device_secret") ?? "")
+      let legacy = (defaults.string(forKey: "flutter.osmium_device_secret") ?? defaults.string(forKey: "osmium_device_secret") ?? "")
         .trimmingCharacters(in: .whitespacesAndNewlines)
       if legacy.count >= 16 {
         secret = legacy
@@ -103,12 +104,14 @@ private struct DeviceIdentity {
       defaults.removeObject(forKey: "osmium_device_secret")
     }
 
-    let savedName = defaults.string(forKey: "osmium_device_name")?.trimmingCharacters(in: .whitespacesAndNewlines)
+    defaults.removeObject(forKey: "flutter.osmium_device_secret")
+    defaults.removeObject(forKey: "osmium_device_secret")
+    let savedName = defaults.string(forKey: "flutter.osmium_device_name")?.trimmingCharacters(in: .whitespacesAndNewlines)
     let name = (savedName?.isEmpty == false ? savedName! : nil)
       ?? Host.current().localizedName
       ?? ProcessInfo.processInfo.hostName
-    if defaults.string(forKey: "osmium_device_name") == nil {
-      defaults.set(name, forKey: "osmium_device_name")
+    if defaults.string(forKey: "flutter.osmium_device_name") == nil {
+      defaults.set(name, forKey: "flutter.osmium_device_name")
     }
     return DeviceIdentity(id: id, name: name, secret: secret)
   }
@@ -191,24 +194,49 @@ private struct HTTPResponse {
   let body: [String: Any]
 }
 
+private final class RedirectPolicy: NSObject, URLSessionTaskDelegate {
+  func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                  newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+    completionHandler(nil)
+  }
+}
+
 private final class APIClient {
   let baseURL: URL
   let session: URLSession
 
   init() throws {
-    let raw = ProcessInfo.processInfo.environment["OSMIUM_API_BASE_URL"] ?? defaultAPIBaseURL
-    guard let url = URL(string: raw.trimmingCharacters(in: CharacterSet(charactersIn: "/"))) else {
-      throw CLIError.message("invalid_api_base_url")
+    let defaults = UserDefaults(suiteName: appBundleIdentifier) ?? .standard
+    var selected = defaultAPIBaseURL
+    if let text = defaults.string(forKey: "flutter.osmium_settings_v1") {
+      guard let settings = try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any] else {
+        throw CLIError.message("invalid_server_settings")
+      }
+      if let configured = settings["signalingServerOverride"] as? String, !configured.isEmpty {
+        selected = configured.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+      }
     }
-    guard url.scheme?.lowercased() == "https", url.host != nil, url.user == nil,
-          url.query == nil, url.fragment == nil else {
+    if let configured = ProcessInfo.processInfo.environment["OSMIUM_API_BASE_URL"],
+       configured.trimmingCharacters(in: CharacterSet(charactersIn: "/")) != selected {
+      throw CLIError.message("server_selection_mismatch")
+    }
+    guard let url = URL(string: selected), url.scheme?.lowercased() == "https",
+          let host = url.host, !host.isEmpty, url.user == nil, url.password == nil,
+          url.query == nil, url.fragment == nil, url.path.isEmpty else {
       throw CLIError.message("api_base_url_must_be_https")
     }
     baseURL = url
     let configuration = URLSessionConfiguration.ephemeral
     configuration.timeoutIntervalForRequest = 20
     configuration.timeoutIntervalForResource = 30
-    session = URLSession(configuration: configuration)
+    configuration.httpShouldSetCookies = false
+    configuration.urlCredentialStorage = nil
+    configuration.urlCache = nil
+    session = URLSession(configuration: configuration, delegate: RedirectPolicy(), delegateQueue: nil)
+  }
+
+  deinit {
+    session.invalidateAndCancel()
   }
 
   func get(_ path: String) throws -> HTTPResponse {
@@ -281,7 +309,8 @@ private final class APIClient {
         result = .failure(error)
         return
       }
-      guard let http = response as? HTTPURLResponse, let data,
+      guard let http = response as? HTTPURLResponse, http.url == url, !(300..<400).contains(http.statusCode),
+            let data, data.count <= 4194304,
             let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
       else {
         result = .failure(CLIError.invalidResponse)
@@ -359,7 +388,7 @@ struct OsmiumCLI {
     } catch let error as CLIError {
       output.failure(error)
     } catch {
-      output.failure(.message(error.localizedDescription))
+      output.failure(.message("account_operation_failed"))
     }
   }
 
@@ -392,9 +421,16 @@ struct OsmiumCLI {
       "--key-stdin", "--code-stdin", "--email-code-stdin", "--accept-agreements", "--json",
     ]
     for argument in arguments.dropFirst(2) where !allowedArguments.contains(argument) {
-      throw CLIError.usage("unsupported argument: \(argument); verification codes must be read from stdin")
+      throw CLIError.usage("unsupported argument: use --help")
     }
-    guard let key = readSecretInput(), !key.isEmpty else {
+    let original = try FlutterKeychain.read()
+    if let token = original?["stoken"] as? String, !token.isEmpty {
+      let expiry = (original?["stoken_expires_at"] as? NSNumber)?.intValue ?? 0
+      guard expiry > 0 && expiry <= Int(Date().timeIntervalSince1970) else {
+        throw CLIError.message("already_authenticated")
+      }
+    }
+    guard let key = readSecretInput(), key.hasPrefix("osmk_"), key.count >= 24 else {
       throw CLIError.message("missing_login_key")
     }
     let api = try APIClient()
@@ -426,7 +462,7 @@ struct OsmiumCLI {
         guard sent.status == 200, sent.body["ok"] as? Bool == true else {
           throw serverError(sent, fallback: "email_2fa_delivery_failed")
         }
-        guard let emailCode = readSecretInput(), !emailCode.isEmpty else {
+        guard let emailCode = readSecretInput(limit: 6), emailCode.count == 6, emailCode.utf8.allSatisfy({ (48...57).contains($0) }) else {
           throw CLIError.message("missing_email_code")
         }
         response = try api.post("/api/auth/login/2fa/verify", body: [
@@ -436,7 +472,7 @@ struct OsmiumCLI {
         ], headers: consent.headers)
         envelope = response.body
       } else if codeFromStdin {
-        guard let code = readSecretInput(), !code.isEmpty else {
+        guard let code = readSecretInput(limit: 6), code.count == 6, code.utf8.allSatisfy({ (48...57).contains($0) }) else {
           throw CLIError.message("missing_verification_code")
         }
         response = try api.post("/api/auth/login/2fa/verify", body: [
@@ -451,22 +487,25 @@ struct OsmiumCLI {
         throw serverError(response, fallback: "agreements_required")
       }
     }
-    guard envelope["ok"] as? Bool == true,
+    guard response.status == 200, envelope["ok"] as? Bool == true, envelope["code"] as? Int == 0,
           var data = envelope["data"] as? [String: Any],
           let userID = data["user_id"] as? String, !userID.isEmpty,
-          let stoken = data["stoken"] as? String, !stoken.isEmpty,
-          let ltoken = data["ltoken"] as? String, !ltoken.isEmpty else {
+          data["token_scope"] as? String == "client",
+          data["device_id"] as? String == identity.id,
+          let stoken = data["stoken"] as? String, stoken.hasPrefix("st_"),
+          let ltoken = data["ltoken"] as? String, ltoken.hasPrefix("lt_"),
+          let stokenTtl = data["stoken_expires_in"] as? Int, (1...315360000).contains(stokenTtl),
+          let ltokenTtl = data["ltoken_expires_in"] as? Int, (1...315360000).contains(ltokenTtl) else {
       throw serverError(response, fallback: "login_failed")
     }
     let now = Int(Date().timeIntervalSince1970)
-    if let seconds = (data["stoken_expires_in"] as? NSNumber)?.intValue, seconds > 0 {
-      data["stoken_expires_at"] = now + seconds
-    }
-    if let seconds = (data["ltoken_expires_in"] as? NSNumber)?.intValue, seconds > 0 {
-      data["ltoken_expires_at"] = now + seconds
-    }
-    data["_account_service"] = api.baseURL.absoluteString
+    data["stoken_expires_at"] = now + stokenTtl
+    data["ltoken_expires_at"] = now + ltokenTtl
     var root = try FlutterKeychain.read() ?? [:]
+    guard (root["stoken"] as? String) == (original?["stoken"] as? String),
+          try APIClient().baseURL == api.baseURL else {
+      throw CLIError.message("account_changed")
+    }
     let sessionKeys = ["user_id", "email", "recovery_email", "has_recovery_email", "username", "avatar_data",
                        "avatar_review", "stoken", "stoken_expires_at", "ltoken", "ltoken_expires_at",
                        "account_status", "locked", "has_email", "has_password", "two_fa_enabled", "device_id"]
@@ -479,16 +518,28 @@ struct OsmiumCLI {
     output.success(safeUser(root, status: "authenticated"))
   }
 
-  private static func readSecretInput() -> String? {
-    guard let line = readLine() else { return nil }
-    let value = line.trimmingCharacters(in: .whitespacesAndNewlines)
-    return value.isEmpty ? nil : value
+  private static func readSecretInput(limit: Int = 128) -> String? {
+    var bytes: [UInt8] = []
+    defer { bytes.withUnsafeMutableBytes { buffer in
+      if let start = buffer.baseAddress { _ = memset_s(start, buffer.count, 0, buffer.count) }
+    } }
+    while true {
+      let byte = fgetc(stdin)
+      if byte == EOF || byte == 10 { break }
+      if byte == 13 {
+        let next = fgetc(stdin)
+        if next != EOF && next != 10 { return nil }
+        break
+      }
+      guard (33...126).contains(byte), bytes.count < limit else { return nil }
+      bytes.append(UInt8(byte))
+    }
+    return bytes.isEmpty ? nil : String(bytes: bytes, encoding: .ascii)
   }
 
   private static func serverError(_ response: HTTPResponse, fallback: String) -> CLIError {
     let status = response.status
     let numeric = (response.body["code"] as? NSNumber)?.intValue ?? status
-    let message = (response.body["message"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
     let code: String
     switch numeric {
     case 1016: code = "agreements_required"
@@ -501,7 +552,7 @@ struct OsmiumCLI {
     case 3020: code = "two_factor_expired"
     default: code = fallback
     }
-    return .server(code: code, status: status, message: message?.isEmpty == false ? message! : fallback)
+    return .server(code: code, status: status, message: code)
   }
 
   private static func safeUser(_ root: [String: Any], status: String) -> [String: Any] {

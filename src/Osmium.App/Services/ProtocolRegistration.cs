@@ -24,7 +24,7 @@ internal static class ProtocolRegistration
         return false;
     }
 
-    private static string ExpectedCommand(string executable) => $"\"{executable}\" \"%1\"";
+    private static string ExpectedCommand(string executable) => $"\"{executable}\" --protocol \"%1\"";
 
     internal static bool IsRegisteredForCurrentUser()
     {
@@ -91,6 +91,7 @@ internal static class ProtocolRegistration
     {
         try
         {
+            if (!IsRegisteredForCurrentUser()) return true;
             Registry.CurrentUser.DeleteSubKeyTree(ProtocolKey, throwOnMissingSubKey: false);
             return true;
         }

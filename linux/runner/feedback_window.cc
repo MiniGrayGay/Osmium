@@ -9,6 +9,7 @@
 namespace {
 constexpr char kWindow[] = "osmium-feedback-window";
 constexpr char kEntry[] = "https://feedback.osmium.org.cn/client";
+constexpr char kManual[] = "https://web.osmium.org.cn/?feedback=login";
 
 bool Allowed(const char* url) {
   if (!url) return false;
@@ -105,7 +106,18 @@ GtkWidget* Popup(WebKitWebView* source, WebKitNavigationAction* action, gpointer
 }
 
 void Ready(WebKitWebView* view, WebKitLoadEvent phase, gpointer) {
-  if (phase != WEBKIT_LOAD_FINISHED || g_strcmp0(webkit_web_view_get_uri(view), kEntry) != 0) return;
+  if (phase != WEBKIT_LOAD_FINISHED) return;
+  const char* page = webkit_web_view_get_uri(view);
+  const bool entry = g_strcmp0(page, kEntry) == 0;
+  if (!entry && g_strcmp0(page, kManual) != 0) return;
+  const auto* language = static_cast<const char*>(g_object_get_data(G_OBJECT(view), "osmium-language"));
+  if (language) {
+    g_autofree gchar* script = g_strdup_printf(
+        "if (window === top && location.href === '%s') void window.osmiumFeedbackLanguage?.('%s');",
+        entry ? kEntry : kManual, language);
+    webkit_web_view_evaluate_javascript(view, script, -1, nullptr, nullptr, nullptr, nullptr, nullptr);
+  }
+  if (!entry) return;
   g_autofree gchar* source = static_cast<gchar*>(g_object_steal_data(G_OBJECT(view), "osmium-entry-script"));
   if (source) webkit_web_view_evaluate_javascript(view, source, -1, nullptr, nullptr, nullptr, nullptr, nullptr);
 }
@@ -126,7 +138,7 @@ void CloseFeedbackWindow(GtkWindow* parent) {
 }
 
 bool OpenFeedbackWindow(GtkWindow* parent, FlMethodCall* call, const char* title, const char* ticket,
-                        const char* target, FlValue* payload) {
+                        const char* target, FlValue* payload, const char* language) {
   const bool suggest = g_strcmp0(target, "suggest") == 0;
   if (!suggest && g_strcmp0(target, "mine") != 0 && g_strcmp0(target, "report") != 0) return false;
   if (!title || !ticket || !payload || fl_value_get_type(payload) != FL_VALUE_TYPE_UINT8_LIST ||
@@ -147,6 +159,10 @@ bool OpenFeedbackWindow(GtkWindow* parent, FlMethodCall* call, const char* title
   webkit_settings_set_javascript_can_open_windows_automatically(webkit_web_view_get_settings(view), TRUE);
   g_signal_connect(view, "decide-policy", G_CALLBACK(Decide), nullptr);
   g_signal_connect(view, "create", G_CALLBACK(Popup), window);
+  if (language && std::strlen(language) == 5 &&
+      g_regex_match_simple("^[a-z]{2}-[A-Z]{2}$", language, GRegexCompileFlags{}, GRegexMatchFlags{})) {
+    g_object_set_data_full(G_OBJECT(view), "osmium-language", g_strdup(language), g_free);
+  }
   g_signal_connect(view, "load-changed", G_CALLBACK(Ready), nullptr);
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
   std::string script = "if (window === top && location.href === 'https://feedback.osmium.org.cn/client') {";

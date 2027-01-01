@@ -11,6 +11,8 @@ namespace Osmium.App.Views;
 public sealed partial class FeedbackPortalWindow : Window
 {
     private const string EntryUrl = "https://feedback.osmium.org.cn/client";
+    private const string ManualUrl = "https://web.osmium.org.cn/?feedback=login";
+    private const string ManualGuard = "if(window===top && location.href==='" + ManualUrl + "')";
     private const string ScriptGuard = "if(window===top && location.href==='" + EntryUrl + "')";
     private static FeedbackPortalWindow? _active;
     private readonly AccountService _account;
@@ -144,13 +146,27 @@ public sealed partial class FeedbackPortalWindow : Window
 
     private async void PageReady(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs args)
     {
-        if (!IsCurrent || _upload is not { } upload || sender.Source != EntryUrl) return;
-        _upload = null;
+        if (!IsCurrent) return;
+        var page = sender.Source;
+        if (page != EntryUrl && page != ManualUrl) return;
+        var upload = page == EntryUrl ? _upload : null;
+        if (upload is not null) _upload = null;
         if (!args.IsSuccess)
         {
-            Failed();
+            if (upload is not null) Failed();
             return;
         }
+        var language = LocalizationService.ActiveLanguage;
+        var guard = page == EntryUrl ? ScriptGuard : ManualGuard;
+        if (ClientLanguage.Supported.Contains(language, StringComparer.Ordinal))
+        {
+            try
+            {
+                await sender.ExecuteScriptAsync(guard + $" void window.osmiumFeedbackLanguage?.('{language}');");
+            }
+            catch { }
+        }
+        if (!IsCurrent || upload is null || sender.Source != EntryUrl) return;
         LoadingRing.IsActive = false;
         try
         {
@@ -181,7 +197,7 @@ public sealed partial class FeedbackPortalWindow : Window
 
     private async void HandleAuth(CoreWebView2 sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
-        if (!IsCurrent || args.Source != "https://web.osmium.org.cn/?feedback=login" || sender.Source != args.Source) return;
+        if (!IsCurrent || args.Source != ManualUrl || sender.Source != args.Source) return;
         string message;
         try { message = args.TryGetWebMessageAsString(); } catch { return; }
         if (message == "close")
@@ -223,8 +239,9 @@ public sealed partial class FeedbackPortalWindow : Window
         try
         {
             PopupWebView.CoreWebView2?.Navigate("about:blank");
-            if (dismissed)
-                await PortalWebView.CoreWebView2.ExecuteScriptAsync("window.dispatchEvent(new Event('osmium-feedback-auth-closed'));");
+            if (dismissed && IsCurrent && PortalWebView.CoreWebView2.Source == ManualUrl)
+                await PortalWebView.CoreWebView2.ExecuteScriptAsync(
+                    ManualGuard + " window.dispatchEvent(new Event('osmium-feedback-auth-closed'));");
         }
         catch { }
     }

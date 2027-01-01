@@ -224,6 +224,7 @@ class PlatformBridge {
 
   Future<bool> openFeedbackWebView(FeedbackEntry entry, String title) async =>
       await _invoke<bool>('openFeedbackWebView', {
+        'language': appLanguageTag,
         'title': title,
         'ticket': entry.ticket ?? '',
         'target': entry.target.name,
@@ -402,7 +403,7 @@ class PlatformBridge {
       _invoke<Map<Object?, Object?>>('desktopOptions');
 
   Future<void> setMenuLabels() async {
-    if (!Platform.isMacOS) return;
+    if (!Platform.isMacOS && !Platform.isLinux) return;
     await _invoke<void>('setMenuLabels', {
       'show': appStrings.uiTrayShow,
       'quit': appStrings.uiTrayQuit,

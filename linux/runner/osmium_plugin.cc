@@ -763,6 +763,14 @@ void Methods(FlMethodChannel*, FlMethodCall* call, gpointer data) {
       }
     }
     Respond(call, value);
+  } else if (method == "setMenuLabels") {
+    const auto* show = StringArg(call, "show");
+    const auto* quit = StringArg(call, "quit");
+    auto* first = g_object_get_data(G_OBJECT(bridge.window), "osmium-tray-show");
+    auto* last = g_object_get_data(G_OBJECT(bridge.window), "osmium-tray-quit");
+    if (first && show) gtk_menu_item_set_label(GTK_MENU_ITEM(first), show);
+    if (last && quit) gtk_menu_item_set_label(GTK_MENU_ITEM(last), quit);
+    Respond(call);
   } else if (method == "getComputerName") {
     g_autoptr(FlValue) value = fl_value_new_string(g_get_host_name());
     Respond(call, value);
@@ -786,7 +794,9 @@ void Methods(FlMethodChannel*, FlMethodCall* call, gpointer data) {
     RespondBool(call, OpenAgreementWindow(bridge.window, StringArg(call, "title"), StringArg(call, "url")));
   } else if (method == "openFeedbackWebView") {
     if (!OpenFeedbackWindow(bridge.window, call, StringArg(call, "title"), StringArg(call, "ticket"),
-                            StringArg(call, "target"), Argument(call, "payload"))) RespondBool(call, false);
+                            StringArg(call, "target"), Argument(call, "payload"), StringArg(call, "language"))) {
+      RespondBool(call, false);
+    }
   } else if (method == "closeFeedbackWebView") {
     CloseFeedbackWindow(bridge.window);
     Respond(call);

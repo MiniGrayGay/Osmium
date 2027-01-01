@@ -6,13 +6,15 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart' show Icons;
 import 'package:webview_flutter/webview_flutter.dart';
 
+import 'client_locale.dart';
 import 'feedback.dart';
 
 const _entryUrl = 'https://feedback.osmium.org.cn/client';
 const _manualUrl = 'https://web.osmium.org.cn/?feedback=login';
 const _guard = "if (window === top && location.href === '$_entryUrl')";
+const _manualGuard = "if (window === top && location.href === '$_manualUrl')";
 const _dismissed =
-    "window.dispatchEvent(new Event('osmium-feedback-auth-closed'));";
+    "$_manualGuard window.dispatchEvent(new Event('osmium-feedback-auth-closed'));";
 
 bool _allowed(Uri uri, {required bool popup, required bool frame}) {
   if (uri.toString() == 'about:blank') return popup || frame;
@@ -199,12 +201,9 @@ class _FeedbackWebViewState extends State<FeedbackWebView> {
           },
           onPageFinished: (url) {
             if (_closed || popup) return;
-            if (!_sent && url == _entryUrl) {
-              _sent = true;
-              setState(() => _loading = false);
-              unawaited(_sendEntry());
-            } else if (url != _entryUrl &&
-                url.startsWith('https://feedback.osmium.org.cn/')) {
+            if (url == _entryUrl || url == _manualUrl) {
+              unawaited(_preparePage(url));
+            } else if (url.startsWith('https://feedback.osmium.org.cn/')) {
               unawaited(widget.onPortalPageFinished?.call(view));
             }
           },
@@ -225,6 +224,26 @@ class _FeedbackWebViewState extends State<FeedbackWebView> {
 
   void _fail() {
     if (!_closed) setState(() => _failed = true);
+  }
+
+  Future<void> _preparePage(String url) async {
+    final language = ClientLocale.tag(Localizations.localeOf(context));
+    final guard = url == _entryUrl ? _guard : _manualGuard;
+    try {
+      if (await _portal.currentUrl() != url || _closed) return;
+    } catch (_) {
+      if (url == _entryUrl && !_sent) _fail();
+      return;
+    }
+    try {
+      await _portal.runJavaScript(
+        '$guard void window.osmiumFeedbackLanguage?.(${jsonEncode(language)});',
+      );
+    } catch (_) {}
+    if (_closed || url != _entryUrl || _sent) return;
+    _sent = true;
+    setState(() => _loading = false);
+    await _sendEntry();
   }
 
   Future<void> _sendEntry() async {
@@ -331,7 +350,9 @@ class _FeedbackWebViewState extends State<FeedbackWebView> {
     if (_closed) return;
     setState(() => _popup = null);
     try {
-      await _portal.runJavaScript(_dismissed);
+      if (await _portal.currentUrl() == _manualUrl && !_closed) {
+        await _portal.runJavaScript(_dismissed);
+      }
     } catch (_) {}
   }
 

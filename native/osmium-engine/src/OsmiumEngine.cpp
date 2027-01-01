@@ -580,6 +580,7 @@ namespace
         std::atomic<bool> emergencyIdrShrinkPending{false};
         std::atomic<bool> clientSupportsFec{false};
         video::VideoFecPolicy videoFec;
+        video::LanPath lanPath;
         std::atomic<uint32_t> clientFeedbackRttMs{0};
         std::atomic<uint32_t> clientFeedbackLossPermille{0};
         std::atomic<uint64_t> clientFeedbackSeq{0};
@@ -715,6 +716,14 @@ namespace
         return settings;
     }
 
+    /// The route as the video should treat it: a VPN between private addresses counts as P2P.
+    int32_t GetVideoRoute(const HostSessionContext* ctx)
+    {
+        const int32_t route = ctx->transport->GetTransportRoute();
+        return route == static_cast<int32_t>(TransportRoute::LanIPv4) && ctx->lanPath.Remote()
+            ? static_cast<int32_t>(TransportRoute::P2pIPv4) : route;
+    }
+
     HostVideoSettings GetSessionVideoSettings(const HostSessionContext* ctx, int32_t route)
     {
         return ApplyHostVideoLimits(ctx->config, GetRequestedSessionVideoSettings(ctx), route);
@@ -726,7 +735,7 @@ namespace
         ctx->activeDisplayIndex = index;
         ctx->sessionDisplayName = name;
         ctx->captureFpsLimit = 0;
-        ctx->videoSettings = GetSessionVideoSettings(ctx, ctx->transport->GetTransportRoute());
+        ctx->videoSettings = GetSessionVideoSettings(ctx, GetVideoRoute(ctx));
         ctx->smartMouse = {};
         ctx->smartMouseDisplayIndex = -1;
         ctx->smartMouseInput.timeMs = 0;
@@ -2129,7 +2138,7 @@ namespace
         {
             return !cancel.load(std::memory_order_acquire) && !ctx->stopFlag.load(std::memory_order_relaxed) &&
                 ctx->privacyScreen.IsActive() == job.privacyActive &&
-                ctx->transport->GetTransportRoute() == job.route &&
+                GetVideoRoute(ctx) == job.route &&
                 ctx->transport->GetPathMigrationCount() == job.migration;
         }
 
@@ -2153,7 +2162,7 @@ namespace
                     ? proto::kMaxWanCongestedVideoChunkPayload
                     : proto::kMaxWanVideoChunkPayload;
             const size_t chunkLimit = isRelayRoute ? proto::kMaxRelayVideoChunkPayload :
-                (isLanRoute ? proto::kMaxLanVideoChunkPayload : wanChunkPayload);
+                (isLanRoute && ctx->lanPath.LargePackets() ? proto::kMaxLanVideoChunkPayload : wanChunkPayload);
 
             const uint32_t firstFrameId = ctx->frameIdCounter.load();
             bool sentAnyPacket = false;
@@ -2759,7 +2768,7 @@ namespace
         int32_t lastRequestedEncoderFps = activeFps;
         int32_t configuredBitrateKbps = 20000;
         int32_t effectiveBitrateKbps = 20000;
-        int32_t previousRoute = ctx->transport->GetTransportRoute();
+        int32_t previousRoute = GetVideoRoute(ctx);
         uint32_t previousMigration = ctx->transport->GetPathMigrationCount();
         bool pipelineInitialized = false;
         std::optional<HostDisplayMirror> mirror;
@@ -2980,7 +2989,7 @@ namespace
                                 : ctx->config.codecPreference;
 
 
-            const int32_t routeAtOpen = ctx->transport->GetTransportRoute();
+            const int32_t routeAtOpen = GetVideoRoute(ctx);
             const bool isWanOrRelay =
                 (routeAtOpen != static_cast<int32_t>(TransportRoute::LanIPv4));
             const bool allowIntraRefresh = ctx->clientSupportsFec.load(std::memory_order_relaxed) &&
@@ -3608,7 +3617,7 @@ namespace
             }
 
             uint64_t nowMs = NowMillis();
-            const int32_t route = ctx->transport->GetTransportRoute();
+            const int32_t route = GetVideoRoute(ctx);
             const uint32_t migration = ctx->transport->GetPathMigrationCount();
             const bool relayRoute = route == static_cast<int32_t>(TransportRoute::CloudRelay);
             const bool lanRoute = route == static_cast<int32_t>(TransportRoute::LanIPv4);
@@ -4501,7 +4510,7 @@ namespace
                     "idr=%u, nackRetx=%u, sendErrors=%u, fec=%d/%u (on/parity), loss=%.1f%%, maxFrame=%zuB, maxKey=%zuB, "
                     "capture=%.2f/%.2f ms, convert+encode=%.2f/%.2f ms, send=%.2f/%.2f ms (avg/max), "
                     "udpTx=%llu/%lluB, videoPayload=%lluB, fecPayload=%lluB",
-                    ctx->Encoder().GetEncoderName().c_str(), ctx->transport->GetTransportRoute(),
+                    ctx->Encoder().GetEncoderName().c_str(), route,
                     effectiveBitrateKbps, ctx->congestionLevel.load(std::memory_order_relaxed),
                     activeFps, freshCaptureCount / seconds,
                     (encoded - lastTimingEncodedFrames) / seconds, tx.idrCount, tx.keyNackRetx, tx.sendFailures,
@@ -4958,7 +4967,15 @@ namespace
                         const uint32_t lossPermille = ((pong.hdr.flags >> 1) & proto::kPingMaxLossSteps) *
                                                      proto::kPingLossStepPermille;
                         if (rttMs > 0) ctx->transport->RecordRttMs(rttMs);
-                        const bool lan = ctx->transport->GetTransportRoute() == static_cast<int32_t>(TransportRoute::LanIPv4);
+                        if (ctx->transport->GetTransportRoute() == static_cast<int32_t>(TransportRoute::LanIPv4))
+                        {
+                            const bool wasRemote = ctx->lanPath.Remote();
+                            ctx->lanPath.Observe(ctx->transport->GetPathMigrationCount(), rttMs, lossPermille);
+                            if (ctx->lanPath.Remote() != wasRemote)
+                                OSM_LOG_INFO("Private address path is %s (rtt=%ums); video treats it as %s",
+                                             wasRemote ? "local" : "remote", rttMs, wasRemote ? "LAN" : "P2P");
+                        }
+                        const bool lan = GetVideoRoute(ctx) == static_cast<int32_t>(TransportRoute::LanIPv4);
                         ctx->videoFec.Observe(nowMs, lan, rttMs, lossPermille);
                         ctx->clientFeedbackRttMs.store(rttMs, std::memory_order_relaxed);
                         ctx->clientFeedbackLossPermille.store(lossPermille, std::memory_order_relaxed);
@@ -5117,7 +5134,7 @@ namespace
                     if (settings == ctx->requestedVideoSettings && !streamLimitChanged) continue;
                     const bool requestedFpsChanged = streamLimitChanged || ctx->requestedVideoSettings.fps != settings.fps;
                     ctx->requestedVideoSettings = settings;
-                    settings = GetSessionVideoSettings(ctx, ctx->transport->GetTransportRoute());
+                    settings = GetSessionVideoSettings(ctx, GetVideoRoute(ctx));
 
                     if (settings != ctx->videoSettings)
                     {

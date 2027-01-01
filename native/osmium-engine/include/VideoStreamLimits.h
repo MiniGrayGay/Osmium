@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -35,6 +36,45 @@ namespace osmium::video
         using Clock = std::chrono::steady_clock;
         Clock::time_point start{};
         uint64_t intervalNs = 0;
+    };
+
+    /// Tells a LAN from a VPN, which uses private addresses too but crosses the internet:
+    /// it has less bandwidth and drops packets larger than its tunnel, often 1280 bytes.
+    /// Observe() belongs to one thread, the rest may be read from any.
+    class LanPath
+    {
+    public:
+        void Observe(uint32_t path, uint32_t rttMs, uint32_t lossPermille)
+        {
+            if (path != m_Path)
+            {
+                m_Path = path;
+                m_FarSamples = 0;
+                m_Local = m_Lossy = false;
+            }
+            if (rttMs > 0 && rttMs <= kLocalRttMs) m_Local = true;
+            else if (rttMs > 0 && !m_Local && m_FarSamples < kFarSamples) ++m_FarSamples;
+            if (m_Local && lossPermille >= kHeavyLossPermille) m_Lossy = true;
+            m_Remote.store(!m_Local && m_FarSamples >= kFarSamples, std::memory_order_relaxed);
+            m_LargePackets.store(m_Local && !m_Lossy, std::memory_order_relaxed);
+        }
+
+        bool Remote() const { return m_Remote.load(std::memory_order_relaxed); }
+
+        /// Only once the path has proven local, and not after it lost much: a tunnel nearby
+        /// answers as fast as a LAN.
+        bool LargePackets() const { return m_LargePackets.load(std::memory_order_relaxed); }
+
+    private:
+        static constexpr uint32_t kLocalRttMs = 8;
+        static constexpr uint32_t kFarSamples = 4;
+        static constexpr uint32_t kHeavyLossPermille = 80;
+        std::atomic<bool> m_Remote{false};
+        std::atomic<bool> m_LargePackets{false};
+        uint32_t m_Path = UINT32_MAX;
+        uint32_t m_FarSamples = 0;
+        bool m_Local = false;
+        bool m_Lossy = false;
     };
 
     constexpr int RelayCaptureFpsLimit(int bitrateKbps)

@@ -858,7 +858,10 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
       result(OsmiumDeepLinkRouter.shared.takeInitial())
     case "openExternalUrl":
       guard let text = args["url"] as? String, let url = URL(string: text),
-            url.scheme == "https", url.host != nil, url.user == nil else { result(false); return }
+            let host = url.host?.lowercased(), !host.isEmpty, url.user == nil, url.password == nil,
+            url.scheme == "https" || (url.scheme == "http" && url.path.hasPrefix("/captcha/") &&
+              !["api.osmium.org.cn", "api.osmiumremote.org"].contains(host.trimmingCharacters(in: CharacterSet(charactersIn: "."))))
+      else { result(false); return }
       result(NSWorkspace.shared.open(url))
     case "revealInFinder":
       if let path = args["path"] as? String { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }

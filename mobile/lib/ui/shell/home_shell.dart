@@ -99,6 +99,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
       uri,
       body: body,
       token: token,
+      sign: ref.read(appControllerProvider).accountService.messageProof,
       version: OsmiumConstants.protocolVersion,
       createClient: HttpClient.new,
     ),

@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import Security
 import Darwin
 
@@ -70,7 +71,15 @@ private struct DeviceIdentity {
   let name: String
   let secret: String
 
-  static func loadOrCreate() throws -> DeviceIdentity {
+  static func loadOrCreate(for url: URL) throws -> DeviceIdentity {
+    let suffix = identitySuffix(url.absoluteString)
+    if !suffix.isEmpty {
+      let defaults = UserDefaults(suiteName: appBundleIdentifier) ?? .standard
+      guard let id = defaults.string(forKey: "flutter.osmium_device_id" + suffix), id.count == 9,
+            let secret = try FlutterKeychain.readString(account: deviceSecretKey + suffix),
+            secret.count >= 16 else { throw CLIError.message("verify_server_in_app") }
+      return DeviceIdentity(id: id, name: defaults.string(forKey: "flutter.osmium_device_name" + suffix) ?? "Osmium PC", secret: secret)
+    }
     let defaults = UserDefaults(suiteName: appBundleIdentifier) ?? .standard
     var id = defaults.string(forKey: "flutter.osmium_device_id") ?? defaults.string(forKey: "osmium_device_id") ?? ""
     if id.filter(\.isNumber).count != 9 {
@@ -201,7 +210,79 @@ private final class RedirectPolicy: NSObject, URLSessionTaskDelegate {
   }
 }
 
+private extension Data {
+  var base64url: String {
+    base64EncodedString().replacingOccurrences(of: "+", with: "-")
+      .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+  }
+
+  init?(base64url text: String) {
+    var value = text.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+    value += String(repeating: "=", count: (4 - value.count % 4) % 4)
+    self.init(base64Encoded: value)
+    if base64url != text { return nil }
+  }
+}
+
+private func identitySuffix(_ origin: String) -> String {
+  if [defaultAPIBaseURL, "https://api.osmiumremote.org"].contains(origin) { return "" }
+  return "_" + SHA256.hash(data: Data(origin.utf8)).map { String(format: "%02x", $0) }.joined()
+}
+
+private struct DeviceProof {
+  let signingKey: Curve25519.Signing.PrivateKey
+  let serverKey: Curve25519.Signing.PublicKey
+  let origin: String
+
+  init(_ server: URL) throws {
+    origin = server.absoluteString
+    let suffix = identitySuffix(server.absoluteString)
+    let official = "ytXUp2-Ubs64w0IeRivqCr39Q-wwQ_7ca_i-MpB-Idc"
+    var expected = official
+    if !suffix.isEmpty {
+      guard let pin = try FlutterKeychain.readString(account: "osmium_server_pin_v1" + suffix),
+            pin != official else { throw CLIError.message("verify_server_in_app") }
+      expected = pin
+    }
+    guard let pub = Data(base64url: expected) else { throw CLIError.invalidResponse }
+    serverKey = try Curve25519.Signing.PublicKey(rawRepresentation: pub)
+    let account = "osmium_proof_v1" + suffix
+    if let stored = try FlutterKeychain.readString(account: account) {
+      guard let seed = Data(base64url: stored) else { throw CLIError.invalidResponse }
+      signingKey = try Curve25519.Signing.PrivateKey(rawRepresentation: seed)
+    } else {
+      let key = Curve25519.Signing.PrivateKey()
+      try FlutterKeychain.writeString(account: account, value: key.rawRepresentation.base64url)
+      signingKey = key
+    }
+  }
+
+  func validate(_ reply: HTTPResponse, nonce: String) throws {
+    guard reply.status == 200, reply.body["origin"] as? String == origin,
+          reply.body["nonce"] as? String == nonce,
+          reply.body["publicKey"] as? String == serverKey.rawRepresentation.base64url,
+          let issued = reply.body["issued"] as? Int,
+          abs(Date().timeIntervalSince1970 - Double(issued)) <= 120,
+          let signature = reply.body["signature"] as? String,
+          let bytes = Data(base64url: signature),
+          serverKey.isValidSignature(bytes, for: Data("Osmium.Server.v1\n\(origin)\n\(nonce)\n\(issued)".utf8)) else {
+      throw CLIError.invalidResponse
+    }
+  }
+
+  func header(for url: URL, method: String) throws -> String {
+    let jwk = ["kty": "OKP", "crv": "Ed25519", "x": signingKey.publicKey.rawRepresentation.base64url]
+    let head: [String: Any] = ["typ": "dpop+jwt", "alg": "EdDSA", "jwk": jwk]
+    let body: [String: Any] = ["htm": method, "htu": url.absoluteString,
+      "iat": Int(Date().timeIntervalSince1970), "jti": UUID().uuidString]
+    let signingInput = try JSONSerialization.data(withJSONObject: head).base64url + "." +
+      JSONSerialization.data(withJSONObject: body).base64url
+    return signingInput + "." + (try signingKey.signature(for: Data(signingInput.utf8))).base64url
+  }
+}
+
 private final class APIClient {
+  let proof: DeviceProof
   let baseURL: URL
   let session: URLSession
 
@@ -220,12 +301,17 @@ private final class APIClient {
        configured.trimmingCharacters(in: CharacterSet(charactersIn: "/")) != selected {
       throw CLIError.message("server_selection_mismatch")
     }
-    guard let url = URL(string: selected), url.scheme?.lowercased() == "https",
+    guard let url = URL(string: selected), ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
           let host = url.host, !host.isEmpty, url.user == nil, url.password == nil,
           url.query == nil, url.fragment == nil, url.path.isEmpty else {
       throw CLIError.message("api_base_url_must_be_https")
     }
+    let normalized = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+    if ["api.osmium.org.cn", "api.osmiumremote.org"].contains(normalized) && !identitySuffix(selected).isEmpty {
+      throw CLIError.message("official_https_required")
+    }
     baseURL = url
+    proof = try DeviceProof(url)
     let configuration = URLSessionConfiguration.ephemeral
     configuration.timeoutIntervalForRequest = 20
     configuration.timeoutIntervalForResource = 30
@@ -245,6 +331,12 @@ private final class APIClient {
 
   func post(_ path: String, body: [String: Any], headers: [String: String] = [:]) throws -> HTTPResponse {
     try request("POST", path: path, body: body, headers: headers)
+  }
+
+  func verifyIdentity() throws {
+    let nonce = (UUID().uuidString + UUID().uuidString).lowercased().replacingOccurrences(of: "-", with: "")
+    let reply = try request("GET", path: "/api/auth/server-identity", body: nil, headers: [:], nonce: nonce)
+    try proof.validate(reply, nonce: nonce)
   }
 
   func agreementConsent() throws -> AgreementConsent {
@@ -286,11 +378,19 @@ private final class APIClient {
     _ method: String,
     path: String,
     body: [String: Any]?,
-    headers: [String: String]
+    headers: [String: String],
+    nonce: String? = nil
   ) throws -> HTTPResponse {
-    let url = baseURL.appendingPathComponent(path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+    var url = baseURL.appendingPathComponent(path.trimmingCharacters(in: CharacterSet(charactersIn: "/")))
+    if let nonce {
+      guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { throw CLIError.invalidResponse }
+      parts.queryItems = [URLQueryItem(name: "nonce", value: nonce)]
+      guard let challenge = parts.url else { throw CLIError.invalidResponse }
+      url = challenge
+    }
     var request = URLRequest(url: url)
     request.httpMethod = method
+    if nonce == nil { request.setValue(try proof.header(for: url, method: method), forHTTPHeaderField: "DPoP") }
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("Osmium-Mac/\(clientVersion)", forHTTPHeaderField: "User-Agent")
     request.setValue(clientVersion, forHTTPHeaderField: "X-Client-Version")
@@ -398,6 +498,10 @@ struct OsmiumCLI {
           let stoken = root["stoken"] as? String, !stoken.isEmpty else {
       output.failure(.message("not_authenticated"))
     }
+    let selected = try APIClient().baseURL.absoluteString
+    guard identitySuffix(root["_account_service"] as? String ?? defaultAPIBaseURL) == identitySuffix(selected) else {
+      throw CLIError.message("not_authenticated")
+    }
     let now = Int(Date().timeIntervalSince1970)
     let expiry = (root["stoken_expires_at"] as? NSNumber)?.intValue ?? 0
     let authenticated = expiry <= 0 || expiry > now + 30
@@ -434,8 +538,9 @@ struct OsmiumCLI {
       throw CLIError.message("missing_login_key")
     }
     let api = try APIClient()
+    try api.verifyIdentity()
     let consent = try api.agreementConsent()
-    let identity = try DeviceIdentity.loadOrCreate()
+    let identity = try DeviceIdentity.loadOrCreate(for: api.baseURL)
     let initial = try api.post("/api/auth/login/key", body: [
       "login_key": key,
       "device_id": identity.id,

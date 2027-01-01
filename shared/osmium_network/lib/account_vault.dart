@@ -126,6 +126,7 @@ class AccountVault {
     required String server,
     required String? expectedToken,
     required _Data? next,
+    bool resumeOnReturn = false,
     bool remember = false,
     bool switching = false,
     required bool Function() stillCurrent,
@@ -149,6 +150,9 @@ class AccountVault {
       throw StateError('Account removed');
     }
     final id = old['user_id'];
+    for (final row in saved) {
+      if (OfficialServers.sameService(_origin(row), server)) row.remove('_resume');
+    }
     saved.removeWhere(
       (row) =>
           (id is String && _matches(row, origin, id)) ||
@@ -161,6 +165,7 @@ class AccountVault {
         old['locked'] != true &&
         !_expired(old)) {
       saved.insert(0, {
+        if (resumeOnReturn) '_resume': true,
         _server: origin,
         'user_id': id,
         'username': old['username'],
@@ -177,6 +182,13 @@ class AccountVault {
     });
   });
 
+  Future<String?> suspended(String server, String deviceId) async {
+    final row = _saved(await _read()).where((item) =>
+        item['_resume'] == true && item['device_id'] == deviceId &&
+        OfficialServers.sameService(_origin(item), server) && !_expired(item)).firstOrNull;
+    return row?['user_id'] as String?;
+  }
+
   Future<AccountChange> switchTo({
     required String server,
     required String userId,
@@ -186,7 +198,7 @@ class AccountVault {
   }) async {
     final endpoint = Uri.tryParse(server);
     if (endpoint == null ||
-        !endpoint.isScheme('https') ||
+        !OfficialServers.allowedOrigin(endpoint) ||
         endpoint.host.isEmpty ||
         endpoint.userInfo.isNotEmpty ||
         endpoint.hasQuery ||
@@ -299,7 +311,21 @@ class AccountSwitcher<T extends Object> {
     );
   }
 
+  Future<void> resume(String deviceId) async {
+    final server = endpoint();
+    if (current() != null) return;
+    try {
+      final id = await vault.suspended(server, deviceId);
+      if (id == null || server != endpoint() || current() != null) return;
+      await change(userId: id, deviceId: deviceId,
+          allowed: () => server == endpoint() && current() == null);
+    } catch (_) {
+      return;
+    }
+  }
+
   Future<AccountChange> change({
+    bool resumeOnReturn = false,
     required String deviceId,
     required bool Function() allowed,
     String? userId,
@@ -317,6 +343,7 @@ class AccountSwitcher<T extends Object> {
           expectedToken: token,
           next: target == null ? null : encode(target),
           remember: true,
+          resumeOnReturn: resumeOnReturn,
           switching: target != null,
           stillCurrent: () => unchanged() && allowed(),
         );

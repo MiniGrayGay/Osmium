@@ -20,7 +20,8 @@ class DeviceWallpaperStore {
        _nowMillis = nowMillis ?? _defaultNowMillis;
 
   static const int maxWallpaperBytes = 4 * 1024 * 1024;
-  static const String _subDirName = 'device_wallpapers';
+  String serverSuffix = '';
+  String get _subDirName => 'device_wallpapers$serverSuffix';
 
   final Future<Directory> Function() _baseDirectoryProvider;
   final int Function() _nowMillis;

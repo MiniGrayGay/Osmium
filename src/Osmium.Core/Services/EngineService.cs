@@ -377,13 +377,43 @@ public sealed class EngineService : IDisposable
     public void ConnectSignaling()
     {
         var id = SettingsService.Identity;
+        if (SettingsService.Settings.ServerSelectionPending ||
+            SettingsService.IsServiceHostMode && !OfficialServers.IsOfficial(id.Domain) ||
+            id.Domain != ServerTrust.Domain(SettingsService.Settings.SignalingServerUrl))
+        {
+            Signaling.Stop();
+            return;
+        }
         var powerProfile = GetLocalPowerProfile();
         Signaling.Start(SettingsService.Settings.SignalingServerUrl, id.DeviceId, id.DeviceName,
             Coordinator.EffectiveAllowRemoteControl,
             AccountService.CurrentLtoken,
             powerProfile,
             SettingsService.Settings.HostAllowQuickLaunch,
-            id.DeviceSecret);
+            id.DeviceSecret, id);
+    }
+
+    public bool SelectServer(string address, string? serverKey, bool initial)
+    {
+        var current = SettingsService.Settings.SignalingServerUrl;
+        bool separate = ServerTrust.Domain(current) != ServerTrust.Domain(address);
+        if (separate && !AccountService.SuspendAccount(changingDomain: true)) return false;
+        try
+        {
+            if (separate)
+            {
+                Signaling.Stop();
+                Coordinator.StopStandaloneFileHosts();
+            }
+            SettingsService.SelectServer(address, serverKey);
+            return true;
+        }
+        finally
+        {
+            if (separate) AccountService.FinishDomainChange();
+            if (!initial) ConnectSignaling();
+            if (separate) _ = AccountService.ResumeServerAccountAsync();
+        }
     }
 
     public Task SyncSignalingStatusAsync()

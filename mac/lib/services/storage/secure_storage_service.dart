@@ -11,8 +11,9 @@ class SecureStorageService {
   // Keep these values explicit because the native osmium-cli target reads the
   // same Flutter AccountVault item directly from Keychain.
   static const keychainService = 'flutter_secure_storage_service';
-  static const _kFixedAccessCodeKey = 'osmium_fixed_access_code_v1';
-  static const _kTemporaryCodeKey = 'osmium_temporary_code_v1';
+  String serverSuffix = '';
+  String get _kFixedAccessCodeKey => 'osmium_fixed_access_code_v1$serverSuffix';
+  String get _kTemporaryCodeKey => 'osmium_temporary_code_v1$serverSuffix';
   static const _kPendingLoginTicketsKey = 'osmium_pending_login_tickets_v1';
   static const _kConsumedLoginTicketsKey = 'osmium_consumed_login_tickets_v1';
   static const _maxPendingLoginTickets = 4;

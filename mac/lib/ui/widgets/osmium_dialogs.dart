@@ -110,6 +110,7 @@ Future<String?> showOsmiumTextInput(
   bool obscure = false,
   bool trim = true,
   String? Function(String)? validate,
+  Widget Function(TextEditingController)? accessory,
 }) {
   return showMacosSheet<String>(
     context: context,
@@ -124,6 +125,7 @@ Future<String?> showOsmiumTextInput(
       obscure: obscure,
       trim: trim,
       validate: validate,
+      accessory: accessory,
     ),
   );
 }
@@ -139,6 +141,7 @@ class _TextInputSheet extends StatefulWidget {
     required this.obscure,
     required this.trim,
     required this.validate,
+    required this.accessory,
   });
 
   final String title;
@@ -150,6 +153,7 @@ class _TextInputSheet extends StatefulWidget {
   final bool obscure;
   final bool trim;
   final String? Function(String)? validate;
+  final Widget Function(TextEditingController)? accessory;
 
   @override
   State<_TextInputSheet> createState() => _TextInputSheetState();
@@ -216,6 +220,7 @@ class _TextInputSheetState extends State<_TextInputSheet> {
               text,
               style: TextStyle(fontSize: 12, color: OsmiumMacTheme.secondaryText(context)),
             ),
+          if (widget.accessory != null) widget.accessory!(_ctrl),
           if (_error != null)
             OsmiumText(
               _error!,

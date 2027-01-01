@@ -58,6 +58,7 @@ final messageRequestProvider = Provider<MessageRequest>((ref) {
     uri,
     body: body,
     token: token,
+    sign: ref.read(appControllerProvider).accountService.messageProof,
     version: OsmiumConstants.protocolVersion,
     createClient: proxy.createClient,
   );

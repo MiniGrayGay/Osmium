@@ -196,7 +196,8 @@ public sealed partial class P2PCoordinator : IDisposable
             }
 
             var (access, accessCode) = _settings.GetHostAccess();
-            if (!args.SameAccountVerified && access == HostAccessMode.Approval)
+            if (args.SameAccountVerified && !OfficialServers.IsOfficial(_settings.Settings.SignalingServerUrl) ||
+                !args.SameAccountVerified && access == HostAccessMode.Approval)
             {
                 using var approvalTimeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
                 approvalTimeout.CancelAfter(TimeSpan.FromSeconds(20));

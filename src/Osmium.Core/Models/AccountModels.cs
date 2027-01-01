@@ -1291,6 +1291,7 @@ public enum AccountChangeResult { Done, Unavailable, Expired, Busy }
 
 internal sealed class SavedAccountLogin
 {
+    public bool ResumeOnReturn { get; set; }
     public string Origin { get; set; } = string.Empty;
     public string UserId { get; set; } = string.Empty;
     public string DeviceId { get; set; } = string.Empty;

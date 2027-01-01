@@ -12,6 +12,7 @@ import 'package:osmium_network/feedback.dart';
 import 'package:osmium_network/hardware_keys.dart';
 import 'package:osmium_network/mail_delivery.dart';
 import 'package:osmium_network/official_servers.dart';
+import 'package:osmium_network/server_trust.dart';
 import 'package:osmium_network/server_probe.dart';
 import 'package:osmium_network/steam_library.dart';
 
@@ -53,6 +54,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
             validateStatus: (_) => true,
           ),
         );
+    _guardRequests();
     agreements = AgreementGate(_dio);
     _ticketExchange = _providedTicketExchange ?? HttpLoginTicketExchange(
       dio: _dio,
@@ -97,6 +99,71 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
 
   String get apiBaseUrl => _apiBaseUrl;
 
+  final _issuedSessions = <String, int>{};
+
+  Future<String> messageProof(Uri uri, String token, String method) async {
+    final revision = _authenticationRevision;
+    if (uri.userInfo.isNotEmpty || uri.hasFragment || uri.origin != _apiBaseUrl ||
+        token != currentLtoken || token.isEmpty) {
+      throw StateError('Account changed');
+    }
+    await ServerTrust.check(uri.origin);
+    final proof = await ServerTrust.proof(method, uri, token);
+    if (revision != _authenticationRevision || uri.origin != _apiBaseUrl ||
+        token != currentLtoken) {
+      throw StateError('Account changed');
+    }
+    return proof;
+  }
+
+  void _guardRequests() {
+    _dio.options.followRedirects = false;
+    _dio.interceptors.add(InterceptorsWrapper(
+      onRequest: (request, handler) async {
+        final revision = _authenticationRevision;
+        final uri = request.uri;
+        final server = _apiBaseUrl;
+        try {
+          if (!OfficialServers.allowedOrigin(uri) || uri.hasFragment ||
+              uri.origin != server) {
+            throw const FormatException();
+          }
+          request.followRedirects = false;
+          request.extra['originRevision'] = revision;
+          await ServerTrust.check(server);
+          final access = request.headers['X-LToken'] as String?;
+          final refresh = request.headers['X-SToken'] as String?;
+          if (access != null || refresh != null || uri.path.startsWith('/api/auth/') ||
+              uri.path.startsWith('/api/challenge/')) {
+            request.headers['DPoP'] = await ServerTrust.proof(request.method, uri, access ?? refresh);
+          }
+          if (revision != _authenticationRevision || server != _apiBaseUrl ||
+              (access != null && (access.isEmpty || access != currentLtoken))) {
+            throw StateError('Account changed');
+          }
+          handler.next(request);
+        } catch (error) {
+          handler.reject(DioException(requestOptions: request, error: error));
+        }
+      },
+      onResponse: (response, handler) {
+        final request = response.requestOptions;
+        if (request.extra['originRevision'] != _authenticationRevision || request.uri.origin != _apiBaseUrl) {
+          handler.reject(DioException(requestOptions: request, error: StateError('Account changed')));
+          return;
+        }
+        if (response.data case {'ok': true, 'data': final Map data}) {
+          final payload = data['session'] ?? data;
+          if (payload is Map && payload['stoken'] is String) {
+            if (_issuedSessions.length >= 16) _issuedSessions.clear();
+            _issuedSessions[payload['stoken'] as String] = _authenticationRevision;
+          }
+        }
+        handler.next(response);
+      },
+    ));
+  }
+
   int _authenticationRevision = 0;
 
   void setApiBaseUrl(String baseUrl) {
@@ -114,6 +181,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       _rotateInFlight = null;
     }
     if (trimmed == _apiBaseUrl) return;
+    _issuedSessions.clear();
     final sameService = OfficialServers.sameService(_apiBaseUrl, trimmed);
     _authenticationRevision++;
     _rotateInFlight = null;
@@ -233,11 +301,12 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
 
   /// Restores the saved sign-in without touching the network; the caller
   /// refreshes it with [rotateLtoken] in the background.
-  Future<AccountSessionData?> initialize() async {
+  Future<AccountSessionData?> initialize({String? deviceId}) async {
     _session ??= await _secureStorage.loadAccountSession();
     final origin = _session?.serviceUrl ?? '';
     final source = origin.isEmpty ? OfficialServers.optimized : origin;
-    _session = OfficialServers.sameService(source, _apiBaseUrl)
+    _session = OfficialServers.sameService(source, _apiBaseUrl) &&
+        (OfficialServers.isOfficial(source) || deviceId != null && _session?.assignedDeviceId == deviceId)
         ? _session?.copyWith(serviceUrl: _apiBaseUrl)
         : null;
     CrashReports.changed(this);
@@ -249,7 +318,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     final base = Uri.parse('$_apiBaseUrl/');
     final parsed = Uri.tryParse(relativeOrAbsolute);
     if (parsed != null && parsed.hasScheme) {
-      return parsed;
+      if (OfficialServers.allowedOrigin(parsed) && parsed.origin == base.origin) return parsed;
+      throw const FormatException('Unexpected server');
     }
     return base.resolve(relativeOrAbsolute.replaceFirst(RegExp(r'^/+'), ''));
   }
@@ -791,7 +861,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     try {
       final endpoint = resolveUri(pollUrl);
       final base = Uri.parse(_apiBaseUrl);
-      if (!endpoint.isScheme('https') || endpoint.origin != base.origin ||
+      if (!OfficialServers.allowedOrigin(endpoint) || endpoint.origin != base.origin ||
           endpoint.userInfo.isNotEmpty || endpoint.hasFragment) {
         return const AccountApiResult(ok: false, httpStatusCode: 400);
       }
@@ -1127,10 +1197,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         data: body,
         options: Options(
           method: method,
-          followRedirects: factor || path == '/api/account/feedback-ticket' ||
-                  path == '/api/account/crash-ticket' || path.startsWith('/api/account/quick-launch/')
-              ? false
-              : null,
+          followRedirects: false,
           headers: {
             ...?extraHeaders,
             'X-LToken': currentLtoken,
@@ -2779,6 +2846,9 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     required DeviceIdentity identity,
     Map<String, String>? agreementHeaders,
   }) async {
+    if (!OfficialServers.isOfficial(_apiBaseUrl)) {
+      return AccountApiResult(ok: false, httpStatusCode: 403);
+    }
     final revision = _authenticationRevision;
     if (isLoggedIn || !agreements.accepted) {
       return AccountApiResult(
@@ -3166,7 +3236,12 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     },
   );
 
-  Future<void> _setSession(AccountSessionData sess) => accounts.save(sess);
+  Future<void> _setSession(AccountSessionData sess) async {
+    if (_issuedSessions.remove(sess.stoken) != _authenticationRevision) {
+      throw StateError('Account changed');
+    }
+    await accounts.save(sess.copyWith(serviceUrl: _apiBaseUrl));
+  }
 
   Future<void> clearSession() => accounts.clear();
 

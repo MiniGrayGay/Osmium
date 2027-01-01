@@ -367,6 +367,8 @@ public sealed partial class AccountService : IDisposable
         CancellationToken cancellationToken = default)
     {
         int maxRetries = retryOnTransientFailure ? TransientRetryDelays.Length : 0;
+        var source = GetServiceBaseUri();
+        long requestGeneration = LoginGeneration;
         for (int attempt = 0; attempt <= maxRetries; attempt++)
         {
             HttpRequestOptions? requestOptions = null;
@@ -374,9 +376,14 @@ public sealed partial class AccountService : IDisposable
             {
                 using var req = requestFactory();
                 requestOptions = req.Options;
-                long mailGeneration = LoginGeneration;
+                await AuthorizeDestinationAsync(req, cancellationToken);
+                if (source != GetServiceBaseUri() || requestGeneration != LoginGeneration) throw new HttpRequestException();
+                long mailGeneration = requestGeneration;
                 using var resp = await _httpClient.SendAsync(req, cancellationToken);
                 string body = await resp.Content.ReadAsStringAsync(cancellationToken);
+                if (source != GetServiceBaseUri() || requestGeneration != LoginGeneration) throw new HttpRequestException();
+                if (resp.IsSuccessStatusCode && body.Contains("\"stoken\"", StringComparison.Ordinal))
+                    RememberIssuedSession(body, requestGeneration);
                 if (resp.IsSuccessStatusCode && !cancellationToken.IsCancellationRequested)
                     ObserveMailResponse(req.RequestUri, body, mailGeneration);
 
@@ -644,6 +651,8 @@ public sealed partial class AccountService : IDisposable
             }
             var source = string.IsNullOrEmpty(session.ServiceUrl) ? OfficialServers.Optimized : session.ServiceUrl;
             if (OfficialServers.AccountOrigin(source) != AccountOrigin) return;
+            if (!OfficialServers.IsOfficial(source) && (session.DeviceId != _settings.Identity.DeviceId ||
+                string.IsNullOrEmpty(_settings.Identity.ServerKey))) return;
             _boundDeviceId = session.DeviceId ?? string.Empty;
             _userId = session.UserId ?? string.Empty;
             _hasEmail = session.HasEmail ?? true;
@@ -732,7 +741,7 @@ public sealed partial class AccountService : IDisposable
         if (service) return;
         try
         {
-            if (string.IsNullOrWhiteSpace(active.Stoken))
+            if (string.IsNullOrWhiteSpace(active.Stoken) || !OfficialServers.IsOfficial(active.ServiceUrl))
             {
                 ServiceAutoStartHelper.RemoveServiceSessionFile();
             }

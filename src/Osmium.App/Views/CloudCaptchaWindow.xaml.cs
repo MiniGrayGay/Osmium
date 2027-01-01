@@ -7,6 +7,7 @@ using Microsoft.Web.WebView2.Core;
 using Osmium.App.Helpers;
 using Osmium.App.Services;
 using Osmium.Core.Models;
+using Osmium.Core.Network;
 using Osmium.Core.Services;
 using Windows.Graphics;
 using Windows.UI;
@@ -64,8 +65,20 @@ public sealed partial class CloudCaptchaWindow : Window
         AccountChallengeInfo challenge)
     {
         var tcs = new TaskCompletionSource<AccountApiResult<T>?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var window = new CloudCaptchaWindow(accountService.ResolveServiceUri(challenge.CaptchaUrl), async ct =>
+        var source = accountService.GetServiceBaseUri();
+        var generation = accountService.LoginGeneration;
+        var captcha = new Uri(source, challenge.CaptchaUrl);
+        var poll = new Uri(source, challenge.PollUrl);
+        if (new[] { captcha, poll }.Any(uri => !OfficialServers.IsAllowedOrigin(uri) ||
+            uri.Fragment.Length != 0 || uri.GetLeftPart(UriPartial.Authority) != source.GetLeftPart(UriPartial.Authority)))
+            return Task.FromResult<AccountApiResult<T>?>(null);
+        var window = new CloudCaptchaWindow(captcha, async ct =>
         {
+            if (source != accountService.GetServiceBaseUri() || generation != accountService.LoginGeneration)
+            {
+                tcs.TrySetResult(null);
+                return null;
+            }
             long started = Stopwatch.GetTimestamp();
             var result = await accountService.PollChallengeAsync<T>(challenge.PollUrl, challenge.ChallengeSecret, ct);
             ct.ThrowIfCancellationRequested();
@@ -137,7 +150,10 @@ public sealed partial class CloudCaptchaWindow : Window
     {
         try
         {
-            await CaptchaWebView.EnsureCoreWebView2Async();
+            var origin = _captchaUri.GetLeftPart(UriPartial.Authority);
+            var folder = System.IO.Path.Combine(App.Engine.SettingsService.DataDirectory, "Verification" + ServerTrust.Suffix(origin));
+            var environment = await CoreWebView2Environment.CreateWithOptionsAsync(null, folder, null);
+            await CaptchaWebView.EnsureCoreWebView2Async(environment);
             if (_finished) return;
             CaptchaWebView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
             CaptchaWebView.CoreWebView2.Settings.IsStatusBarEnabled = false;
@@ -166,18 +182,18 @@ public sealed partial class CloudCaptchaWindow : Window
     {
         if (string.Equals(rawUri, "about:blank", StringComparison.OrdinalIgnoreCase)) return true;
         if (!Uri.TryCreate(rawUri, UriKind.Absolute, out var uri)) return false;
-        if (!string.Equals(uri.Scheme, "https", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(uri.Scheme, _captchaUri.Scheme, StringComparison.OrdinalIgnoreCase))
+        if (!OfficialServers.IsAllowedOrigin(uri))
         {
             return false;
         }
 
-        if (string.Equals(uri.Host, _captchaUri.Host, StringComparison.OrdinalIgnoreCase) &&
+        if (uri.Scheme == _captchaUri.Scheme && string.Equals(uri.Host, _captchaUri.Host, StringComparison.OrdinalIgnoreCase) &&
             uri.Port == _captchaUri.Port)
         {
             return true;
         }
 
+        if (uri.Scheme != Uri.UriSchemeHttps || !uri.IsDefaultPort) return false;
         string host = uri.Host.ToLowerInvariant();
         return host == "geetest.com" || host.EndsWith(".geetest.com", StringComparison.Ordinal) ||
                host == "geevisit.com" || host.EndsWith(".geevisit.com", StringComparison.Ordinal) ||

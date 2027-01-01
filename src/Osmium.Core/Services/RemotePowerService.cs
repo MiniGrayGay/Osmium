@@ -31,7 +31,7 @@ public sealed class RemotePowerService
 
     public void HandlePowerCommand(PowerCommandEventArgs cmd)
     {
-        if (cmd == null) return;
+        if (cmd == null || !OfficialServers.IsOfficial(_settings.Settings.SignalingServerUrl)) return;
 
         if (!_settings.Settings.HostAllowRemotePower)
         {
@@ -78,7 +78,7 @@ public sealed class RemotePowerService
 
     public void HandleWolRelay(PowerWolRelayEventArgs relay)
     {
-        if (relay == null) return;
+        if (relay == null || !OfficialServers.IsOfficial(_settings.Settings.SignalingServerUrl)) return;
 
         if (!_account.IsLoggedIn || string.IsNullOrWhiteSpace(_account.CurrentUserId))
         {

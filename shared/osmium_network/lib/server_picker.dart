@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'official_servers.dart';
+import 'server_trust.dart';
 import 'server_probe.dart';
 
 enum ServerText {
@@ -36,6 +37,9 @@ enum ServerText {
   custom,
   customTitle,
   customHint,
+  privateWarning,
+  httpWarning,
+  identityError,
   invalidAddress,
   tcpPing,
   ping,
@@ -88,6 +92,31 @@ enum ServerText {
 typedef ServerAction = Widget Function(String, VoidCallback?, {required bool primary});
 typedef ServerPanel = Widget Function(Widget child);
 typedef ServerInfoPanel = Widget Function(String, String, VoidCallback, VoidCallback?);
+
+class ServerTransportSwitch extends StatelessWidget {
+  const ServerTransportSwitch({super.key, required this.controller, required this.label, required this.toggle});
+
+  final TextEditingController controller;
+  final Widget label;
+  final Widget Function(bool, ValueChanged<bool>) toggle;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<TextEditingValue>(
+    valueListenable: controller,
+    builder: (context, value, _) {
+      final address = value.text.trim();
+      final secure = !address.toLowerCase().startsWith('http://');
+      return Row(children: [
+        Expanded(child: label),
+        toggle(secure, (enabled) {
+          final host = address.replaceFirst(RegExp(r'^[a-z]+://', caseSensitive: false), '');
+          final text = (enabled ? 'https://' : 'http://') + host;
+          controller.value = TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+        }),
+      ]);
+    },
+  );
+}
 
 class ServerPicker extends StatefulWidget {
   const ServerPicker({
@@ -335,6 +364,17 @@ class _ServerPickerState extends State<ServerPicker> with WidgetsBindingObserver
         if (!mounted) return;
         final allowed = await _allowSelection(server, result);
         if (!mounted || !allowed) return;
+      }
+      if (!OfficialServers.isOfficial(server)) {
+        final warning = server.startsWith('http://') ? ServerText.httpWarning : ServerText.privateWarning;
+        if (!await _present(t(ServerText.customTitle), '$server\n${t(warning)}', confirm: true) || !mounted) return;
+        try {
+          await ServerTrust.check(server, enrolling: true);
+        } catch (_) {
+          if (mounted) await _present(t(ServerText.verify), t(ServerText.identityError));
+          return;
+        }
+        if (!mounted) return;
       }
       final error = await widget.commit(server);
       if (mounted && error != null) await _present(t(ServerText.change), t(error));

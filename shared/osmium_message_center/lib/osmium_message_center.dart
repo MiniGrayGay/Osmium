@@ -24,6 +24,7 @@ Future<Object?> fetchMessageJson(
   String? token,
   Map<String, Object>? body,
   required HttpClient Function() createClient,
+  Future<String> Function(Uri, String, String)? sign,
 }) async {
   final client = createClient()..connectionTimeout = const Duration(seconds: 8);
   try {
@@ -32,7 +33,11 @@ Future<Object?> fetchMessageJson(
       request.followRedirects = false;
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.headers.set('X-Client-Version', version);
-      if (token != null) request.headers.set('X-LToken', token);
+      if (token != null) {
+        if (sign == null) throw StateError('Missing account origin');
+        request.headers.set('DPoP', await sign(uri, token, request.method));
+        request.headers.set('X-LToken', token);
+      }
       if (body != null) {
         request.headers.contentType = ContentType.json;
         final bytes = utf8.encode(jsonEncode(body));

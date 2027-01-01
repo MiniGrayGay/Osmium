@@ -352,8 +352,8 @@
   <data name="ServerPlan_Change" xml:space="preserve"><value>切换线路</value></data>
   <data name="ServerPlan_Custom" xml:space="preserve"><value>自定义地址</value></data>
   <data name="ServerPlan_CustomTitle" xml:space="preserve"><value>自定义服务器</value></data>
-  <data name="ServerPlan_CustomHint" xml:space="preserve"><value>请输入可信服务器的域名或HTTPS地址。使用自建服务器需单独登录。</value></data>
-  <data name="ServerPlan_InvalidAddress" xml:space="preserve"><value>请输入有效的域名或HTTPS地址。</value></data>
+  <data name="ServerPlan_CustomHint" xml:space="preserve"><value>请输入自建服务器的域名或地址，可指定端口。</value></data>
+  <data name="ServerPlan_InvalidAddress" xml:space="preserve"><value>请检查服务器地址和端口。官方服务器仅支持HTTPS。</value></data>
   <data name="ServerPlan_TcpPing" xml:space="preserve"><value>TCPing</value></data>
   <data name="ServerPlan_Ping" xml:space="preserve"><value>Ping</value></data>
   <data name="ServerPlan_EdgeRegion" xml:space="preserve"><value>CDN接入地区</value></data>
@@ -2386,4 +2386,8 @@
   <data name="CodeRef_Item_AP_429" xml:space="preserve"><value>请求过于频繁，请稍后再试。</value></data>
   <data name="CodeRef_Item_AP_500" xml:space="preserve"><value>服务内部发生错误，请保留错误码和发生时间。</value></data>
   <data name="CodeRef_Item_AP_503" xml:space="preserve"><value>此服务暂时不可用，请稍后重试或联系管理员。</value></data>
+  <data name="ServerPlan_PrivateWarning" xml:space="preserve"><value>此服务器由第三方运营。请使用独立账号登录，不要使用官方账号的密码。</value></data>
+  <data name="ServerPlan_IdentityError" xml:space="preserve"><value>无法确认服务器身份。请检查地址和系统时间，或联系管理员确认服务器版本和密钥。</value></data>
+  <data name="ServerPlan_UseHttps" xml:space="preserve"><value>使用HTTPS</value></data>
+  <data name="ServerPlan_HttpWarning" xml:space="preserve"><value>HTTP不会加密登录信息。网络中的其他人可能读取或篡改密码、验证码和设备信息。仅在可信网络中使用，切勿使用官方账号密码。</value></data>
 </root>

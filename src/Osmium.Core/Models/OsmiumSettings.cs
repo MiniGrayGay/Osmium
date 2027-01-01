@@ -322,6 +322,8 @@ public sealed class OsmiumSettings : IJsonOnDeserializing
     }
 
     public bool ServerSelectionPending { get; set; }
+    public string ProfileDomain { get; set; } = FixedSignalingServerUrl;
+    public Dictionary<string, ServerPreferences> ServerProfiles { get; set; } = new();
 
     public string SignalingServerOverride
     {

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import '../../core/constants/osmium_constants.dart';
 import '../../core/models/device_identity.dart';
+import 'package:osmium_network/official_servers.dart';
 import '../../core/models/osmium_settings.dart';
 import '../engine/platform_bridge.dart';
 import '../network/wake_on_lan_service.dart';
@@ -87,6 +88,7 @@ class HostAccountActions {
 
   bool _authorized(String requester) =>
       !_disposed &&
+      OfficialServers.isOfficial(_settings().signalingServerUrl) &&
       _signaling.isAccountAuthenticated &&
       requester.isNotEmpty &&
       _userId()?.toLowerCase() == requester.toLowerCase();

@@ -774,7 +774,7 @@ public sealed partial class QuickLaunchHostService : IDisposable
 
     private bool IsRequesterAuthorizedSameAccount(string requesterUserId)
     {
-        return _account.IsLoggedIn &&
+        return OfficialServers.IsOfficial(_settings.Settings.SignalingServerUrl) && _account.IsLoggedIn &&
                !string.IsNullOrWhiteSpace(requesterUserId) &&
                string.Equals(requesterUserId.Trim(), _account.CurrentUserId, StringComparison.OrdinalIgnoreCase);
     }

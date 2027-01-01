@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'client_version.dart';
 import 'https_channel.dart';
+import 'official_servers.dart';
 import 'tls_socket.dart';
 
 // Future.timeout stops waiting, but the handshake can still return a live socket.
@@ -21,7 +22,7 @@ Future<T> withSocketTimeout<T extends Object>(
 
 String httpsServerUrl(String raw) {
   var url = raw.trim().replaceFirst(
-    RegExp(r'^(?:wss?|http)://', caseSensitive: false),
+    RegExp(r'^wss?://', caseSensitive: false),
     'https://',
   );
   if (!url.contains('://')) url = 'https://$url';
@@ -58,11 +59,11 @@ Future<HttpsChannel> connectSignalingSocket(
   String Function(Uri) findProxy = HttpClient.findProxyFromEnvironment,
 }) async {
   final base = Uri.parse(httpsServerUrl(url));
-  if (!base.isScheme('https') ||
+  if (!OfficialServers.allowedOrigin(base) ||
       base.hasQuery ||
       base.hasFragment ||
       base.userInfo.isNotEmpty) {
-    throw const HttpException('Expected HTTPS origin');
+    throw const HttpException('Invalid signaling origin');
   }
   final endpoint = base.replace(
     path: '${base.path.replaceFirst(RegExp(r'/+$'), '')}/api/v2/signal',
@@ -70,6 +71,20 @@ Future<HttpsChannel> connectSignalingSocket(
   var tlsConnected = false;
   Future<HttpsChannel> openChannel(bool poll) async {
     final client = HttpClient();
+    if (endpoint.isScheme('http')) {
+      client.findProxy = findProxy;
+      try {
+        return await withSocketTimeout(
+          HttpsChannel.connect(endpoint.toString(), customClient: client, signalVersion: version,
+              allowHttp3: false, poll: poll),
+          timeout,
+          (socket) => socket.close(1006).ignore(),
+        );
+      } catch (_) {
+        client.close(force: true);
+        rethrow;
+      }
+    }
     client.findProxy = (_) => 'DIRECT';
     client.connectionFactory = (request, _, _) async {
       final clock = Stopwatch()..start();

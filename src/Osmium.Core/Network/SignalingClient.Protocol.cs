@@ -1401,6 +1401,10 @@ public sealed partial class SignalingClient : IDisposable
                 }
 
                 var serverUri = new Uri(_serverUrl);
+                var profile = _proofIdentity;
+                if (profile == null || profile.Domain != ServerTrust.Domain(serverUri.AbsoluteUri)) throw new InvalidDataException();
+                await ServerTrust.VerifyAsync(serverUri.AbsoluteUri, profile.ServerKey, ct);
+                if (ct.IsCancellationRequested || loopCts != _loopCts || profile != _proofIdentity) break;
                 if (IPAddress.TryParse(serverUri.DnsSafeHost, out var literalIp) &&
                     literalIp.AddressFamily == AddressFamily.InterNetworkV6)
                 {

@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import 'native_http3.dart';
+import 'official_servers.dart';
 import 'tls_socket.dart';
 
 abstract interface class SignalingSocket implements Stream<dynamic> {
@@ -131,7 +132,9 @@ final class HttpsChannel extends Stream<dynamic> implements SignalingSocket {
       signalVersion,
     );
     try {
-      if (!uri.isScheme('https') ||
+      final privateSignal = signalVersion != null && uri.isScheme('http') &&
+          uri.path == '/api/v2/signal' && !uri.hasQuery && OfficialServers.allowedOrigin(uri);
+      if ((!uri.isScheme('https') && !privateSignal) ||
           uri.host.isEmpty ||
           uri.userInfo.isNotEmpty ||
           uri.hasFragment ||
@@ -142,7 +145,7 @@ final class HttpsChannel extends Stream<dynamic> implements SignalingSocket {
         await channel._startSocket(headers).timeout(const Duration(seconds: 7));
         return channel;
       }
-      if (!poll &&
+      if (!privateSignal && !poll &&
           (allowHttp3 ??
               HttpClient.findProxyFromEnvironment(uri) == 'DIRECT')) {
         channel._h3 = await NativeHttp3.connect(

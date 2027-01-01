@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:osmium_network/official_servers.dart';
+import 'package:osmium_network/server_trust.dart';
 import 'package:osmium_network/account_vault.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -515,6 +516,7 @@ class AppController extends ChangeNotifier {
   /// this is a no-op until the system service directory has been created.
   Future<bool> syncUnattendedSnapshot({bool createDirectory = false}) async {
     if (unattendedMode.isLoginWindow || !_initialized) return false;
+    if (!OfficialServers.isOfficial(_settings.signalingServerUrl)) return unattendedSnapshotStore.delete();
     return unattendedSnapshotStore.save(
       buildUnattendedSnapshot(),
       createDirectory: createDirectory,
@@ -556,7 +558,7 @@ class AppController extends ChangeNotifier {
 
   Future<void> _initializeLoginWindowAgent() async {
     final snapshot = await unattendedSnapshotStore.load();
-    if (snapshot == null) {
+    if (snapshot == null || !OfficialServers.isOfficial(snapshot.settings.signalingServerUrl)) {
       _initialized = true;
       notifyListeners();
       return;
@@ -579,7 +581,7 @@ class AppController extends ChangeNotifier {
     host.initializeTemporaryCode(snapshot.temporaryCode);
     await _applyProxyPolicy();
     accountService.useProxyPolicy(signaling.proxy);
-    _account = await accountService.initialize();
+    _account = await accountService.initialize(deviceId: _identity.deviceId);
 
     _sigStateSub = signaling.stateStream.listen((state) {
       _signalingState = state;
@@ -607,6 +609,7 @@ class AppController extends ChangeNotifier {
     });
 
     _acctSub = accountService.sessionStream.listen((session) {
+      if (!identical(session, accountService.session)) return;
       final prevLtoken = _account?.ltoken;
       _account = session;
       final nextToken = accountService.currentLtoken;
@@ -657,13 +660,17 @@ class AppController extends ChangeNotifier {
       return;
     }
 
-    final macName = (await platformBridge.getComputerName())?.trim();
+    _settings = await settingsRepo.loadSettings();
+    final suffix = ServerTrust.suffix(_settings.signalingServerUrl);
+    settingsRepo.useServer(_settings.signalingServerUrl);
+    wallpaperStore.serverSuffix = suffix;
+    secureStorage.serverSuffix = suffix;
+    final macName = suffix.isEmpty ? (await platformBridge.getComputerName())?.trim() : 'Osmium PC';
     _identity = await settingsRepo.loadOrCreateIdentity(
       systemName: macName != null && macName.isNotEmpty
           ? macName
           : Platform.localHostname,
     );
-    _settings = await settingsRepo.loadSettings();
     final normalizedOverride = SignalingClient.normalizeServerOverride(
       _settings.signalingServerOverride,
     );
@@ -683,7 +690,7 @@ class AppController extends ChangeNotifier {
     _sessionProfiles = await settingsRepo.loadSessionProfiles();
     _deviceWallpapers = Map.unmodifiable(await wallpaperStore.loadAll());
     unawaited(_restoreWindowBackground());
-    _account = await accountService.initialize();
+    _account = await accountService.initialize(deviceId: _identity.deviceId);
 
     _sigStateSub = signaling.stateStream.listen((state) {
       _signalingState = state;
@@ -1164,7 +1171,85 @@ class AppController extends ChangeNotifier {
     ));
   }
 
+  bool _switchingServer = false;
+
+  Future<void> _switchDomain(OsmiumSettings next) async {
+    if (!canChangeAccount || _switchingServer) return;
+    _switchingServer = true;
+    final previous = _settings;
+    try {
+      final address = next.signalingServerUrl;
+      final suffix = ServerTrust.suffix(address);
+      await ServerTrust.check(address, client: signaling.proxy.createClient);
+      final prepared = SettingsRepository()..useServer(address);
+      final identity = await prepared.loadOrCreateIdentity(
+        systemName: suffix.isEmpty ? Platform.localHostname : 'Osmium PC',
+      );
+      final history = await prepared.loadHistory();
+      final profiles = await prepared.loadSessionProfiles();
+      final wallpapers = DeviceWallpaperStore()..serverSuffix = suffix;
+      final images = await wallpapers.loadAll();
+      next = await settingsRepo.settingsForServer(previous, next.signalingServerOverride);
+      final targetStorage = SecureStorageService()..serverSuffix = suffix;
+      final fixed = await targetStorage.loadFixedAccessCode();
+      final temporary = await targetStorage.loadTemporaryCode();
+      if (!canChangeAccount || previous != _settings) return;
+      final detached = await accountService.accounts.change(
+        resumeOnReturn: true,
+        deviceId: _identity.deviceId,
+        allowed: () => canChangeAccount && previous == _settings,
+      );
+      if (detached != AccountChange.done || accountService.session != null || !canChangeAccount) return;
+      signaling.stop();
+      try {
+        host.disconnect();
+        host.disconnectStandaloneFiles();
+        host.terminals.clear();
+        await host.setEnabled(false);
+        await host.finishCodeWrites();
+        await unattendedSnapshotStore.delete();
+        await settingsRepo.saveSettings(next);
+      } catch (_) {
+        signaling.start(
+          serverUrl: previous.signalingServerUrl, deviceId: _identity.deviceId,
+          deviceName: _identity.deviceName, deviceSecret: _identity.deviceSecret,
+        );
+        rethrow;
+      }
+      _identity = identity;
+      _settings = next;
+      _account = null;
+      settingsRepo.useServer(address);
+      wallpaperStore.serverSuffix = suffix;
+      _history = history;
+      _sessionProfiles = profiles;
+      _deviceWallpapers = Map.unmodifiable(images);
+      _resetAccountLists();
+      accountService.setApiBaseUrl(SignalingClient.apiBaseUrlFromSignaling(address));
+      _signalingEverConnected = false;
+      _unreachableAlertArmed = true;
+      secureStorage.serverSuffix = suffix;
+      host.resetServerCodes(fixed, temporary);
+      _standaloneFileDirectoryCheck++;
+      _accessibleStandaloneFileRoots = const [];
+      await _applyProxyPolicy();
+      await host.setEnabled(next.allowRemoteControl);
+      host.refreshHostAccess();
+      signaling.start(
+        serverUrl: address,
+        deviceId: identity.deviceId, deviceName: identity.deviceName,
+        deviceSecret: identity.deviceSecret,
+      );
+      unawaited(accountService.accounts.resume(identity.deviceId));
+      notifyListeners();
+      unawaited(syncUnattendedSnapshot());
+    } finally {
+      _switchingServer = false;
+    }
+  }
+
   Future<void> _applyUserSettings(OsmiumSettings next) async {
+    if (_switchingServer) return;
     if (next.allowCaptureSettingsWhileControlled != _settings.allowCaptureSettingsWhileControlled &&
         (host.streaming || host.controllerName != null)) {
       next = next.copyWith(
@@ -1189,13 +1274,9 @@ class AppController extends ChangeNotifier {
         OfficialServers.isOfficial(_settings.signalingServerUrl) &&
         OfficialServers.isOfficial(effective.signalingServerUrl);
     if (serverChanged && !canChangeAccount) return;
-    if (serverChanged && !switchingOfficial && accountService.session != null) {
-      final detached = await accountService.accounts.change(
-        deviceId: _identity.deviceId,
-        allowed: () => true,
-      );
-      if (detached != AccountChange.done) return;
-      signaling.updateAuthToken('');
+    if (serverChanged && !switchingOfficial) {
+      await _switchDomain(effective);
+      return;
     }
     if (serverChanged ||
         _settings.enableEncryption != effective.enableEncryption ||
@@ -1909,10 +1990,13 @@ class AppController extends ChangeNotifier {
         newDeviceSecret.trim() != _identity.deviceSecret;
     if (normalized == _identity.deviceId && !secretChanged) return;
 
+    if (_switchingServer) return;
+    final source = _identity;
     await settingsRepo.saveAssignedDeviceIdentity(
       deviceId: normalized,
       deviceSecret: secretChanged ? newDeviceSecret.trim() : null,
     );
+    if (source != _identity || _switchingServer) return;
     _identity = _identity.copyWith(
       deviceId: normalized,
       deviceSecret: secretChanged ? newDeviceSecret.trim() : null,

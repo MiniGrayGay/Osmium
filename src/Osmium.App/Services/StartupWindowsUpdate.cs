@@ -69,7 +69,7 @@ internal static partial class StartupWindowsUpdate
         var address = ReadSignalingServer(Root);
         if (address == null && !retryRequired) return StartupUpdateResult.Legacy;
         var origin = AccountService.ResolveServiceBaseUri(address ?? OsmiumSettings.FixedSignalingServerUrl);
-        if (origin.Scheme != Uri.UriSchemeHttps) return StartupUpdateResult.Legacy;
+        if (!OfficialServers.IsOfficial(origin.AbsoluteUri)) origin = new Uri(OfficialServers.Optimized);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(6));
         var result = GetOfferAsync(origin, null, deadline.Token).GetAwaiter().GetResult();
         if (result.Plan == null)
@@ -89,7 +89,7 @@ internal static partial class StartupWindowsUpdate
     internal static async Task<(WindowsUpdatePlan? Plan, UpdateRelease? Manual)> GetOfferAsync(
         Uri origin, string? language, CancellationToken token, bool inspectOnly = false)
     {
-        if (origin.Scheme != Uri.UriSchemeHttps || origin.UserInfo.Length != 0) throw new NotSupportedException();
+        if (!OfficialServers.IsOfficial(origin.AbsoluteUri)) origin = new Uri(OfficialServers.Optimized);
         string arch = ArchitectureName;
         string locale = Uri.EscapeDataString(language ?? System.Globalization.CultureInfo.CurrentUICulture.Name);
         var endpoint = new Uri(origin, $"/api/update?platform=windows&arch={arch}&lang={locale}");

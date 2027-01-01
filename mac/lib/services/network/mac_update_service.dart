@@ -1,3 +1,4 @@
+import 'package:osmium_network/official_servers.dart';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -107,7 +108,7 @@ class MacUpdate {
     while (effectiveBase.endsWith('/')) {
       effectiveBase = effectiveBase.substring(0, effectiveBase.length - 1);
     }
-    if (effectiveBase.isEmpty) {
+    if (!OfficialServers.isOfficial(effectiveBase)) {
       effectiveBase = OsmiumConstants.defaultApiBaseUrl;
     }
     final linux = Platform.isLinux;

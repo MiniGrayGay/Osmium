@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:osmium_network/official_servers.dart';
+import 'package:osmium_network/server_trust.dart';
 import 'package:osmium_network/server_probe.dart';
 import 'package:osmium_network/https_channel.dart';
 import 'package:osmium_network/mainland_p2p_monitor.dart';
@@ -449,7 +450,7 @@ class SignalingClient {
   })>{};
   String _deviceSecret = '';
   String _pendingFallbackDeviceSecret = '';
-  final String _instanceId = DeviceIdentity.generateDeviceSecret().substring(
+  String _instanceId = DeviceIdentity.generateDeviceSecret().substring(
     0,
     24,
   );
@@ -618,7 +619,7 @@ class SignalingClient {
     final normalized = normalizeServerUrl(trimmed);
     final uri = Uri.tryParse(normalized);
     return uri != null &&
-        uri.isScheme('https') && uri.userInfo.isEmpty && !uri.hasQuery &&
+        OfficialServers.allowedOrigin(uri) && !uri.hasQuery &&
         uri.host.isNotEmpty &&
         !uri.hasFragment;
   }
@@ -629,6 +630,7 @@ class SignalingClient {
   void updateServerUrl(String? raw) {
     final next = normalizeServerUrl(raw);
     if (next == _serverUrl) return;
+    if (!OfficialServers.sameService(_serverUrl, next)) throw StateError('New device identity required');
     _serverUrl = next;
     final host = Uri.tryParse(next)?.host ?? '';
     if (host.isNotEmpty) {
@@ -666,6 +668,9 @@ class SignalingClient {
     }
     _deviceId = DeviceIdentity.normalizeDeviceId(deviceId);
     _deviceSecret = deviceSecret.trim();
+    _pendingFallbackDeviceSecret = '';
+    _registeredLtoken = '';
+    _instanceId = DeviceIdentity.generateDeviceSecret().substring(0, 24);
     _deviceName = deviceName;
     _ltoken = ltoken ?? '';
     _running = true;
@@ -831,6 +836,11 @@ class SignalingClient {
 
   void stop() {
     _running = false;
+    _deviceSecret = '';
+    _pendingFallbackDeviceSecret = '';
+    _registeredLtoken = '';
+    _ltoken = '';
+    _outgoing = Future.value();
     _connecting = false;
     _socketEpoch += 1;
     _registered = false;
@@ -933,6 +943,8 @@ class SignalingClient {
     _setState(SignalingConnectionState.connecting);
 
     try {
+      await ServerTrust.check(_serverUrl, client: proxy.createClient);
+      if (!_running || epoch != _socketEpoch) return;
       final ws = await connectSignalingSocket(
         _serverUrl,
         const Duration(seconds: 5),
@@ -1113,12 +1125,29 @@ class SignalingClient {
     }
   }
 
+  Future<void> _outgoing = Future.value();
+
   bool sendJson(Map<String, dynamic> payload) {
     if (_windowSend case final send?) return send(payload);
     final ws = _ws;
     if (ws == null || ws.readyState != HttpsChannel.open) return false;
     try {
-      ws.add(jsonEncode(_routeIpv4.attach(payload)));
+      final data = Map<String, dynamic>.of(_routeIpv4.attach(payload));
+      final epoch = _socketEpoch;
+      final server = _serverUrl;
+      final token = data['ltoken'];
+      if (token is String && token.isNotEmpty && token != _ltoken) return false;
+      _outgoing = _outgoing.then((_) async {
+        if (epoch != _socketEpoch || ws != _ws) return;
+        if (token is String && token.isNotEmpty) {
+          final uri = Uri.parse(server).replace(path: '/api/signal/${data['type']}');
+          data['deviceProof'] = await ServerTrust.proof('POST', uri, token);
+          if (epoch != _socketEpoch || ws != _ws || token != _ltoken) return;
+        }
+        ws.add(jsonEncode(data));
+      }).catchError((Object _) {
+        if (epoch == _socketEpoch && ws == _ws) unawaited(ws.close());
+      });
       return true;
     } catch (_) {
       return false;

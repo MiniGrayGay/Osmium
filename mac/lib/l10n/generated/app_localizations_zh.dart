@@ -272,10 +272,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serverPlanCustomTitle => "自定义服务器";
 
   @override
-  String get serverPlanCustomHint => "请输入可信服务器的域名或HTTPS地址。使用自建服务器需单独登录。";
+  String get serverPlanPrivateWarning => "此服务器由第三方运营。请使用独立账号登录，不要使用官方账号的密码。";
 
   @override
-  String get serverPlanInvalidAddress => "请输入有效的域名或HTTPS地址。";
+  String get serverPlanIdentityError => "无法确认服务器身份。请检查地址和系统时间，或联系管理员确认服务器版本和密钥。";
+
+  @override
+  String get serverPlanUseHttps => "使用HTTPS";
+
+  @override
+  String get serverPlanHttpWarning => "HTTP不会加密登录信息。网络中的其他人可能读取或篡改密码、验证码和设备信息。仅在可信网络中使用，切勿使用官方账号密码。";
+
+  @override
+  String get serverPlanCustomHint => "请输入自建服务器的域名或地址，可指定端口。";
+
+  @override
+  String get serverPlanInvalidAddress => "请检查服务器地址和端口。官方服务器仅支持HTTPS。";
 
   @override
   String get serverPlanTcpPing => "TCPing";

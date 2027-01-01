@@ -302,6 +302,7 @@ internal sealed partial class MessageCenterService(
                 request.Content = new StringContent(JsonSerializer.Serialize(body), System.Text.Encoding.UTF8, "application/json");
             request.Headers.TryAddWithoutValidation("X-Client-Version", AppVersionInfo.Current);
             if (personal) request.Headers.Add("X-LToken", account.CurrentLtoken);
+            if (personal) await account.AuthorizeDestinationAsync(request, token);
             if (!IsCurrent(scope)) throw new InvalidDataException();
             using var response = await Client.SendAsync(request, token);
             if (personal && attempt == 0 && (int)response.StatusCode is 401 or 403 && IsCurrent(scope) &&

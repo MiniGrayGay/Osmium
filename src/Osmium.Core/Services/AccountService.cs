@@ -78,6 +78,7 @@ public sealed partial class AccountService : IDisposable
             Proxy = Osmium.Core.Network.LocalProxyPolicy.Instance,
             AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
             AllowAutoRedirect = false,
+            UseCookies = false,
             ServerCertificateCustomValidationCallback = (request, certificate, _, errors) =>
             {
                 var issue = ServerProbe.CertificateIssue(certificate != null, errors);
@@ -173,7 +174,8 @@ public sealed partial class AccountService : IDisposable
             return new Uri(OsmiumSettings.FixedSignalingServerUrl, UriKind.Absolute);
         }
 
-        const string scheme = "https";
+        if (!OfficialServers.IsAllowedOrigin(wsUri)) throw new InvalidDataException();
+        string scheme = wsUri.Scheme;
         var builder = new UriBuilder(wsUri)
         {
             Scheme = scheme,
@@ -559,12 +561,15 @@ public sealed partial class AccountService : IDisposable
 
         lock (_sessionLock)
         {
+            if (_changingDomain || string.IsNullOrEmpty(loginData.Stoken) ||
+                !_issuedSessions.Remove(SessionDigest(loginData.Stoken), out var issued) || issued != _loginGeneration) return false;
             if (generation.HasValue && (_loginGeneration != generation || IsLoggedIn ||
                 GetServiceBaseUri() != server || !HasAgreementConsent)) return false;
             _loginGeneration++;
             if (_userId != loginData.UserId) _sameAccountDevices = [];
             var origin = AccountOrigin;
             _savedAccounts.RemoveAll(row => row.Origin == origin && row.UserId == loginData.UserId);
+            foreach (var row in _savedAccounts.Where(row => row.Origin == origin)) row.ResumeOnReturn = false;
             ApplyLoginState(loginData, normAssigned);
         }
 
@@ -1216,7 +1221,7 @@ public sealed partial class AccountService : IDisposable
         static AccountApiResult<AccountLoginSessionData> Rejected(int status, int code) =>
             new() { Ok = false, HttpStatusCode = status, Code = code };
 
-        if (!AccountLoginTicketRequest.IsValid(ticket, state))
+        if (!OfficialServers.IsOfficial(GetServiceBaseUri().AbsoluteUri) || !AccountLoginTicketRequest.IsValid(ticket, state))
             return Rejected(400, OsmiumErrorCode.InvalidInput);
         var server = GetServiceBaseUri();
         var generation = LoginGeneration;

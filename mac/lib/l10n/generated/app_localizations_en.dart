@@ -272,10 +272,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanCustomTitle => "Custom server";
 
   @override
-  String get serverPlanCustomHint => "Enter a trusted domain or HTTPS address. Self-hosted servers require a separate sign-in.";
+  String get serverPlanPrivateWarning => "This server is managed by a third party. Use a separate account and a different password from your official account.";
 
   @override
-  String get serverPlanInvalidAddress => "Enter a valid domain or HTTPS address.";
+  String get serverPlanIdentityError => "Unable to verify the server. Check the address and system clock, or ask the administrator to confirm the server version and key.";
+
+  @override
+  String get serverPlanUseHttps => "Use HTTPS";
+
+  @override
+  String get serverPlanHttpWarning => "HTTP does not encrypt sign-in data. Others on the network could read or change your password, verification codes and device information. Use a trusted network and a separate password.";
+
+  @override
+  String get serverPlanCustomHint => "Enter the domain or address of your server, including the port if needed.";
+
+  @override
+  String get serverPlanInvalidAddress => "Check the server address and port. Official servers require HTTPS.";
 
   @override
   String get serverPlanTcpPing => "TCPing";

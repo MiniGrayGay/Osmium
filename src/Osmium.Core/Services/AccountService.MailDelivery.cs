@@ -52,6 +52,7 @@ public sealed partial class AccountService
                 {
                     Content = new StringContent(payload, Encoding.UTF8, "application/json")
                 };
+                await AuthorizeDestinationAsync(request, timeout.Token).ConfigureAwait(false);
                 using var response = await _httpClient.SendAsync(request, timeout.Token).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode) continue;
                 using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false));

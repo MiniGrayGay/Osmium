@@ -25,7 +25,7 @@ public sealed partial class SignalingClient
     public Action<RemoteUpdateRequest>? RemoteUpdateRequested { private get; set; }
 
     private bool CanReceiveRemoteUpdate => RemoteUpdateRequested != null &&
-        _serverUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
+        OfficialServers.IsOfficial(_serverUrl);
 
     private void ReceiveRemoteUpdate(HttpsSignalChannel socket, JsonElement message, bool checkOnly)
     {

@@ -72,7 +72,7 @@ public sealed partial class AccountService
         return result;
     }
 
-    public bool SuspendAccount()
+    public bool SuspendAccount(bool changingDomain = false)
     {
         if (_settings.IsServiceHostMode) return false;
         try
@@ -81,8 +81,13 @@ public sealed partial class AccountService
             {
                 var origin = AccountOrigin;
                 var remaining = OtherAccounts(origin, null);
+                foreach (var row in remaining.Where(entry => entry.Origin == origin))
+                    row.ResumeOnReturn = changingDomain && row.UserId == _userId;
                 PersistAccounts(new AccountPersistedSession { ServiceUrl = origin }, remaining);
                 _savedAccounts = remaining;
+                _changingDomain = changingDomain;
+                _issuedSessions.Clear();
+                if (changingDomain) Interlocked.Exchange(ref _consent, null);
                 _loginGeneration++;
                 ResetLoginState(clearEmail: true, save: false);
             }
@@ -95,6 +100,27 @@ public sealed partial class AccountService
         SessionChanged?.Invoke();
         SameAccountDevicesChanged?.Invoke([]);
         return true;
+    }
+
+    internal async Task ResumeServerAccountAsync()
+    {
+        var identity = _settings.Identity;
+        string? id;
+        lock (_sessionLock)
+        {
+            if (_changingDomain || IsLoggedIn || _settings.IsServiceHostMode) return;
+            id = _savedAccounts.FirstOrDefault(row => row.ResumeOnReturn && row.Origin == AccountOrigin &&
+                row.DeviceId == identity.DeviceId && !Expired(row))?.UserId;
+        }
+        if (string.IsNullOrWhiteSpace(id)) return;
+        try
+        {
+            await SwitchAccountAsync(id, () => identity == _settings.Identity && !IsLoggedIn);
+        }
+        catch (Exception error)
+        {
+            _log.Warn($"Cannot resume server session: {error.GetType().Name}");
+        }
     }
 
     public async Task<AccountChangeResult> SwitchAccountAsync(string userId, Func<bool> allowed)

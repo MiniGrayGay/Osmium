@@ -175,7 +175,8 @@ public partial class App
     {
         string language = Uri.EscapeDataString(LocalizationService.ActiveLanguage);
         string architecture = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64";
-        return new Uri(Engine.AccountService.GetServiceBaseUri(),
+        var origin = Engine.AccountService.GetServiceBaseUri();
+        return new Uri(OfficialServers.IsOfficial(origin.AbsoluteUri) ? origin : new Uri(OfficialServers.Optimized),
             $"/api/update?platform=windows&arch={architecture}&lang={language}");
     }
 

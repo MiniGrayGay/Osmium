@@ -1,8 +1,10 @@
 import 'dart:convert';
+
 import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/services.dart';
+import 'package:osmium_network/server_trust.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:osmium_mobile/core/models/device_identity.dart';
@@ -11,6 +13,13 @@ import 'package:osmium_mobile/core/models/remote_session_profile.dart';
 import 'package:osmium_mobile/core/models/stream_display_options.dart';
 
 class SettingsRepository {
+  String _suffix = '';
+  void useServer(String address) {
+    final next = ServerTrust.suffix(address);
+    if (next != _suffix) _signalingInstanceId = null;
+    _suffix = next;
+  }
+
   SettingsRepository({Future<Directory?> Function()? noBackupDirectory})
     : _noBackupDirectory = noBackupDirectory ?? _androidNoBackupDirectory;
 
@@ -33,10 +42,11 @@ class SettingsRepository {
       );
 
   Future<String?> _readOrCreateSignalingInstanceId() async {
+    final scope = _suffix;
     try {
       final directory = await _noBackupDirectory();
       if (directory == null || !directory.isAbsolute) return null;
-      final file = File('${directory.path}/osmium-signaling-instance-v1');
+      final file = File('${directory.path}/osmium-signaling-instance-v1$scope');
       const size = 18; // 24 URL-safe characters, matching the session fallback.
       if (await file.exists() && await file.length() == size) {
         final bytes = await file.readAsBytes();
@@ -54,16 +64,16 @@ class SettingsRepository {
     }
   }
 
-  static const _kDeviceId = 'osmium_device_id';
-  static const _kDeviceSecret = 'osmium_device_secret';
-  static const _kDeviceName = 'osmium_device_name';
+  String get _kDeviceId => 'osmium_device_id$_suffix';
+  String get _kDeviceSecret => 'osmium_device_secret$_suffix';
+  String get _kDeviceName => 'osmium_device_name$_suffix';
   static const _kSettings = 'osmium_settings_v1';
   static const _defaultSettings = OsmiumSettings(
     resolutionSource: StreamDisplaySource.host,
     frameRateSource: StreamDisplaySource.host,
   );
-  static const _kHistory = 'osmium_conn_history_v1';
-  static const _kSessionProfiles = 'osmium_session_profiles_v1';
+  String get _kHistory => 'osmium_conn_history_v1$_suffix';
+  String get _kSessionProfiles => 'osmium_session_profiles_v1$_suffix';
   static const _kLastAnnouncedUpdate = 'osmium_last_announced_update';
 
   SharedPreferences? _prefs;
@@ -103,11 +113,15 @@ class SettingsRepository {
       id = DeviceIdentity.generateDeviceId();
       await prefs.setString(_kDeviceId, id);
     }
-    var secret = (prefs.getString(_kDeviceSecret) ?? '').trim();
+    final key = _kDeviceSecret;
+    var secret = (await ServerTrust.secrets.read(key: key) ?? '').trim();
     if (secret.length < 16) {
-      secret = DeviceIdentity.generateDeviceSecret();
-      await prefs.setString(_kDeviceSecret, secret);
+      final old = prefs.getString(key)?.trim() ?? '';
+      secret = old.length >= 16 ? old : DeviceIdentity.generateDeviceSecret();
+      await ServerTrust.secrets.write(key: key, value: secret);
+      if (await ServerTrust.secrets.read(key: key) != secret) throw StateError('Identity unavailable');
     }
+    if (prefs.containsKey(key)) await prefs.remove(key);
     final resolvedDefault = (defaultDeviceName ?? '').trim();
     var name = (prefs.getString(_kDeviceName) ?? '').trim();
     if (_isLegacyDefaultDeviceName(name)) {
@@ -125,10 +139,13 @@ class SettingsRepository {
   }) async {
     final normalized = DeviceIdentity.normalizeDeviceId(deviceId);
     if (normalized.length < 6 || normalized.length > 12) return;
+    final key = _kDeviceId;
+    final secretKey = _kDeviceSecret;
     final prefs = await _ensurePrefs();
-    await prefs.setString(_kDeviceId, normalized);
+    if (!await prefs.setString(key, normalized)) throw StateError('Identity unavailable');
     if (deviceSecret != null && deviceSecret.trim().length >= 16) {
-      await prefs.setString(_kDeviceSecret, deviceSecret.trim());
+      await ServerTrust.secrets.write(key: secretKey, value: deviceSecret.trim());
+      if (await ServerTrust.secrets.read(key: secretKey) != deviceSecret.trim()) throw StateError('Identity unavailable');
     }
   }
 
@@ -139,7 +156,9 @@ class SettingsRepository {
 
   Future<bool> needsInitialServer() async {
     final prefs = await _ensurePrefs();
-    return !prefs.containsKey(_kSettings) && !prefs.containsKey(_kDeviceId);
+    if (!prefs.containsKey(_kSettings)) return !prefs.containsKey(_kDeviceId);
+    final current = await loadSettings();
+    return !await ServerTrust.enrolled(current.signalingServerUrl);
   }
 
   Future<bool> saveInitialServer(String override) async {
@@ -163,7 +182,9 @@ class SettingsRepository {
 
   Future<void> saveSettings(OsmiumSettings settings) async {
     final prefs = await _ensurePrefs();
-    await prefs.setString(_kSettings, jsonEncode(settings.toJson()));
+    if (!await prefs.setString(_kSettings, jsonEncode(settings.toJson()))) {
+      throw StateError('Settings unavailable');
+    }
   }
 
   Future<Map<String, RemoteSessionProfile>> loadSessionProfiles() async {

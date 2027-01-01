@@ -21,21 +21,27 @@ abstract final class OfficialServers {
 
   static bool isOfficial(String? address) => official(address) != null;
 
+  static bool allowedOrigin(Uri url) {
+    if ((!url.isScheme('https') && !url.isScheme('http')) || url.host.isEmpty ||
+        url.userInfo.isNotEmpty || url.port < 1 || url.port > 65535) return false;
+    final host = url.host.toLowerCase().replaceFirst(RegExp(r'\.+$'), '');
+    if (host != 'api.osmium.org.cn' && host != 'api.osmiumremote.org') return true;
+    return url.isScheme('https') && url.port == 443 && url.host == host;
+  }
+
   static String? normalizeInput(String address) {
     var input = address.trim();
     if (input.isEmpty || input.length > 256 || RegExp(r'[\s\x00-\x1F\x7F@\\?#%]').hasMatch(input)) {
       return null;
     }
     if (!input.contains('://')) input = 'https://$input';
-    if (!input.toLowerCase().startsWith('https://')) return null;
+    if (!RegExp(r'^https?://', caseSensitive: false).hasMatch(input)) return null;
     if (input.endsWith('/')) input = input.substring(0, input.length - 1);
-    if (input.length <= 8 || input.endsWith(':') || input.contains('/', 8)) return null;
+    final start = input.indexOf('://') + 3;
+    if (input.length <= start || input.endsWith(':') || input.contains('/', start)) return null;
     final uri = Uri.tryParse(input);
     if (uri == null ||
-        uri.host.isEmpty ||
-        uri.userInfo.isNotEmpty ||
-        uri.port < 1 ||
-        uri.port > 65535 ||
+        !allowedOrigin(uri) ||
         uri.path.isNotEmpty ||
         uri.hasQuery ||
         uri.hasFragment) {

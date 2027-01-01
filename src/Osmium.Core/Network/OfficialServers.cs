@@ -18,6 +18,17 @@ public static class OfficialServers
 
     public static bool IsOfficial(string? address) => Official(address) != null;
 
+    public static bool IsAllowedOrigin(Uri uri)
+    {
+        if (!uri.IsAbsoluteUri || uri.Scheme is not ("http" or "https") || uri.UserInfo.Length != 0 ||
+            uri.Host.Length == 0 || uri.Port is < 1 or > 65535) return false;
+        var host = uri.IdnHost.TrimEnd('.');
+        bool reserved = host.Equals("api.osmium.org.cn", StringComparison.OrdinalIgnoreCase) ||
+                        host.Equals("api.osmiumremote.org", StringComparison.OrdinalIgnoreCase);
+        return !reserved || uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort &&
+            host.Equals(uri.IdnHost, StringComparison.OrdinalIgnoreCase);
+    }
+
     public static string AccountOrigin(string address) =>
         IsOfficial(address) ? Optimized + "/" : address;
 
@@ -29,15 +40,16 @@ public static class OfficialServers
         if (text.Length > 256 || text.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)) ||
             text.IndexOfAny(['@', '\\', '?', '#', '%']) >= 0) return false;
         if (!text.Contains("://", StringComparison.Ordinal)) text = "https://" + text;
-        if (!text.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return false;
+        if (!text.StartsWith("https://", StringComparison.OrdinalIgnoreCase) &&
+            !text.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) return false;
         if (text.EndsWith('/')) text = text[..^1];
-        if (text.Length <= 8 || text.EndsWith(':') || text.IndexOf('/', 8) >= 0) return false;
+        int start = text.IndexOf("://", StringComparison.Ordinal) + 3;
+        if (text.Length <= start || text.EndsWith(':') || text.IndexOf('/', start) >= 0) return false;
         if (!Uri.TryCreate(text, UriKind.Absolute, out var uri) ||
-            !string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase) ||
-            uri.Port is < 1 or > 65535 || string.IsNullOrEmpty(uri.Host) || uri.UserInfo.Length != 0 ||
+            !IsAllowedOrigin(uri) ||
             uri.AbsolutePath != "/")
             return false;
-        normalized = uri.GetLeftPart(UriPartial.Authority);
+        normalized = new UriBuilder(uri) { Host = uri.IdnHost }.Uri.GetLeftPart(UriPartial.Authority);
         return true;
     }
 }

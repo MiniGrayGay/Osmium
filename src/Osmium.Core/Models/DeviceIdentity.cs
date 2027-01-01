@@ -13,6 +13,11 @@ public sealed class DeviceIdentity
 {
     private const string CodeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
+    public string Domain { get; set; } = string.Empty;
+    public string ServerKey { get; set; } = string.Empty;
+    public string SigningSeed { get; set; } = string.Empty;
+    public string InstanceId { get; set; } = string.Empty;
+
     public string DeviceId
     {
         get;

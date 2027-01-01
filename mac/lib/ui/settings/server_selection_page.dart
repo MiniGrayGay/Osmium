@@ -61,6 +61,9 @@ class ServerSelectionPage extends ConsumerWidget {
       ServerText.custom => l.serverPlanCustom,
       ServerText.customTitle => l.serverPlanCustomTitle,
       ServerText.customHint => l.serverPlanCustomHint,
+      ServerText.privateWarning => l.serverPlanPrivateWarning,
+      ServerText.httpWarning => l.serverPlanHttpWarning,
+      ServerText.identityError => l.serverPlanIdentityError,
       ServerText.invalidAddress => l.serverPlanInvalidAddress,
       ServerText.tcpPing => l.serverPlanTcpPing,
       ServerText.ping => l.serverPlanPing,
@@ -172,6 +175,11 @@ class ServerSelectionPage extends ConsumerWidget {
                     final value = await showOsmiumTextInput(
                       context,
                       title: l.serverPlanCustomTitle,
+                      accessory: (controller) => ServerTransportSwitch(
+                        controller: controller,
+                        label: OsmiumText(l.serverPlanUseHttps),
+                        toggle: (value, onChanged) => OsmiumSwitch(value: value, onChanged: onChanged),
+                      ),
                       helperText: l.serverPlanCustomHint,
                       initial: current != null && !OfficialServers.isOfficial(current)
                           ? current

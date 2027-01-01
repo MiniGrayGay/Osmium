@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:osmium_network/server_trust.dart';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,9 +10,14 @@ import '../../core/models/osmium_settings.dart';
 import '../../core/models/remote_session_profile.dart';
 
 class SettingsRepository {
-  static const _kDeviceId = 'osmium_device_id';
-  static const _kDeviceSecret = 'osmium_device_secret';
-  static const _kDeviceName = 'osmium_device_name';
+  String _suffix = '';
+  void useServer(String address) {
+    _suffix = ServerTrust.suffix(address);
+  }
+
+  String get _kDeviceId => 'osmium_device_id$_suffix';
+  String get _kDeviceSecret => 'osmium_device_secret$_suffix';
+  String get _kDeviceName => 'osmium_device_name$_suffix';
   static const _secretStorage = FlutterSecureStorage(
     mOptions: MacOsOptions(
       accountName: 'flutter_secure_storage_service',
@@ -31,18 +38,19 @@ class SettingsRepository {
     return next;
   }
 
-  Future<void> _writeDeviceSecret(SharedPreferences prefs, String secret) async {
-    await _secretStorage.write(key: _kDeviceSecret, value: secret);
-    if (await _secretStorage.read(key: _kDeviceSecret) != secret) {
+  Future<void> _writeDeviceSecret(SharedPreferences prefs, String secret, [String? scope]) async {
+    final key = scope ?? _kDeviceSecret;
+    await _secretStorage.write(key: key, value: secret);
+    if (await _secretStorage.read(key: key) != secret) {
       throw StateError('device_secret_unavailable');
     }
-    await prefs.remove(_kDeviceSecret);
+    await prefs.remove(key);
   }
 
-  static const _kCustomDeviceName = 'osmium_device_name_custom';
+  String get _kCustomDeviceName => 'osmium_device_name_custom$_suffix';
   static const _kSettings = 'osmium_settings_v1';
-  static const _kHistory = 'osmium_conn_history_v1';
-  static const _kSessionProfiles = 'osmium_session_profiles_v1';
+  String get _kHistory => 'osmium_conn_history_v1$_suffix';
+  String get _kSessionProfiles => 'osmium_session_profiles_v1$_suffix';
   static const _kLastAnnouncedUpdate = 'osmium_last_announced_update_version';
 
   SharedPreferences? _prefs;
@@ -90,10 +98,12 @@ class SettingsRepository {
   }) async {
     final normalized = DeviceIdentity.normalizeDeviceId(deviceId);
     if (normalized.length < 6 || normalized.length > 12) return;
+    final key = _kDeviceId;
+    final secretKey = _kDeviceSecret;
     final prefs = await _ensurePrefs();
-    await prefs.setString(_kDeviceId, normalized);
+    if (!await prefs.setString(key, normalized)) throw StateError('Identity unavailable');
     if (deviceSecret != null && deviceSecret.trim().length >= 16) {
-      await _writeDeviceSecret(prefs, deviceSecret.trim());
+      await _writeDeviceSecret(prefs, deviceSecret.trim(), secretKey);
     }
   }
 
@@ -105,13 +115,41 @@ class SettingsRepository {
 
   Future<bool> needsInitialServer() async {
     final prefs = await _ensurePrefs();
-    return !prefs.containsKey(_kSettings) && !prefs.containsKey(_kDeviceId);
+    if (!prefs.containsKey(_kSettings)) return !prefs.containsKey(_kDeviceId);
+    final current = await loadSettings();
+    return !await ServerTrust.enrolled(current.signalingServerUrl);
+  }
+
+  Future<OsmiumSettings> settingsForServer(OsmiumSettings source, String override) async {
+    final prefs = await _ensurePrefs();
+    final next = source.copyWith(signalingServerOverride: override);
+    final target = ServerTrust.suffix(next.signalingServerUrl);
+    final current = ServerTrust.suffix(source.signalingServerUrl);
+    if (current == target) return next;
+    if (!await prefs.setString('osmium_server_profile_v1$current', jsonEncode(source.toJson()))) {
+      throw StateError('Settings unavailable');
+    }
+    final data = prefs.getString('osmium_server_profile_v1$target');
+    if (data != null) {
+      final saved = OsmiumSettings.fromJson(jsonDecode(data) as Map<String, dynamic>);
+      if (ServerTrust.suffix(saved.signalingServerUrl) != target) throw const FormatException();
+      return saved.copyWith(signalingServerOverride: override);
+    }
+    if (target.isEmpty) return const OsmiumSettings().copyWith(signalingServerOverride: override);
+    return next.copyWith(
+      useFixedAccessCode: false, requireApprovalDialog: true,
+      allowRemoteControl: false, hostViewOnlyApproved: false,
+      hostAllowRemotePower: false, hostAllowQuickLaunch: false,
+      hostAllowClipboard: false, hostAllowFileTransfer: false, allowSessionClipboard: false,
+      standaloneFileTransferEnabled: false, standaloneFileTransferExplicit: false,
+      standaloneFileTransferRoot: '', standaloneFileTransferExtraRoots: const [],
+    );
   }
 
   Future<bool> saveInitialServer(String override) async {
     final prefs = await _ensurePrefs();
     final settings = await loadSettings();
-    final next = settings.copyWith(signalingServerOverride: override);
+    final next = await settingsForServer(settings, override);
     return prefs.setString(_kSettings, jsonEncode(next.toJson()));
   }
 
@@ -129,7 +167,9 @@ class SettingsRepository {
 
   Future<void> saveSettings(OsmiumSettings settings) async {
     final prefs = await _ensurePrefs();
-    await prefs.setString(_kSettings, jsonEncode(settings.toJson()));
+    if (!await prefs.setString(_kSettings, jsonEncode(settings.toJson()))) {
+      throw StateError('Settings unavailable');
+    }
   }
 
   Future<Map<String, RemoteSessionProfile>> loadSessionProfiles() async {

@@ -831,6 +831,7 @@ public sealed partial class SignalingClient : IDisposable
     private TaskCompletionSource<bool>? _pendingPong;
 
     private string _serverUrl = OsmiumSettings.FixedSignalingServerUrl;
+    private DeviceIdentity? _proofIdentity;
     private string _deviceId = string.Empty;
     private string _deviceSecret = string.Empty;
     private string _pendingFallbackDeviceSecret = string.Empty;
@@ -1009,14 +1010,14 @@ public sealed partial class SignalingClient : IDisposable
         }
 
         string trimmed = raw.Trim();
-        int separator = trimmed.IndexOf("://", StringComparison.Ordinal);
-        if (separator >= 0) trimmed = trimmed[(separator + 3)..];
-        trimmed = "https://" + trimmed;
-        return trimmed.TrimEnd('/');
+        if (trimmed.StartsWith("wss://", StringComparison.OrdinalIgnoreCase) ||
+            trimmed.StartsWith("ws://", StringComparison.OrdinalIgnoreCase))
+            trimmed = "https://" + trimmed[(trimmed.IndexOf("://", StringComparison.Ordinal) + 3)..];
+        return ServerTrust.Origin(trimmed);
     }
 
     public void Start(string serverUrl, string deviceId, string deviceName, bool allowRemote, string? ltoken = null,
-        LocalPowerProfile? powerProfile = null, bool allowQuickLaunch = false, string? deviceSecret = null)
+        LocalPowerProfile? powerProfile = null, bool allowQuickLaunch = false, string? deviceSecret = null, DeviceIdentity? identity = null)
     {
         lock (_lifecycleLock)
         {
@@ -1025,12 +1026,14 @@ public sealed partial class SignalingClient : IDisposable
             CertificateIssue = null;
             Interlocked.Exchange(ref _consecutiveFailures, 0);
             _serverUrl = NormalizeServerUrl(serverUrl);
+            _proofIdentity = identity;
             _deviceId = deviceId;
-            if (deviceSecret != null) _deviceSecret = deviceSecret;
+            _deviceSecret = deviceSecret ?? string.Empty;
+            _pendingFallbackDeviceSecret = string.Empty;
             _deviceName = deviceName;
             _allowRemote = allowRemote;
             _allowQuickLaunch = allowQuickLaunch;
-            if (ltoken != null) _ltoken = ltoken;
+            _ltoken = ltoken ?? string.Empty;
             if (powerProfile != null) _powerProfile = powerProfile;
             _authenticatedLogin = null;
             _registerInFlight = false;
@@ -1113,7 +1116,7 @@ public sealed partial class SignalingClient : IDisposable
             deviceId = reqDeviceId,
             deviceSecret = _deviceSecret,
             fallbackDeviceSecret = fallback,
-            instanceId = _installation.Id,
+            instanceId = OfficialServers.IsOfficial(_serverUrl) ? _installation.Id : _proofIdentity?.InstanceId,
             supportsDeviceIdReassign = true,
             deviceName = _deviceName,
             allowInput = _allowRemote && CanHostInput(),
@@ -2044,7 +2047,22 @@ public sealed partial class SignalingClient : IDisposable
     {
         if (ws == null || !ws.Open) return false;
 
+        if (ws != _ws) return false;
         string json = JsonSerializer.Serialize(payload);
+        if (json.Contains("\"ltoken\"", StringComparison.Ordinal))
+        {
+            var message = System.Text.Json.Nodes.JsonNode.Parse(json)!.AsObject();
+            if (message["ltoken"]?.GetValue<string>() is { Length: > 0 } token)
+            {
+                var identity = _proofIdentity;
+                var origin = ServerTrust.Origin(_serverUrl);
+                if (ws != _ws || identity == null || identity.Domain != ServerTrust.Domain(origin) || token != _ltoken)
+                    return false;
+                message["deviceProof"] = ServerTrust.Proof(identity.SigningSeed, "POST",
+                    origin + "/api/signal/" + message["type"]!.GetValue<string>(), token);
+                json = message.ToJsonString();
+            }
+        }
         byte[] bytes = Encoding.UTF8.GetBytes(json);
 
         using var sendTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -2057,7 +2075,7 @@ public sealed partial class SignalingClient : IDisposable
             await _sendLock.WaitAsync(sendToken);
             lockAcquired = true;
 
-            if (ws.Open)
+            if (ws.Open && ws == _ws)
             {
                 await ws.SendAsync(bytes, sendToken);
                 return true;

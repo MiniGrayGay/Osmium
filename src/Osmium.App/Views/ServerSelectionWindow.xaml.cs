@@ -316,6 +316,29 @@ public sealed partial class ServerSelectionWindow : Window
             MinWidth = 238,
             IsSpellCheckEnabled = false
         };
+        var https = new ToggleSwitch
+        {
+            Header = T("UseHttps"),
+            IsOn = !address.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+        };
+        bool editing = false;
+        https.Toggled += (_, _) =>
+        {
+            if (editing) return;
+            var text = input.Text.Trim();
+            var prefix = text.IndexOf("://", StringComparison.Ordinal);
+            if (prefix >= 0) text = text[(prefix + 3)..];
+            input.Text = (https.IsOn ? "https://" : "http://") + text;
+            input.SelectionStart = input.Text.Length;
+        };
+        input.TextChanged += (_, _) =>
+        {
+            var text = input.Text.Trim();
+            if (!text.Contains("://", StringComparison.Ordinal)) return;
+            editing = true;
+            https.IsOn = !text.StartsWith("http://", StringComparison.OrdinalIgnoreCase);
+            editing = false;
+        };
         var error = new TextBlock
         {
             Text = T("InvalidAddress"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed
@@ -325,14 +348,16 @@ public sealed partial class ServerSelectionWindow : Window
             XamlRoot = RootGrid.XamlRoot,
             RequestedTheme = RootGrid.ActualTheme,
             Title = T("CustomTitle"),
-            Content = new StackPanel { Spacing = 8, Children = { input, error } },
+            Content = new StackPanel { Spacing = 8, Children = { input, https, error } },
             PrimaryButtonText = T("Select"),
             CloseButtonText = T("Cancel")
         };
         string? value = null;
         _dialog.PrimaryButtonClick += (_, args) =>
         {
-            if (OfficialServers.TryNormalize(input.Text, out var normalized)) value = normalized;
+            var text = input.Text.Trim();
+            if (!https.IsOn && !text.Contains("://", StringComparison.Ordinal)) text = "http://" + text;
+            if (OfficialServers.TryNormalize(text, out var normalized)) value = normalized;
             else
             {
                 args.Cancel = true;
@@ -366,7 +391,38 @@ public sealed partial class ServerSelectionWindow : Window
                 if (!await ConfirmSelectionAsync(result, target)) return;
                 if (_closed || revision != Volatile.Read(ref _networkRevision)) return;
             }
-            if (!SaveSelection(target)) return;
+            string? serverKey = null;
+            if (!OfficialServers.IsOfficial(target))
+            {
+                var known = App.Engine.SettingsService.KnownServerKey(target);
+                if (string.IsNullOrEmpty(known))
+                {
+                    _confirmation = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                    try
+                    {
+                        var warning = target.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
+                            ? T("HttpWarning") : T("PrivateWarning");
+                        ShowNotice(T("CustomTitle"), target + "\n" + warning, InfoBarSeverity.Warning, true);
+                        if (!await _confirmation.Task || _closed) return;
+                    }
+                    finally
+                    {
+                        _confirmation = null;
+                        if (!_closed) HideNotice();
+                    }
+                }
+                try
+                {
+                    serverKey = await ServerTrust.VerifyAsync(target, known, CancellationToken.None, enrolling: true);
+                }
+                catch
+                {
+                    if (!_closed) ShowNotice(T("Verify"), T("IdentityError"), InfoBarSeverity.Error);
+                    return;
+                }
+                if (_closed) return;
+            }
+            if (revision != Volatile.Read(ref _networkRevision) || !SaveSelection(target, serverKey)) return;
             _committed = true;
             _saved?.Invoke();
             Close();
@@ -389,7 +445,7 @@ public sealed partial class ServerSelectionWindow : Window
         }
     }
 
-    private bool SaveSelection(string target)
+    private bool SaveSelection(string target, string? serverKey)
     {
         var engine = App.Engine;
         var service = engine.SettingsService;
@@ -402,34 +458,15 @@ public sealed partial class ServerSelectionWindow : Window
             ShowError("Busy");
             return false;
         }
-        bool shared = OfficialServers.IsOfficial(current) && OfficialServers.IsOfficial(target);
-        if (!_initial && changed && !shared && !engine.AccountService.SuspendAccount())
+        if (!engine.SelectServer(target, serverKey, _initial))
         {
             ShowError("SaveError");
             return false;
         }
-        var previous = settings.SignalingServerOverride;
-        bool pending = settings.ServerSelectionPending;
-        try
+        if (ServerTrust.Domain(current) != ServerTrust.Domain(target))
         {
-            settings.SignalingServerOverride = target == OfficialServers.Optimized ? string.Empty : target;
-            settings.ServerSelectionPending = false;
-            service.SaveSettings();
-        }
-        catch
-        {
-            settings.SignalingServerOverride = previous;
-            settings.ServerSelectionPending = pending;
-            throw;
-        }
-        if (!_initial)
-        {
-            if (!shared)
-            {
-                App.ClearPendingLoginTicket();
-                ProtocolActivationHandoff.Clear();
-            }
-            engine.ConnectSignaling();
+            App.ClearPendingLoginTicket();
+            ProtocolActivationHandoff.Clear();
         }
         return true;
     }

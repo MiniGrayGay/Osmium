@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Osmium.Core.Helpers;
 using Osmium.Core.Models;
+using Osmium.Core.Network;
 
 namespace Osmium.Core.Services;
 
@@ -116,14 +117,30 @@ public sealed partial class SettingsService
 
             NormalizeStreamPreferences();
 
-            DeviceIdentity? loadedIdentity = TryLoadEncryptedIdentity(_identityPath, _isServiceHostMode);
-            if (loadedIdentity == null && File.Exists(_legacyIdentityPath))
+            if (!OfficialServers.TryNormalize(Settings.SignalingServerUrl, out var address))
             {
-                loadedIdentity = TryLoadLegacyPlaintextIdentity(_legacyIdentityPath);
+                Settings.SignalingServerOverride = string.Empty;
+                Settings.ServerSelectionPending = true;
             }
-
-            if (forManagement && loadedIdentity == null && HasStoredIdentity) throw new InvalidDataException();
-            Identity = loadedIdentity ?? new DeviceIdentity();
+            else
+            {
+                Settings.SignalingServerOverride = address == OfficialServers.Optimized ? string.Empty : address;
+            }
+            var domain = ServerTrust.Domain(Settings.SignalingServerUrl);
+            var loadedIdentity = LoadIdentity(domain);
+            Settings.ServerProfiles ??= new();
+            if (Settings.ProfileDomain != domain)
+            {
+                if (OfficialServers.IsOfficial(Settings.ProfileDomain))
+                    Settings.ServerProfiles[OfficialServers.Optimized] = ServerPreferences.From(Settings);
+                (Settings.ServerProfiles.GetValueOrDefault(domain) ?? new ServerPreferences()).Apply(Settings);
+                Settings.ProfileDomain = domain;
+            }
+            if (forManagement && loadedIdentity == null && File.Exists(IdentityPath(domain))) throw new InvalidDataException();
+            Identity = loadedIdentity ?? new DeviceIdentity { DeviceName = OfficialServers.IsOfficial(domain) ? Environment.MachineName : "Osmium PC" };
+            PrepareIdentity(Identity, domain);
+            if (!OfficialServers.IsOfficial(domain) && string.IsNullOrEmpty(Identity.ServerKey))
+                Settings.ServerSelectionPending = true;
             if (AccessMode == HostAccessMode.Fixed) Settings.RequireApprovalDialog = false;
             if (forManagement)
             {
@@ -201,7 +218,7 @@ public sealed partial class SettingsService
                         localMachineScope: true);
                     if (svcCipher != null)
                     {
-                        DpapiStorageHelper.WriteBytesAtomic(_identityPath, svcCipher);
+                        DpapiStorageHelper.WriteBytesAtomic(IdentityPath(Identity.Domain), svcCipher);
                         encryptedSaved = true;
                     }
                 }
@@ -214,11 +231,11 @@ public sealed partial class SettingsService
                         localMachineScope: false);
                     if (cipher != null)
                     {
-                        DpapiStorageHelper.WriteBytesAtomic(_identityPath, cipher);
+                        DpapiStorageHelper.WriteBytesAtomic(IdentityPath(Identity.Domain), cipher);
                         encryptedSaved = true;
                     }
 
-                    if (ServiceAutoStartHelper.IsServiceAutoStartEnabled())
+                    if (OfficialServers.IsOfficial(Identity.Domain) && ServiceAutoStartHelper.IsServiceAutoStartEnabled())
                     {
                         byte[]? svcCipher = DpapiStorageHelper.ProtectBytes(
                             plain,
@@ -237,7 +254,7 @@ public sealed partial class SettingsService
                 CryptographicOperations.ZeroMemory(plain);
             }
 
-            if (encryptedSaved && File.Exists(_legacyIdentityPath))
+            if (encryptedSaved && OfficialServers.IsOfficial(Identity.Domain) && File.Exists(_legacyIdentityPath))
             {
                 DpapiStorageHelper.SecureDeleteFile(_legacyIdentityPath);
             }
@@ -247,7 +264,7 @@ public sealed partial class SettingsService
 
     public void StageServiceIdentityForElevation()
     {
-        if (_isServiceHostMode) return;
+        if (_isServiceHostMode || !OfficialServers.IsOfficial(Identity.Domain)) return;
         lock (_lock)
         {
             byte[] plain = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(Identity, JsonOptions));

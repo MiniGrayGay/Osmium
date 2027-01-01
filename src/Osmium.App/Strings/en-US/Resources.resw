@@ -352,8 +352,10 @@
   <data name="ServerPlan_Change" xml:space="preserve"><value>Switch connection</value></data>
   <data name="ServerPlan_Custom" xml:space="preserve"><value>Custom address</value></data>
   <data name="ServerPlan_CustomTitle" xml:space="preserve"><value>Custom server</value></data>
-  <data name="ServerPlan_CustomHint" xml:space="preserve"><value>Enter a trusted domain or HTTPS address. Self-hosted servers require a separate sign-in.</value></data>
-  <data name="ServerPlan_InvalidAddress" xml:space="preserve"><value>Enter a valid domain or HTTPS address.</value></data>
+  <data name="ServerPlan_CustomHint" xml:space="preserve"><value>Enter the domain or address of your server, including the port if needed.</value></data>
+  <data name="ServerPlan_InvalidAddress" xml:space="preserve"><value>Check the server address and port. Official servers require HTTPS.</value></data>
+  <data name="ServerPlan_UseHttps" xml:space="preserve"><value>Use HTTPS</value></data>
+  <data name="ServerPlan_HttpWarning" xml:space="preserve"><value>HTTP does not encrypt sign-in data. Others on the network could read or change your password, verification codes and device information. Use a trusted network and a separate password.</value></data>
   <data name="ServerPlan_TcpPing" xml:space="preserve"><value>TCPing</value></data>
   <data name="ServerPlan_Ping" xml:space="preserve"><value>Ping</value></data>
   <data name="ServerPlan_EdgeRegion" xml:space="preserve"><value>CDN region</value></data>
@@ -2386,4 +2388,6 @@
   <data name="CodeRef_Item_AP_429" xml:space="preserve"><value>Too many requests. Wait before trying again.</value></data>
   <data name="CodeRef_Item_AP_500" xml:space="preserve"><value>Internal service error. Keep the code and the time of the error.</value></data>
   <data name="CodeRef_Item_AP_503" xml:space="preserve"><value>This service is unavailable. Try again later or contact the administrator.</value></data>
+  <data name="ServerPlan_PrivateWarning" xml:space="preserve"><value>This server is managed by a third party. Use a separate account and a different password from your official account.</value></data>
+  <data name="ServerPlan_IdentityError" xml:space="preserve"><value>Unable to verify the server. Check the address and system clock, or ask the administrator to confirm the server version and key.</value></data>
 </root>

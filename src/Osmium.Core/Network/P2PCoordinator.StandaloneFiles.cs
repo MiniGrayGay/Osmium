@@ -13,6 +13,7 @@ public sealed partial class P2PCoordinator
         System.Diagnostics.Process.GetCurrentProcess().SessionId != 0;
 
     internal bool CanHostStandaloneFiles() => IsStandaloneFileUserSession && !_settings.IsServiceHostMode &&
+        OfficialServers.IsOfficial(_settings.Settings.SignalingServerUrl) &&
         _settings.Settings.AllowStandaloneFiles && _account.IsLoggedIn;
 
     private bool _updateHandoff;

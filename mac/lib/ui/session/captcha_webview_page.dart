@@ -37,6 +37,9 @@ class _CaptchaWebViewPageState extends State<CaptchaWebViewPage> {
   final _pollCancellation = CancelToken();
   WebViewController? _webController;
   late final Uri _captchaUri;
+  bool _invalidDestination = false;
+  bool get _plain => _captchaUri.scheme == 'http';
+  bool get _current => !_invalidDestination && widget.accountService.apiBaseUrl == _captchaUri.origin;
   late final DateTime _deadline;
   Timer? _pollTimer;
   bool _loading = true;
@@ -49,13 +52,26 @@ class _CaptchaWebViewPageState extends State<CaptchaWebViewPage> {
   @override
   void initState() {
     super.initState();
-    _captchaUri = widget.accountService.resolveUri(widget.challenge.captchaUrl);
+    final base = Uri.parse(widget.accountService.apiBaseUrl);
+    final target = base.resolve(widget.challenge.captchaUrl);
+    if (target.userInfo.isNotEmpty || target.hasFragment ||
+        target.scheme != base.scheme || target.origin != base.origin ||
+        target.path != '/captcha/${widget.challenge.challengeId}') {
+      _invalidDestination = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) Navigator.of(context).pop();
+      });
+    }
+    _captchaUri = target;
+    if (_invalidDestination) return;
     final expiresIn = widget.challenge.expiresIn;
     _deadline = DateTime.now().add(
       Duration(seconds: (expiresIn > 0 ? expiresIn : 300) + 30),
     );
 
-    if (WebViewPlatform.instance != null) {
+    if (_plain) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openCaptchaInBrowser());
+    } else if (WebViewPlatform.instance != null) {
       _webController = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setNavigationDelegate(
@@ -85,6 +101,7 @@ class _CaptchaWebViewPageState extends State<CaptchaWebViewPage> {
   }
 
   Future<void> _openCaptchaInBrowser() async {
+    if (!mounted || _completed || !_current) return;
     final opened = await PlatformBridge().openExternalUrl(
       _captchaUri.toString(),
     );
@@ -106,12 +123,9 @@ class _CaptchaWebViewPageState extends State<CaptchaWebViewPage> {
   }
 
   bool _isAllowedNavigation(Uri uri) {
-    if (uri.scheme != 'https' && uri.scheme != _captchaUri.scheme) {
-      return false;
-    }
-    if (uri.host == _captchaUri.host && uri.port == _captchaUri.port) {
-      return true;
-    }
+    if (!_current || uri.scheme != 'https' || uri.userInfo.isNotEmpty) return false;
+    if (uri.origin == _captchaUri.origin) return true;
+    if (uri.port != 443) return false;
     final host = uri.host.toLowerCase();
     return host == 'geetest.com' ||
         host.endsWith('.geetest.com') ||
@@ -140,7 +154,7 @@ class _CaptchaWebViewPageState extends State<CaptchaWebViewPage> {
 
   Future<void> _pollOnce() async {
     if (_polling || _completed || !mounted) return;
-    if (DateTime.now().isAfter(_deadline)) {
+    if (!_current || DateTime.now().isAfter(_deadline)) {
       _fail(appStrings.verificationExpiredPleaseTryAgain);
       return;
     }

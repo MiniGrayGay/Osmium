@@ -1,3 +1,4 @@
+import 'package:osmium_network/official_servers.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi';
@@ -222,6 +223,14 @@ class HostSessionController extends ChangeNotifier {
   final FeedbackJournal? Function()? feedbackJournal;
   final String? Function()? terminalAccount;
   Future<void> _codeWrite = Future.value();
+
+  Future<void> finishCodeWrites() => _codeWrite;
+
+  void resetServerCodes(String fixed, String temporary) {
+    fixedAccessCode = fixed;
+    _code = '';
+    initializeTemporaryCode(temporary);
+  }
 
   void initializeTemporaryCode(String saved) {
     if (_enabled || _code.isNotEmpty) return;
@@ -949,7 +958,8 @@ class HostSessionController extends ChangeNotifier {
       if (request.relayOnly) {
         return _reject(request, 'FILE_TRANSFER_P2P_REQUIRED', fileWorkspaceP2pFailure);
       }
-      if (!_engine.supportsStandaloneFileHost ||
+      if (!OfficialServers.isOfficial(settings.signalingServerUrl) ||
+          !_engine.supportsStandaloneFileHost ||
           !_signaling.isAccountAuthenticated ||
           !request.sameAccountVerified ||
           request.sameAccountSecret?.trim().isNotEmpty != true ||
@@ -1049,9 +1059,10 @@ class HostSessionController extends ChangeNotifier {
         }
       } else {
         final confirm = confirmIncoming;
-        if (!request.sameAccountVerified &&
-            settings.requireApprovalDialog &&
-            confirm != null) {
+        final privateAccount = request.sameAccountVerified &&
+            !OfficialServers.isOfficial(settings.signalingServerUrl);
+        if (privateAccount || !request.sameAccountVerified && settings.requireApprovalDialog) {
+          if (confirm == null) return _reject(request, 'USER_DECLINED', 'Approval required');
           final allowed = await confirm(request, viewOnly);
           if (!attempt.active) return;
           if (!allowed) {

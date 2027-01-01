@@ -6,6 +6,7 @@ import 'package:osmium_mobile/core/theme/osmium_theme.dart';
 import 'package:osmium_mobile/services/signaling/signaling_client.dart';
 import 'package:osmium_mobile/state/app_controller.dart';
 import 'package:osmium_mobile/ui/shared/miuix_dialogs.dart';
+import 'package:osmium_mobile/ui/shared/osmium_ui_kit.dart' show MobileSwitch;
 import 'package:osmium_network/official_servers.dart';
 import 'package:osmium_network/server_picker.dart';
 
@@ -56,6 +57,9 @@ class ServerSelectionPage extends ConsumerWidget {
       ServerText.custom => l.serverPlanCustom,
       ServerText.customTitle => l.serverPlanCustomTitle,
       ServerText.customHint => l.serverPlanCustomHint,
+      ServerText.privateWarning => l.serverPlanPrivateWarning,
+      ServerText.httpWarning => l.serverPlanHttpWarning,
+      ServerText.identityError => l.serverPlanIdentityError,
       ServerText.invalidAddress => l.serverPlanInvalidAddress,
       ServerText.tcpPing => l.serverPlanTcpPing,
       ServerText.ping => l.serverPlanPing,
@@ -163,6 +167,11 @@ class ServerSelectionPage extends ConsumerWidget {
             final value = await showMiuixInputDialog(
               context: context,
               title: l.serverPlanCustomTitle,
+              accessory: (controller) => ServerTransportSwitch(
+                controller: controller,
+                label: MiuixText(l.serverPlanUseHttps),
+                toggle: (value, onChanged) => MobileSwitch(value: value, onChanged: onChanged),
+              ),
               summary: l.serverPlanCustomHint,
               initialValue: current != null && !OfficialServers.isOfficial(current) ? current : '',
               hintText: OfficialServers.optimized,

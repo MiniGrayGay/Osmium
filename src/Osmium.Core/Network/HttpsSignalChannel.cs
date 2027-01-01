@@ -20,8 +20,9 @@ internal sealed class HttpsSignalChannel : IDisposable
 
     internal HttpsSignalChannel(Uri server, HttpMessageInvoker http)
     {
-        if (server.Scheme != Uri.UriSchemeHttps || server.UserInfo.Length != 0)
-            throw new ArgumentException("HTTPS is required.", nameof(server));
+        if (!OfficialServers.IsAllowedOrigin(server) || server.AbsolutePath != "/" ||
+            server.Query.Length != 0 || server.Fragment.Length != 0)
+            throw new ArgumentException("Invalid signaling origin.", nameof(server));
         _endpoint = new Uri(server.AbsoluteUri.TrimEnd('/') + "/api/v2/signal");
         _http = http;
     }
@@ -34,7 +35,7 @@ internal sealed class HttpsSignalChannel : IDisposable
     {
         var request = new HttpRequestMessage(method, _endpoint)
         {
-            Version = HttpVersion.Version20,
+            Version = _endpoint.Scheme == Uri.UriSchemeHttps ? HttpVersion.Version20 : HttpVersion.Version11,
             VersionPolicy = HttpVersionPolicy.RequestVersionOrLower
         };
         request.Headers.Add("X-Client-Version", AppVersionInfo.Current);
@@ -53,7 +54,8 @@ internal sealed class HttpsSignalChannel : IDisposable
         deadline.CancelAfter(TimeSpan.FromSeconds(4));
         try
         {
-            _http3 = await BundledHttp3.TryOpenAsync(_endpoint, null, AppVersionInfo.Current, "", deadline.Token);
+            if (_endpoint.Scheme == Uri.UriSchemeHttps)
+                _http3 = await BundledHttp3.TryOpenAsync(_endpoint, null, AppVersionInfo.Current, "", deadline.Token);
             if (_http3 != null)
             {
                 _reader = new StreamReader(_http3, Encoding.UTF8, false, 8192);

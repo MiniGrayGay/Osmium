@@ -28,16 +28,11 @@
   #define SrcDir      "..\src\Osmium.App\bin\" + TargetPlatform + "\Release\net10.0-windows10.0.26100.0\" + TargetRid
 #endif
 #define IconFile      "..\assets\osmium.ico"
-#define FontName      "Microsoft YaHei UI"
 #ifndef OutDir
   #define OutDir      "installer"
 #endif
 #ifndef FrontendFiles
-  #define FrontendFiles AddBackslash(GetEnv("TEMP")) + "Osmium-UI-" + TargetArch + "-" + GetDateTimeString("yyyymmddhhnnsszzz", "", "") + ".iss"
-  #if Exec(GetEnv("SystemRoot") + "\System32\WindowsPowerShell\v1.0\powershell.exe", "-NoProfile -NonInteractive -File """ + SourcePath + "Build-Frontend.ps1"" -Architecture " + TargetArch + " -SourceDirectory """ + SrcDir + "\."" -FileList """ + FrontendFiles + """", SourcePath, 1, 0) != 0
-    #error Could not build the WinUI frontend. Run Osmium.Installer\Build-Frontend.ps1 for details.
-  #endif
-  #expr DeleteFile(FrontendFiles)
+  #error Use Osmium.Installer\Build-Package.ps1 to build the Windows package.
 #endif
 
 [Setup]
@@ -72,8 +67,8 @@ Compression=lzma2/ultra64
 SolidCompression=yes
 LZMAUseSeparateProcess=yes
 
-WizardStyle=modern dynamic includetitlebar
-WizardSizePercent=110
+DisableStartupPrompt=yes
+DisableFinishedPage=yes
 SetupIconFile={#IconFile}
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
@@ -157,8 +152,10 @@ en.TaskOtherGroup=Other:
 chs.UninstallShortcut=卸载{#AppName}
 en.UninstallShortcut=Uninstall {#AppName}
 
-chs.LaunchOsmium=立即启动{#AppName}
-en.LaunchOsmium=Launch {#AppName}
+chs.StartFailed=安装界面无法启动，请重新下载安装包后重试。
+en.StartFailed=Setup could not start. Download the installer again and retry.
+chs.RemoveFallback=卸载界面无法启动。仍要移除Osmium、后台服务和相关驱动吗？
+en.RemoveFallback=The uninstall interface could not start. Remove Osmium, its background service and drivers anyway?
 
 [Tasks]
 Name: "desktopicon";    Description: "{cm:TaskDesktopShortcut}";       GroupDescription: "{cm:TaskShortcutsGroup}"
@@ -168,6 +165,8 @@ Name: "autostart";      Description: "{cm:TaskAutoStart}";             GroupDesc
 
 [Files]
 #include FrontendFiles
+Source: "{#FrontendIndex}"; DestDir: "{app}\Installer"; Flags: ignoreversion
+Source: "{#RemoveHost}"; DestDir: "{app}\Installer"; Flags: ignoreversion
 Source: "..\assets\licenses\FluentSetup-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "..\assets\licenses\EatenDLP-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "{#SrcDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
@@ -176,7 +175,7 @@ Source: "{#SrcDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion; AfterInst
 
 [Icons]
 Name: "{group}\{#AppName}";          Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: startmenu
-Name: "{group}\{cm:UninstallShortcut}";     Filename: "{uninstallexe}"; Tasks: startmenu
+Name: "{group}\{cm:UninstallShortcut}";     Filename: "{uninstallexe}"; Parameters: "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /OSMIUMUI=1"; Tasks: startmenu
 Name: "{autodesktop}\{#AppName}";    Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Registry]
@@ -185,8 +184,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
     Flags: uninsdeletevalue; Tasks: autostart
 [Run]
 Filename: "{app}\{#AppExe}"; Parameters: "--register-protocol"; Flags: runhidden waituntilterminated runasoriginaluser
-Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Description: "{cm:LaunchOsmium}"; Flags: nowait postinstall skipifsilent runasoriginaluser
-Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Flags: nowait skipifnotsilent runasoriginaluser; Check: IsRemoteUpdate
+Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Flags: nowait runasoriginaluser; Check: LaunchAfterInstall
 
 [UninstallRun]
 Filename: "{app}\{#AppExe}"; Parameters: "--restore-wol"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "RestoreOsmiumWol"
@@ -227,7 +225,6 @@ var
   GAutoStartTaskInitialized: Boolean;
   InstallLock: THandle;
   InnoLock: THandle;
-  DownloadPage: TDownloadWizardPage;
   GInstallHadExistingApp: Boolean;
   GServiceWasPresent: Boolean;
   GServiceWasRunning: Boolean;
@@ -262,6 +259,8 @@ var
   Version: TWindowsVersion;
   MessageText: string;
 begin
+  Result := False;
+  if not WizardSilent or not VerySilent then Exit;
   GetWindowsVersionEx(Version);
   if (Version.Major < 10) or
      ((Version.Major = 10) and (Version.Minor = 0) and (Version.Build < {#MinimumWindowsBuild})) then
@@ -280,7 +279,7 @@ begin
   if not Result then
   begin
     Log(MessageText);
-    SuppressibleMsgBox(MessageText, mbCriticalError, MB_OK, IDOK);
+    if Interactive then NativeNotice(0, MessageText, '{#AppName}', $10);
   end;
 end;
 
@@ -365,42 +364,22 @@ end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
 var
-  ResultCode: Integer;
+  Code: Integer;
 begin
   Result := True;
-
-  if CurPageID = wpReady then
-  begin
-    if NeedWebView2Update() then
-    begin
-      DownloadPage.Show;
-      try
-        DownloadPage.Clear;
-        DownloadPage.Add('https://go.microsoft.com/fwlink/?linkid=2124701', 'WebView2Setup.exe', '');
-        try
-          DownloadPage.SetText(ExpandConstant('{cm:DownloadingWebView2}'), '');
-          DownloadPage.Download;
-          DownloadPage.SetText(ExpandConstant('{cm:InstallingWebView2}'), '');
-
-          if Exec(ExpandConstant('{tmp}\WebView2Setup.exe'), '/silent /install', '', SW_SHOW, ewWaitUntilTerminated, ResultCode) then
-          begin
-            if (ResultCode <> 0) and (ResultCode <> 1641) and (ResultCode <> 3010) then
-            begin
-               MsgBox(ExpandConstant('{cm:InstallFailedWebView2}'), mbError, MB_OK);
-            end;
-          end
-          else
-          begin
-            MsgBox(ExpandConstant('{cm:RuntimeExecFailed}'), mbError, MB_OK);
-          end;
-        except
-          if not DownloadPage.AbortedByUser then
-            MsgBox(ExpandConstant('{cm:DownloadFailedWebView2}'), mbError, MB_OK);
-        end;
-      finally
-        DownloadPage.Hide;
-      end;
-    end;
+  if (CurPageID <> wpReady) or not NeedWebView2Update then Exit;
+  NotifyFrontend('webview');
+  try
+    DownloadTemporaryFile('https://go.microsoft.com/fwlink/?linkid=2124701', 'WebView2Setup.exe', '', nil);
+    if not Exec(ExpandConstant('{tmp}\WebView2Setup.exe'), '/silent /install', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+      WebViewWarning := True
+    else if (Code = 1641) or (Code = 3010) then
+      FrontendRestart := True
+    else
+      WebViewWarning := Code <> 0;
+  except
+    WebViewWarning := True;
+    Log(GetExceptionMessage);
   end;
 end;
 
@@ -637,6 +616,7 @@ begin
   else
     DeleteInstallBackup;
   ReleaseInstallLock;
+  FinishFrontend;
 end;
 
 function ExecRequiredComponent(Parameters: String; var ResultCode: Integer): Boolean;
@@ -685,6 +665,7 @@ var
 begin
   if GRollbackStarted then Exit;
   GRollbackStarted := True;
+  NotifyFrontend('rollback');
   Success := True;
 
   ReleaseInstallLock;
@@ -726,9 +707,7 @@ begin
     Success := False;
 
   GRollbackFailed := not Success;
-  if GRollbackFailed then
-    MsgBox(CustomMessage('RollbackFailed'),
-      mbCriticalError, MB_OK);
+  if GRollbackFailed then FrontendError := 'rollbackFailed';
 end;
 
 procedure InstallRequiredComponents;
@@ -736,36 +715,38 @@ var
   ResultCode: Integer;
 begin
   GServiceInstallAttempted := True;
+  NotifyFrontend('service');
   if not ExecRequiredComponent('--install-service', ResultCode) then
   begin
     GInstallFailure := True;
+    FrontendError := 'serviceFailed';
     RollbackInstallation;
-    MsgBox('Osmium service installation failed. Setup will be aborted.', mbCriticalError, MB_OK);
     Abort;
   end;
 
   if IsTaskSelected('installdrivers') then
   begin
+    NotifyFrontend('drivers');
     if (not QueryDriverInstalled('--vdd-installed', GVddWasPresent)) or
        (not QueryDriverInstalled('--usbip-installed', GUsbIpWasPresent)) then
     begin
       GInstallFailure := True;
+      FrontendError := 'driverFailed';
       RollbackInstallation;
-      MsgBox(CustomMessage('DriverCheckFailed'), mbCriticalError, MB_OK);
       Abort;
     end;
     GDriversInstallAttempted := True;
     if not ExecRequiredComponent('--install-drivers', ResultCode) then
     begin
       GInstallFailure := True;
+      FrontendError := 'driverFailed';
       RollbackInstallation;
-      MsgBox('Osmium driver installation failed. Setup will be aborted.', mbCriticalError, MB_OK);
       Abort;
     end;
   end;
 end;
 
-function PrepareToInstall(var NeedsRestart: Boolean): String;
+function PrepareInstallation: String;
 var
   DesktopPath: string;
   ShortcutPath: string;
@@ -823,6 +804,7 @@ begin
     Exit;
   end;
 
+  NotifyFrontend('backup');
   if not BackupExistingInstallation then
   begin
     if GServiceWasPresent and GServiceWasRunning then RestoreOsmiumService;
@@ -833,41 +815,25 @@ begin
   GInstallStarted := True;
 end;
 
-procedure ApplyCustomFontToControl(C: TControl);
-var
-  I: Integer;
-  F: string;
-begin
-  F := '{#FontName}';
-  if C is TLabel             then TLabel(C).Font.Name := F
-  else if C is TNewStaticText then TNewStaticText(C).Font.Name := F
-  else if C is TNewCheckListBox then TNewCheckListBox(C).Font.Name := F
-  else if C is TNewListBox    then TNewListBox(C).Font.Name := F
-  else if C is TNewMemo       then TNewMemo(C).Font.Name := F
-  else if C is TNewEdit       then TNewEdit(C).Font.Name := F
-  else if C is TNewComboBox   then TNewComboBox(C).Font.Name := F
-  else if C is TNewCheckBox   then TNewCheckBox(C).Font.Name := F
-  else if C is TNewRadioButton then TNewRadioButton(C).Font.Name := F
-  else if C is TNewButton     then TNewButton(C).Font.Name := F
-  else if C is TButton        then TButton(C).Font.Name := F
-  else if C is TNewProgressBar then
-  else if C is TForm          then TForm(C).Font.Name := F;
 
-  if C is TWinControl then
-    for I := 0 to TWinControl(C).ControlCount - 1 do
-      ApplyCustomFontToControl(TWinControl(C).Controls[I]);
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := PrepareInstallation;
+  if Result = '' then Exit;
+  if Result = CustomMessage('RecoveryPending') then FrontendError := 'recovery'
+  else if Result = CustomMessage('BackupFailed') then FrontendError := 'backupFailed'
+  else FrontendError := 'busy';
 end;
 
-function IsRemoteUpdate: Boolean;
+function LaunchAfterInstall: Boolean;
 begin
   Result := ExpandConstant('{param:OSMIUMREMOTEUPDATE|0}') = '1';
+  if FrontendConfirmed then Result := FrontendFlags[5] = '1';
 end;
 
 procedure InitializeWizard;
 begin
-  DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc), nil);
-  ApplyCustomFontToControl(WizardForm);
-  RunFrontend;
+  if not RunFrontend then Abort;
 end;
 
 procedure InitializeAutoStart(CurPageID: Integer);
@@ -894,7 +860,7 @@ end;
 procedure CurPageChanged(CurPageID: Integer);
 begin
   InitializeAutoStart(CurPageID);
-  ApplyFrontendSelection(CurPageID);
+  if CurPageID = wpSelectTasks then ApplyFrontendSelection;
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -902,15 +868,12 @@ begin
   if CurStep = ssPostInstall then
   begin
     GInstallCompleted := True;
+    RegisterRemoval;
     ReleaseInstallLock;
   end;
+  if CurStep = ssDone then FrontendCompleted := True;
   if (CurStep = ssPostInstall) and GAutoStartTaskInitialized and (not IsTaskSelected('autostart')) then
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}');
-end;
-
-procedure InitializeUninstallProgressForm;
-begin
-  ApplyCustomFontToControl(UninstallProgressForm);
 end;
 
 procedure RegisterPreviousData(PreviousDataKey: Integer);
@@ -927,9 +890,12 @@ var
 begin
   if CurUninstallStep = usUninstall then
   begin
+    NotifyFrontend('unregister');
     if FileExists(ExpandConstant('{app}\{#AppExe}')) then
-      ExecAsOriginalUser(ExpandConstant('{app}\{#AppExe}'), '--unregister-protocol',
+      Exec(ExpandConstant('{app}\{#AppExe}'), '--unregister-protocol',
         ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}');
   end;
+  if CurUninstallStep = usPostUninstall then NotifyFrontend('remove');
+  if CurUninstallStep = usDone then FrontendCompleted := True;
 end;

@@ -1,7 +1,113 @@
+type
+  TFrontendStartupInfo = record
+    Size: Cardinal;
+    Fields: array[1..16] of Cardinal;
+  end;
+  TFrontendProcess = record
+    ProcessHandle, ThreadHandle: THandle;
+    ProcessId, ThreadId: Cardinal;
+  end;
+
 var
   FrontendConfirmed: Boolean;
-  FrontendPending: Boolean;
-  FrontendFlags: String;
+  FrontendFlags, FrontendError: String;
+  FrontendPipe: THandle;
+  FrontendProcess: TFrontendProcess;
+  FrontendCompleted, FrontendRestart, WebViewWarning: Boolean;
+  LastPercentage: Integer;
+
+function StartInterface(ApplicationName, CommandLine: String; ProcessAttributes, ThreadAttributes: THandle;
+  InheritHandles: Integer; Flags: Cardinal; Environment: THandle; WorkingDirectory: String;
+  var Startup: TFrontendStartupInfo; var Process: TFrontendProcess): Integer;
+  external 'CreateProcessW@kernel32.dll stdcall';
+function CurrentInstallerPid: Cardinal;
+  external 'GetCurrentProcessId@kernel32.dll stdcall';
+function WaitInterface(Handle: THandle; Milliseconds: Cardinal): Cardinal;
+  external 'WaitForSingleObject@kernel32.dll stdcall';
+function OpenFrontendPipe(Name: String; Access, Share: Cardinal; Security: THandle;
+  Creation, Flags: Cardinal; Template: THandle): THandle;
+  external 'CreateFileW@kernel32.dll stdcall';
+function PipeOwner(Handle: THandle; var ProcessId: Cardinal): Integer;
+  external 'GetNamedPipeServerProcessId@kernel32.dll stdcall';
+function PeekFrontend(Handle: THandle; Buffer: THandle; Size: Cardinal; ReadCount: THandle;
+  var Available: Cardinal; BytesLeft: THandle): Integer;
+  external 'PeekNamedPipe@kernel32.dll stdcall';
+function ReadFrontend(Handle: THandle; Buffer: String; Size: Cardinal; var Count: Cardinal; Overlapped: THandle): Integer;
+  external 'ReadFile@kernel32.dll stdcall';
+function WriteFrontend(Handle: THandle; Buffer: String; Size: Cardinal; var Count: Cardinal; Overlapped: THandle): Integer;
+  external 'WriteFile@kernel32.dll stdcall';
+function CloseFrontendHandle(Handle: THandle): Integer;
+  external 'CloseHandle@kernel32.dll stdcall';
+function NativeNotice(Parent: HWND; Text, Title: String; Options: Cardinal): Integer;
+  external 'MessageBoxW@user32.dll stdcall';
+
+function HasSwitch(const Value: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := True;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), Value) = 0 then Exit;
+  Result := False;
+end;
+
+function Interactive: Boolean;
+begin
+  Result := HasSwitch('/OSMIUMUI=1');
+end;
+
+function VerySilent: Boolean;
+begin
+  Result := HasSwitch('/VERYSILENT') and HasSwitch('/SUPPRESSMSGBOXES') and HasSwitch('/NORESTART');
+end;
+
+procedure DisconnectFrontend;
+begin
+  if FrontendPipe <> 0 then CloseFrontendHandle(FrontendPipe);
+  FrontendPipe := 0;
+  if FrontendProcess.ProcessHandle <> 0 then CloseFrontendHandle(FrontendProcess.ProcessHandle);
+  FrontendProcess.ProcessHandle := 0;
+end;
+
+procedure NotifyFrontend(const Value: String);
+var
+  Count: Cardinal;
+begin
+  if FrontendPipe = 0 then Exit;
+  if WriteFrontend(FrontendPipe, Value, Length(Value) * 2, Count, 0) = 0 then DisconnectFrontend;
+end;
+
+procedure FinishFrontend;
+var
+  State: String;
+begin
+  if FrontendPipe = 0 then Exit;
+  if not FrontendCompleted then
+  begin
+    State := 'failed';
+    if FrontendError <> '' then State := FrontendError;
+  end
+  else if FrontendRestart then State := 'restart'
+  else if WebViewWarning then State := 'webviewWarning'
+  else State := 'done';
+  NotifyFrontend(State);
+  if FrontendProcess.ProcessHandle <> 0 then
+    WaitInterface(FrontendProcess.ProcessHandle, $FFFFFFFF);
+  DisconnectFrontend;
+end;
+
+procedure RegisterRemoval;
+var
+  Key, Command: String;
+begin
+  Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' + ExpandConstant('{#AppId}') + '_is1';
+  Command := '"' + ExpandConstant('{uninstallexe}') + '" /VERYSILENT /NORESTART /SUPPRESSMSGBOXES';
+  if RegKeyExists(HKLM64, Key) then
+  begin
+    RegWriteStringValue(HKLM64, Key, 'UninstallString', Command + ' /OSMIUMUI=1');
+    RegWriteStringValue(HKLM64, Key, 'QuietUninstallString', Command);
+  end;
+end;
 
 function EncodeDirectory(const Value: String): String;
 var
@@ -46,47 +152,52 @@ begin
   if DefaultValue then Result := '1' else Result := '0';
 end;
 
-procedure RunFrontend;
+function ReadSelection: String;
 var
-  Output: TExecOutput;
-  Code: Integer;
-  Dir, Flags, Reply, NewPath, Args: String;
+  Available, Count: Cardinal;
 begin
-  if WizardSilent or (ExpandConstant('{param:OSMIUMCLASSIC|0}') = '1') then Exit;
-  Reply := '';
-  try
-    Dir := ExpandConstant('{tmp}\FluentUI');
-    if ExtractTemporaryFiles('{tmp}\FluentUI\*') = 0 then Exit;
-    Flags := TaskFlag('desktopicon', True) + TaskFlag('startmenu', True) + TaskFlag('installdrivers', True);
-    if RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}') then
-      Flags := Flags + '1'
-    else
-      Flags := Flags + '0';
-    Args := ActiveLanguage + ' {#AppVersion} ' + Flags + ' ' + EncodeDirectory(WizardForm.DirEdit.Text);
-    if not ExecAndCaptureOutput(Dir + '\Osmium.Setup.UI.exe', Args, Dir, SW_SHOWNORMAL,
-      ewWaitUntilTerminated, Code, Output) or (Code <> 0) or Output.Error or (GetArrayLength(Output.StdOut) <> 1) then
+  Result := '';
+  while True do
+  begin
+    if PeekFrontend(FrontendPipe, 0, 0, 0, Available, 0) = 0 then Exit;
+    if Available > 0 then
     begin
-      Log(Format('WinUI unavailable (%d). Using the Inno Setup wizard.', [Code]));
+      if (Available > 2048) or (Available mod 2 <> 0) then Exit;
+      SetLength(Result, Available div 2);
+      if (ReadFrontend(FrontendPipe, Result, Available, Count, 0) = 0) or (Count <> Available) then
+        Result := '';
       Exit;
     end;
-    Reply := Output.StdOut[0];
-    if (Copy(Reply, 1, 8) = 'install:') and (Copy(Reply, 14, 1) = ':') then
-    begin
-      Flags := Copy(Reply, 9, 5);
-      if Length(Flags) <> 5 then Exit;
-      for Code := 1 to 5 do
-        if Pos(Flags[Code], '01') = 0 then Exit;
-      NewPath := DecodeDirectory(Copy(Reply, 15, Length(Reply)));
-      if NewPath = '' then Exit;
-      WizardForm.DirEdit.Text := NewPath;
-      FrontendFlags := Flags;
-      FrontendConfirmed := True;
-      FrontendPending := True;
-    end;
-  except
-    Log('WinUI unavailable. Using the Inno Setup wizard. ' + GetExceptionMessage);
+    Sleep(40);
   end;
-  if Reply = 'cancel' then Abort;
+end;
+
+function LaunchFrontend(const Dir, Mode, DirName, Flags: String): String;
+var
+  PipeName, ExeFile, Args: String;
+  Info: TFrontendStartupInfo;
+  I: Integer;
+  Owner: Cardinal;
+  Pipe: THandle;
+begin
+  Result := '';
+  PipeName := 'OsmiumSetup-' + Copy(GetSHA256OfString(AnsiString(Dir + IntToStr(CurrentInstallerPid))), 1, 32);
+  ExeFile := Dir + '\Osmium.Setup.UI.exe';
+  Args := '"' + ExeFile + '" ' + ActiveLanguage + ' {#AppVersion} ' + Flags + ' ' +
+    EncodeDirectory(DirName) + ' ' + Mode + ' ' + PipeName + ' ' + IntToStr(CurrentInstallerPid);
+  Info.Size := SizeOf(Info);
+  if StartInterface(ExeFile, Args, 0, 0, 0, 0, 0, Dir, Info, FrontendProcess) = 0 then Exit;
+  CloseFrontendHandle(FrontendProcess.ThreadHandle);
+  for I := 1 to 400 do
+  begin
+    if WaitInterface(FrontendProcess.ProcessHandle, 50) <> $102 then Exit;
+    Pipe := OpenFrontendPipe('\\.\pipe\' + PipeName, $C0000000, 0, 0, 3, $00110000, 0);
+    if Pipe = THandle(-1) then Continue;
+    FrontendPipe := Pipe;
+    if (PipeOwner(Pipe, Owner) = 0) or (Owner <> FrontendProcess.ProcessId) then Exit;
+    Result := ReadSelection;
+    Exit;
+  end;
 end;
 
 procedure SelectFrontendTask(const Name: String; Index: Integer);
@@ -95,25 +206,143 @@ begin
   else WizardSelectTasks('!' + Name);
 end;
 
-procedure ApplyFrontendSelection(PageID: Integer);
+function RunFrontend: Boolean;
+var
+  Dir, Flags, Reply, NewPath: String;
+  I: Integer;
+begin
+  Result := False;
+  if not Interactive then
+  begin
+    Result := True;
+    Exit;
+  end;
+  try
+    Dir := ExpandConstant('{tmp}\FluentUI');
+    if ExtractTemporaryFiles('{tmp}\FluentUI\*') = 0 then Exit;
+    Flags := TaskFlag('desktopicon', True) + TaskFlag('startmenu', True) + TaskFlag('installdrivers', True);
+    if RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}') then
+      Flags := Flags + '1'
+    else
+      Flags := Flags + '0';
+    Reply := LaunchFrontend(Dir, 'install', WizardForm.DirEdit.Text, Flags);
+    if Reply = 'cancel' then
+    begin
+      DisconnectFrontend;
+      Exit;
+    end;
+    if (Copy(Reply, 1, 8) <> 'install:') or (Copy(Reply, 14, 1) <> ':') then
+      RaiseException('WinUI did not return an installation plan.');
+    Flags := Copy(Reply, 9, 5);
+    if Length(Flags) <> 5 then Exit;
+    for I := 1 to 5 do
+      if Pos(Flags[I], '01') = 0 then Exit;
+    NewPath := DecodeDirectory(Copy(Reply, 15, Length(Reply)));
+    if NewPath = '' then Exit;
+    WizardForm.DirEdit.Text := NewPath;
+    FrontendFlags := Flags;
+    FrontendConfirmed := True;
+    LastPercentage := -1;
+    Result := True;
+    NotifyFrontend('prepare');
+  except
+    Log('WinUI initialization failed: ' + GetExceptionMessage);
+    NativeNotice(0, CustomMessage('StartFailed'), '{#AppName}', $10);
+  end;
+  if not Result then DisconnectFrontend;
+end;
+
+procedure ApplyFrontendSelection;
 begin
   if not FrontendConfirmed then Exit;
-  if FrontendPending and (PageID in [wpSelectDir, wpSelectTasks, wpReady]) then
+  SelectFrontendTask('desktopicon', 1);
+  SelectFrontendTask('startmenu', 2);
+  SelectFrontendTask('installdrivers', 3);
+  SelectFrontendTask('autostart', 4);
+end;
+
+procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
+var
+  Percentage: Integer;
+begin
+  if (FrontendPipe = 0) or (MaxProgress <= 0) or GServiceInstallAttempted then Exit;
+  Percentage := MulDiv(CurProgress, 100, MaxProgress);
+  if Percentage = LastPercentage then Exit;
+  LastPercentage := Percentage;
+  NotifyFrontend('copy:' + IntToStr(Percentage));
+end;
+
+function RestoreRemovalInterface(const Dir: String): Boolean;
+var
+  Manifest, Line, Source, Target, Digest: String;
+  Lines: TArrayOfString;
+  I, Split: Integer;
+begin
+  Result := False;
+  Manifest := ExpandConstant('{app}\Installer\Frontend.index');
+  if not FileExists(Manifest) or (CompareText(GetSHA256OfFile(Manifest), '{#FrontendHash}') <> 0) then Exit;
+  if not LoadStringsFromFile(Manifest, Lines) then Exit;
+  for I := 0 to GetArrayLength(Lines) - 1 do
   begin
-    if PageID = wpSelectTasks then
-    begin
-      SelectFrontendTask('desktopicon', 1);
-      SelectFrontendTask('startmenu', 2);
-      SelectFrontendTask('installdrivers', 3);
-      SelectFrontendTask('autostart', 4);
-    end;
-    if PageID = wpReady then FrontendPending := False;
-    PostMessage(WizardForm.NextButton.Handle, $00F5, 0, 0);
-  end
-  else if (PageID = wpFinished) and (WizardForm.RunList.Items.Count = 1) and
-    WizardForm.RunList.Visible and not WizardForm.YesRadio.Visible then
-  begin
-    WizardForm.RunList.Checked[0] := FrontendFlags[5] = '1';
-    PostMessage(WizardForm.NextButton.Handle, $00F5, 0, 0);
+    Digest := Copy(Lines[I], 1, 64);
+    Line := Copy(Lines[I], 66, Length(Lines[I]));
+    Split := Pos('|', Line);
+    if Split < 2 then Exit;
+    Source := ExpandConstant('{app}\') + Copy(Line, 1, Split - 1);
+    Target := Dir + '\' + Copy(Line, Split + 1, Length(Line));
+    if not ForceDirectories(ExtractFileDir(Target)) then Exit;
+    if not FileCopy(Source, Target, True) then Exit;
+    if CompareText(GetSHA256OfFile(Target), Digest) <> 0 then Exit;
   end;
+  Result := True;
+end;
+
+function InitializeUninstall: Boolean;
+var
+  Dir, Reply, Host, Params: String;
+  Code: Integer;
+begin
+  Result := False;
+  try
+    if not VerySilent then
+    begin
+      Host := ExpandConstant('{app}\Installer\Osmium.Remove.exe');
+      if not FileExists(Host) or (CompareText(GetSHA256OfFile(Host), '{#RemoveHash}') <> 0) then Exit;
+      Params := ExtractFileName(ExpandConstant('{uninstallexe}')) + ' ' + IntToStr(CurrentInstallerPid);
+      if UninstallSilent then Params := Params + ' /SILENT';
+      Exec(Host, Params, ExpandConstant('{sys}'), SW_HIDE, ewNoWait, Code);
+      Exit;
+    end;
+    if not Interactive then
+    begin
+      Result := True;
+      Exit;
+    end;
+    Dir := ExpandConstant('{tmp}\FluentUI');
+    if RestoreRemovalInterface(Dir) then
+    begin
+      Reply := LaunchFrontend(Dir, 'uninstall', ExpandConstant('{app}'), '0000');
+      if Reply = 'remove' then
+      begin
+        Result := True;
+        NotifyFrontend('remove');
+        Exit;
+      end;
+      if Reply = 'cancel' then
+      begin
+        DisconnectFrontend;
+        Exit;
+      end;
+    end;
+  except
+    Log('Uninstall interface: ' + GetExceptionMessage);
+  end;
+  DisconnectFrontend;
+  if VerySilent and Interactive then
+    Result := NativeNotice(0, CustomMessage('RemoveFallback'), '{#AppName}', $124) = IDYES;
+end;
+
+procedure DeinitializeUninstall;
+begin
+  FinishFrontend;
 end;

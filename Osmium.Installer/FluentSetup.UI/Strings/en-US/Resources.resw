@@ -20,4 +20,37 @@
   <data name="InvalidPath" xml:space="preserve"><value>Choose a folder on a local drive, not the root of a drive.</value></data>
   <data name="FolderError" xml:space="preserve"><value>The folder picker could not open. Enter the path instead.</value></data>
   <data name="Product" xml:space="preserve"><value>Osmium</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>Uninstall Osmium?</value></data>
+  <data name="RemoveNotice" xml:space="preserve"><value>Osmium, its background service and drivers will be removed.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Remove" xml:space="preserve"><value>Uninstall</value></data>
+  <data name="Finish" xml:space="preserve"><value>Done</value></data>
+  <data name="Installing" xml:space="preserve"><value>Installing Osmium</value></data>
+  <data name="Removing" xml:space="preserve"><value>Uninstalling Osmium</value></data>
+  <data name="Preparing" xml:space="preserve"><value>Preparing to install</value></data>
+  <data name="WebView" xml:space="preserve"><value>Preparing WebView2 Runtime</value></data>
+  <data name="Backup" xml:space="preserve"><value>Backing up the current version</value></data>
+  <data name="Copying" xml:space="preserve"><value>Installing files</value></data>
+  <data name="Service" xml:space="preserve"><value>Registering the background service</value></data>
+  <data name="Drivers" xml:space="preserve"><value>Installing drivers</value></data>
+  <data name="RollingBack" xml:space="preserve"><value>Restoring the previous version</value></data>
+  <data name="Unregister" xml:space="preserve"><value>Removing the background service and drivers</value></data>
+  <data name="RemovingFiles" xml:space="preserve"><value>Removing application files</value></data>
+  <data name="Installed" xml:space="preserve"><value>Osmium installed</value></data>
+  <data name="Removed" xml:space="preserve"><value>Osmium uninstalled</value></data>
+  <data name="RemovedDetail" xml:space="preserve"><value>The app has been removed from this computer.</value></data>
+  <data name="RemoveFailed" xml:space="preserve"><value>Uninstall incomplete</value></data>
+  <data name="InstallFailed" xml:space="preserve"><value>Installation incomplete</value></data>
+  <data name="Restart" xml:space="preserve"><value>Restart your computer to finish applying the changes.</value></data>
+  <data name="WebViewWarning" xml:space="preserve"><value>Install the Microsoft Edge WebView2 Runtime to use embedded pages.</value></data>
+  <data name="Busy" xml:space="preserve"><value>Close Osmium and wait for any other updates to finish before retrying.</value></data>
+  <data name="RollbackFailed" xml:space="preserve"><value>Recovery was incomplete. Keep your backup and check the installation folder and service.</value></data>
+  <data name="Recovery" xml:space="preserve"><value>Run updater\Osmium.Updater.exe in the original install folder to recover the interrupted update.</value></data>
+  <data name="DriverFailed" xml:space="preserve"><value>Driver installation failed. Restart your computer or deselect the driver option and try again.</value></data>
+  <data name="ServiceFailed" xml:space="preserve"><value>The service could not be installed. Restart your computer and try again.</value></data>
+  <data name="BackupFailed" xml:space="preserve"><value>Check the available disk space and folder permissions before retrying the backup.</value></data>
+  <data name="RemoveRetry" xml:space="preserve"><value>Close Osmium and try uninstalling again.</value></data>
+  <data name="InstallRetry" xml:space="preserve"><value>Check the destination and free disk space, then run setup again.</value></data>
+  <data name="NotEmpty" xml:space="preserve"><value>Choose an empty folder or an existing Osmium installation folder.</value></data>
+  <data name="FolderUnavailable" xml:space="preserve"><value>Check folder permissions or choose another location.</value></data>
 </root>

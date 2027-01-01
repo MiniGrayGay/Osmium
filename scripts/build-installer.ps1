@@ -431,9 +431,7 @@ $osmiumUpdaterBuildId = if ($shortSha) { $shortSha } else { 'local' }
 & (Join-Path $PSScriptRoot 'prepare-windows-update.ps1') -AppDirectory $appOutDir -Runtime $targetRid `
     -Version $version -BuildId $osmiumUpdaterBuildId -Configuration $Configuration
 Write-Step "Compiling installer (v$version, $installerArch)"
-$isccArgs = @("/DTargetArch=$installerArch", "/DSrcDir=$appOutDir", (Join-Path $repoRoot "Osmium.Installer\setup.iss"))
-$code = Invoke-Exe -Exe $iscc -Arguments $isccArgs -WorkingDirectory $repoRoot -CleanEnvironment:$needsCleanEnv
-if ($code -ne 0) { Fail "Inno Setup compile failed (exit $code)." }
+& (Join-Path $repoRoot "Osmium.Installer\Build-Package.ps1") -Architecture $installerArch -SourceDirectory $appOutDir -Compiler $iscc
 
 $setupExe = Get-ChildItem $installerDir -Filter "*.exe" -ErrorAction SilentlyContinue |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1

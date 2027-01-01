@@ -21,12 +21,20 @@ $out = & dotnet msbuild $project -nologo -getProperty:TargetDir @properties
 if ($LASTEXITCODE -or !$out) { throw 'Missing WinUI installer output.' }
 $out = (Resolve-Path -LiteralPath $out).ProviderPath.TrimEnd('\')
 $lines = [Collections.Generic.List[string]]::new()
+$index = [Collections.Generic.List[string]]::new()
+$payload = Split-Path -Parent $FileList
 
 function Add-InterfaceFile([string]$File, [string]$Relative) {
     $dir = Split-Path -Parent $Relative
     $dest = if ($dir) { '{tmp}\FluentUI\' + $dir } else { '{tmp}\FluentUI' }
     if ($File -match '["{}\r\n]' -or $dir -match '["{}\r\n]') { throw 'Invalid installer source path.' }
     $lines.Add(('Source: "' + $File + '"; DestDir: "' + $dest + '"; Flags: dontcopy noencryption'))
+    $relativeSource = $Relative
+    if ($File -ine (Join-Path $app $Relative)) {
+        $relativeSource = 'Installer\' + $Relative
+        $lines.Add(('Source: "' + $File + '"; DestDir: "{app}\' + (Split-Path -Parent $relativeSource) + '"; Flags: ignoreversion'))
+    }
+    $index.Add((Get-FileHash -LiteralPath $File).Hash + '|' + $relativeSource + '|' + $Relative)
 }
 
 foreach ($required in 'Osmium.Setup.UI.exe','Osmium.Setup.UI.pri','MainWindow.xbf','App.xbf') {
@@ -48,3 +56,5 @@ foreach ($item in Get-ChildItem -LiteralPath $out -Recurse -File) {
 $insights = 'Microsoft.WindowsAppRuntime.Insights.Resource.dll'
 if (!(Test-Path -LiteralPath (Join-Path $out $insights))) { Add-InterfaceFile (Join-Path $app $insights) $insights }
 [IO.File]::WriteAllLines($FileList, $lines, [Text.UTF8Encoding]::new($true))
+$manifest = Join-Path $payload 'Frontend.index'
+[IO.File]::WriteAllLines($manifest, $index, [Text.UTF8Encoding]::new($true))

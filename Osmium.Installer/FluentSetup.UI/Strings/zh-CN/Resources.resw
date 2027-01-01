@@ -20,4 +20,37 @@
   <data name="InvalidPath" xml:space="preserve"><value>请选择本地磁盘上的文件夹，不能使用磁盘根目录。</value></data>
   <data name="FolderError" xml:space="preserve"><value>无法打开文件夹选择器，请直接输入安装路径。</value></data>
   <data name="Product" xml:space="preserve"><value>Osmium</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>卸载Osmium？</value></data>
+  <data name="RemoveNotice" xml:space="preserve"><value>将移除Osmium、后台服务和相关驱动。</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Remove" xml:space="preserve"><value>卸载</value></data>
+  <data name="Finish" xml:space="preserve"><value>完成</value></data>
+  <data name="Installing" xml:space="preserve"><value>正在安装Osmium</value></data>
+  <data name="Removing" xml:space="preserve"><value>正在卸载Osmium</value></data>
+  <data name="Preparing" xml:space="preserve"><value>正在准备安装</value></data>
+  <data name="WebView" xml:space="preserve"><value>正在准备WebView2运行时</value></data>
+  <data name="Backup" xml:space="preserve"><value>正在备份原有版本</value></data>
+  <data name="Copying" xml:space="preserve"><value>正在安装文件</value></data>
+  <data name="Service" xml:space="preserve"><value>正在注册后台服务</value></data>
+  <data name="Drivers" xml:space="preserve"><value>正在安装驱动</value></data>
+  <data name="RollingBack" xml:space="preserve"><value>正在恢复原有版本</value></data>
+  <data name="Unregister" xml:space="preserve"><value>正在移除后台服务和驱动</value></data>
+  <data name="RemovingFiles" xml:space="preserve"><value>正在移除应用文件</value></data>
+  <data name="Installed" xml:space="preserve"><value>Osmium已安装</value></data>
+  <data name="Removed" xml:space="preserve"><value>Osmium已卸载</value></data>
+  <data name="RemovedDetail" xml:space="preserve"><value>应用已从此电脑移除。</value></data>
+  <data name="RemoveFailed" xml:space="preserve"><value>卸载未完成</value></data>
+  <data name="InstallFailed" xml:space="preserve"><value>安装未完成</value></data>
+  <data name="Restart" xml:space="preserve"><value>请重启电脑以完成更改。</value></data>
+  <data name="WebViewWarning" xml:space="preserve"><value>部分页面需要WebView2，请安装Microsoft Edge WebView2运行时。</value></data>
+  <data name="Busy" xml:space="preserve"><value>请关闭Osmium，等待其他更新完成后再试。</value></data>
+  <data name="RollbackFailed" xml:space="preserve"><value>未能完整恢复原版本。请保留备份并检查安装目录和系统服务。</value></data>
+  <data name="Recovery" xml:space="preserve"><value>请先运行原安装目录中的updater\Osmium.Updater.exe恢复上次更新。</value></data>
+  <data name="DriverFailed" xml:space="preserve"><value>驱动安装失败，请重启电脑后重试或取消勾选驱动选项。</value></data>
+  <data name="ServiceFailed" xml:space="preserve"><value>后台服务安装失败，请重启电脑后重试。</value></data>
+  <data name="BackupFailed" xml:space="preserve"><value>无法备份原版本，请检查可用空间和安装目录权限。</value></data>
+  <data name="RemoveRetry" xml:space="preserve"><value>请关闭Osmium后重试卸载。</value></data>
+  <data name="InstallRetry" xml:space="preserve"><value>请检查安装路径和可用空间，然后重新运行安装程序。</value></data>
+  <data name="NotEmpty" xml:space="preserve"><value>此文件夹已有其他文件。请选择空文件夹或原Osmium安装目录。</value></data>
+  <data name="FolderUnavailable" xml:space="preserve"><value>无法访问此文件夹。请检查权限或选择其他位置。</value></data>
 </root>

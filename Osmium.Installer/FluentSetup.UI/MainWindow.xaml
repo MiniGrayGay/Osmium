@@ -85,6 +85,17 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <CheckBox x:Name="LaunchCheck" VerticalAlignment="Center" />
+            <Button x:Name="CancelButton" Grid.Column="1" Click="OnCancel" Height="40" MinWidth="96" Visibility="Collapsed" />
+            <Grid x:Name="ProgressPanel" Grid.ColumnSpan="3" Visibility="Collapsed" RowSpacing="10" MinHeight="40">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="StatusText" Style="{StaticResource BodyTextBlockStyle}" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" Margin="0,0,50,0" />
+                <TextBlock x:Name="Percentage" HorizontalAlignment="Right" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                <ProgressBar x:Name="Progress" Grid.Row="1" Maximum="100" />
+            </Grid>
             <Button x:Name="OptionsButton" Grid.Column="1" Height="40" MinWidth="40" Padding="10,0" Click="OnOptionsClick">
                 <FontIcon Glyph="&#xE713;" FontSize="16" />
             </Button>

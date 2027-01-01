@@ -41,10 +41,14 @@ class RemotePen {
   PenSample? _last;
   Timer? _timer;
   PencilLean? _lean;
+  bool _erasing = false;
 
   /// Where the tip hovers on the layer. Marked there because the picture of the
   /// host comes too late to aim by.
   final ValueNotifier<Offset?> hovering = ValueNotifier(null);
+
+  /// Whether the pen is used by its other end.
+  bool get erasing => _erasing;
 
   /// Whether what Flutter reports as a hovering mouse is the pen.
   bool get isNear => _lean != null;
@@ -67,13 +71,39 @@ class RemotePen {
     send([_last!]);
   }
 
+  void toggleEraser() {
+    if (_pointer != null) return;
+    final at = hovering.value;
+    final last = _last;
+    // A pen has to leave before it can come back with its other end.
+    _leave();
+    _erasing = !_erasing;
+    if (at == null || last == null) return;
+    hovering.value = at;
+    _hold(last.as(PenPhase.hover, eraser: _erasing));
+    send([_last!]);
+  }
+
+  /// Clicks right below the hovering tip, by the button of the pen: Chrome ignores
+  /// the mouse while a pen is near.
+  bool clickRight() {
+    final last = _last;
+    if (_pointer != null || hovering.value == null || last == null) return false;
+    if (_erasing) send([last.as(PenPhase.leave)]);
+    final pen = last.as(PenPhase.hover, eraser: false, barrel: true);
+    send([pen]);
+    send([pen.as(PenPhase.down, pressure: PenSample.maxPressure ~/ 4, barrel: true)]);
+    send([pen.as(PenPhase.up, barrel: true)]);
+    return true;
+  }
+
   void _leave() {
     final last = _last;
     if (_pointer != null || last == null) return;
     _timer?.cancel();
     hovering.value = null;
     _last = null;
-    send([PenSample(phase: PenPhase.leave, x: last.x, y: last.y)]);
+    send([last.as(PenPhase.leave)]);
   }
 
   /// Starts a stroke. [toHost] maps a place in the window to the host's display.
@@ -123,7 +153,7 @@ class RemotePen {
     final last = _last;
     if (_pointer == null || last == null) return;
     _timer?.cancel();
-    send([PenSample(phase: phase, x: last.x, y: last.y, tiltX: last.tiltX, tiltY: last.tiltY)]);
+    send([last.as(phase)]);
     _pointer = null;
     _last = null;
     _liftedAt = at;
@@ -146,16 +176,7 @@ class RemotePen {
       send(samples.sublist(i, math.min(i + PenSample.maxPerPacket, samples.length)));
     }
     final last = samples.last;
-    _hold(
-      PenSample(
-        phase: PenPhase.move,
-        x: last.x,
-        y: last.y,
-        pressure: last.pressure,
-        tiltX: last.tiltX,
-        tiltY: last.tiltY,
-      ),
-    );
+    _hold(last.as(PenPhase.move, pressure: last.pressure));
   }
 
   void _hold(PenSample sample) {
@@ -183,7 +204,7 @@ class RemotePen {
     );
   }
 
-  static PenSample _sample(PenPhase phase, Offset at, double tilt, double heading, int pressure) {
+  PenSample _sample(PenPhase phase, Offset at, double tilt, double heading, int pressure) {
     final lean = math.tan(tilt.clamp(0.0, 1.5));
     int degrees(double part) => (math.atan(lean * part) * 180 / math.pi).round();
     return PenSample(
@@ -193,6 +214,7 @@ class RemotePen {
       pressure: pressure,
       tiltX: degrees(math.cos(heading)),
       tiltY: degrees(math.sin(heading)),
+      eraser: _erasing,
     );
   }
 }

@@ -44,6 +44,8 @@ class _Controller extends ChangeNotifier implements RemoteSessionController {
   @override
   void Function(PencilLean? lean)? onPencilHover;
   @override
+  void Function(PencilGesture gesture)? onPencilGesture;
+  @override
   void sendMouseButton(int button, bool isDown) => buttons.add((button, isDown));
   @override
   void sendAbsoluteMouse(double x, double y) => mouse.add(Offset(x, y));

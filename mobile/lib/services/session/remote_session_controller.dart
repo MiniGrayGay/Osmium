@@ -709,6 +709,7 @@ class RemoteSessionController extends ChangeNotifier {
   /// Receives every Apple Pencil sample, ahead of Flutter's pointer events.
   void Function(List<PencilTouch> touches, {required bool began})? onPencil;
   void Function(PencilLean? lean)? onPencilHover;
+  void Function(PencilGesture gesture)? onPencilGesture;
 
   (int, int)? _lastMouseMode;
 
@@ -3568,6 +3569,9 @@ class RemoteSessionController extends ChangeNotifier {
         break;
       case NativePencilHoverEvent(:final lean):
         onPencilHover?.call(lean);
+        break;
+      case NativePencilGestureEvent(:final gesture):
+        onPencilGesture?.call(gesture);
         break;
       case NativeFloatingInputEvent():
         _floatingInput(event);

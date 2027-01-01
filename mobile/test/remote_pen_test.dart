@@ -39,6 +39,8 @@ class _Controller extends ChangeNotifier implements RemoteSessionController {
   @override
   void Function(PencilLean? lean)? onPencilHover;
   @override
+  void Function(PencilGesture gesture)? onPencilGesture;
+  @override
   void sendPen(List<PenSample> samples) => pen.addAll(samples);
   @override
   final ValueNotifier<Duration> trackpadContact = ValueNotifier(Duration.zero);
@@ -198,6 +200,35 @@ void main() {
     await tester.tapAt(const Offset(600, 500));
     await tester.pump(const Duration(seconds: 1));
     expect(c.buttons, isNotEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a double tap turns the pen around and a squeeze clicks right', (tester) async {
+    final c = await _pump(tester);
+    c.onPencilGesture!(PencilGesture.squeeze);
+    expect(c.pen, isEmpty);
+
+    c.onPencilHover!((tilt: 0, heading: 0));
+    await tester.sendEventToBinding(const PointerHoverEvent(
+        timeStamp: Duration(milliseconds: 1000), kind: PointerDeviceKind.mouse, position: spot));
+    c.onPencilGesture!(PencilGesture.squeeze);
+    expect(c.pen.skip(1).map((s) => (s.phase, s.barrel)),
+        [(PenPhase.hover, true), (PenPhase.down, true), (PenPhase.up, true)]);
+    expect(c.buttons, isEmpty);
+    c.pen.removeRange(1, 4);
+
+    c.onPencilGesture!(PencilGesture.doubleTap);
+    expect(c.pen.map((s) => (s.phase, s.eraser)),
+        [(PenPhase.hover, false), (PenPhase.leave, false), (PenPhase.hover, true)]);
+    c.pen.clear();
+    await tester.sendEventToBinding(const PointerDownEvent(
+        timeStamp: Duration(milliseconds: 2000), pointer: 9, kind: PointerDeviceKind.stylus, position: spot));
+    // Turning it around in the middle of a stroke would tear the stroke.
+    c.onPencilGesture!(PencilGesture.doubleTap);
+    await tester.sendEventToBinding(const PointerUpEvent(
+        timeStamp: Duration(milliseconds: 2100), pointer: 9, kind: PointerDeviceKind.stylus, position: spot));
+    expect(c.pen.last.phase, PenPhase.up);
+    expect(c.pen.where((s) => s.phase != PenPhase.leave).every((s) => s.eraser), isTrue);
     await tester.pumpWidget(const SizedBox());
   });
 }

@@ -1542,12 +1542,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get languageSystem => 'सिस्टम के अनुसार';
 
   @override
-  String get languageChinese => '简体中文';
-
-  @override
-  String get languageEnglish => 'English (US)';
-
-  @override
   String get serverUnreachableTitle => 'सर्वर से कनेक्ट नहीं हुआ';
 
   @override

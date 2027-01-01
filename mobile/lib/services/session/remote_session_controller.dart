@@ -1809,18 +1809,25 @@ class RemoteSessionController extends ChangeNotifier {
 
 
       bool relayTimedOut = false;
-      String text(String zh, String en) =>
-          OsmiumI18n.languageCode.startsWith('zh') ? zh : en;
-      String failedDirectPath() => isLanVideo || connectionMode == RemoteConnectionMode.directOnly
-            ? text('直连失败', 'Direct connection failed')
-            : connectionMode == RemoteConnectionMode.punchOnly
-            ? text('P2P 打洞失败', 'P2P hole punching failed')
-            : text('直连/P2P 尝试失败', 'Direct/P2P connection failed');
+      String failedDirectPath() {
+        final strings = OsmiumI18n.current;
+        if (isLanVideo || connectionMode == RemoteConnectionMode.directOnly) {
+          return strings.uiDirectFailed;
+        }
+        return connectionMode == RemoteConnectionMode.punchOnly
+            ? strings.uiPunchFailed
+            : strings.uiDirectPunchFailed;
+      }
+
       String connectionFailure() {
         if (isLanVideo) return failedDirectPath();
-        final relayFailure = relayTimedOut ? text('云端中继连接超时', 'Cloud relay connection timed out') : text('云端中继连接失败', 'Cloud relay connection failed');
-        final directFailure = failedDirectPath();
-        return skipDirectVideo ? relayFailure : text('连接失败（$directFailure，$relayFailure）', 'Connection failed ($directFailure, $relayFailure)');
+        final strings = OsmiumI18n.current;
+        final relayFailure = relayTimedOut
+            ? strings.uiRelayTimeout
+            : strings.uiRelayFailed;
+        return skipDirectVideo
+            ? relayFailure
+            : strings.uiAllFailed(failedDirectPath(), relayFailure);
       }
 
       bool fastP2pAuth() => bridge.mainlandP2p && automaticVideoRecovery &&
@@ -1841,8 +1848,7 @@ class RemoteSessionController extends ChangeNotifier {
           var status = label;
           if (remaining > 0 && now >= (showAfterMs ?? now)) {
             final seconds = (remaining + 999) ~/ 1000;
-            final countdown = text('距超时还有 $seconds 秒',
-                'Times out in $seconds ${seconds == 1 ? 'second' : 'seconds'}');
+            final countdown = OsmiumI18n.current.uiTimeoutIn(seconds.toString());
             status = '$label\n$countdown';
           }
           if (_phase != SessionPhase.connectingRelay) {
@@ -1861,9 +1867,9 @@ class RemoteSessionController extends ChangeNotifier {
           }
           final queue = wait.queue;
           label = switch (wait.phase) {
-            RelayWaitPhase.allocating => text('正在申请云端中继', 'Requesting Cloud Relay…'),
+            RelayWaitPhase.allocating => OsmiumI18n.current.uiRequestRelay,
             RelayWaitPhase.queued => OsmiumI18n.current.relayQueue(queue!.position, queue.total),
-            RelayWaitPhase.peer => text('正在等待中继对端', 'Waiting for the relay peer…'),
+            RelayWaitPhase.peer => OsmiumI18n.current.uiWaitRelay,
             _ => OsmiumI18n.current.connectingToTheCloudRelay,
           };
           deadlineMs = wait.deadlineMs;

@@ -474,8 +474,6 @@
   "actionCopy": "Копировать",
   "settingsLanguage": "Язык",
   "languageSystem": "Как в системе",
-  "languageChinese": "简体中文",
-  "languageEnglish": "English (US)",
   "serverUnreachableTitle": "Не удалось подключиться к серверу",
   "touchLayoutTitle": "Экранные клавиши",
   "showButtons": "Показать клавиши",

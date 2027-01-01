@@ -1531,12 +1531,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageSystem => 'Follow system';
 
   @override
-  String get languageChinese => '简体中文';
-
-  @override
-  String get languageEnglish => 'English (US)';
-
-  @override
   String get serverUnreachableTitle => 'Can\'t reach the server';
 
   @override

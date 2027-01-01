@@ -474,8 +474,6 @@
   "actionCopy": "複製",
   "settingsLanguage": "語言",
   "languageSystem": "系統預設",
-  "languageChinese": "简体中文",
-  "languageEnglish": "English (US)",
   "serverUnreachableTitle": "無法連接伺服器",
   "touchLayoutTitle": "觸控按鍵配置",
   "showButtons": "顯示按鍵",

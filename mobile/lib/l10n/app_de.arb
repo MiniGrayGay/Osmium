@@ -474,8 +474,6 @@
   "actionCopy": "Kopieren",
   "settingsLanguage": "Sprache",
   "languageSystem": "Wie im System",
-  "languageChinese": "简体中文",
-  "languageEnglish": "English (US)",
   "serverUnreachableTitle": "Server nicht erreichbar",
   "touchLayoutTitle": "Touch-Tasten",
   "showButtons": "Tasten anzeigen",

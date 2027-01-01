@@ -1486,12 +1486,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get languageSystem => '시스템 설정 따르기';
 
   @override
-  String get languageChinese => '简体中文';
-
-  @override
-  String get languageEnglish => 'English (US)';
-
-  @override
   String get serverUnreachableTitle => '서버에 연결할 수 없습니다';
 
   @override

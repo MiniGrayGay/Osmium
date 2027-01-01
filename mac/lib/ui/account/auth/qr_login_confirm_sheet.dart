@@ -266,7 +266,7 @@ class _QrLoginConfirmSheetState extends ConsumerState<QrLoginConfirmSheet> {
         if (info.osVersion.isNotEmpty)
           OsmiumText(info.osVersion, style: TextStyle(color: muted)),
         if (ticket.isExternal)
-          OsmiumText('External QR sign-in', style: TextStyle(color: muted)),
+          OsmiumText(context.l10n.uiQrExternal, style: TextStyle(color: muted)),
         OsmiumCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,12 +277,14 @@ class _QrLoginConfirmSheetState extends ConsumerState<QrLoginConfirmSheet> {
                 style: TextStyle(color: muted),
               ),
               OsmiumText(
-                'Location: ${info.ipLocation.isEmpty ? context.l10n.unknownLocation : info.ipLocation}',
+                context.l10n.uiQrLocation(
+                  info.ipLocation.isEmpty ? context.l10n.unknownLocation : info.ipLocation,
+                ),
                 style: TextStyle(color: muted),
               ),
               if (info.deviceId.isNotEmpty)
                 OsmiumText(
-                  'Device: ${info.deviceId}',
+                  context.l10n.uiQrDevice(info.deviceId),
                   style: TextStyle(color: muted),
                 ),
             ],

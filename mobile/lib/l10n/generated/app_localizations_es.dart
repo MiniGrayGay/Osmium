@@ -1576,12 +1576,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get languageSystem => 'Usar el ajuste del sistema';
 
   @override
-  String get languageChinese => '简体中文';
-
-  @override
-  String get languageEnglish => 'English (US)';
-
-  @override
   String get serverUnreachableTitle => 'No se puede conectar con el servidor';
 
   @override
@@ -7177,12 +7171,6 @@ class AppLocalizationsEsMx extends AppLocalizationsEs {
 
   @override
   String get languageSystem => 'Usar la configuración del sistema';
-
-  @override
-  String get languageChinese => '简体中文';
-
-  @override
-  String get languageEnglish => 'English (US)';
 
   @override
   String get serverUnreachableTitle => 'No se puede conectar con el servidor';

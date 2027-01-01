@@ -1005,10 +1005,6 @@ abstract class AppLocalizations {
 
   String get languageSystem;
 
-  String get languageChinese;
-
-  String get languageEnglish;
-
   String get serverUnreachableTitle;
 
   String get touchLayoutTitle;

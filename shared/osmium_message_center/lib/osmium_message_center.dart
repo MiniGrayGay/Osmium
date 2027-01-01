@@ -21,6 +21,7 @@ typedef MessageNotification = Future<void> Function(InboxMessage message);
 Future<Object?> fetchMessageJson(
   Uri uri, {
   required String version,
+  String? language,
   String? token,
   Map<String, Object>? body,
   required HttpClient Function() createClient,
@@ -33,6 +34,9 @@ Future<Object?> fetchMessageJson(
       request.followRedirects = false;
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       request.headers.set('X-Client-Version', version);
+      if (language != null) {
+        request.headers.set(HttpHeaders.acceptLanguageHeader, language);
+      }
       if (token != null) {
         if (sign == null) throw StateError('Missing account origin');
         request.headers.set('DPoP', await sign(uri, token, request.method));
@@ -703,12 +707,14 @@ class MessageCenter extends ChangeNotifier {
     Map<String, Object>? body,
   ]) async {
     final private = path.startsWith('/api/account/');
+    final language = _language();
     final uri = scope.origin.replace(
       path: path,
       queryParameters: private && body == null
           ? {
               ...?query,
-              'loginAlerts': _language() == 'zh' ? 'zh' : 'en',
+              'loginAlerts': language.split('-').first == 'zh' ? 'zh' : 'en',
+              'locale': language,
               'feedbackMentions': '1',
               'mailDelivery': '1',
             }

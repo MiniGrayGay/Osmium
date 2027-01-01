@@ -35,7 +35,7 @@ class OsmiumMacApp extends ConsumerStatefulWidget {
 
 class _OsmiumMacAppState extends ConsumerState<OsmiumMacApp>
     with WidgetsBindingObserver {
-  bool? _nativeEnglish;
+  Locale? _nativeLocale;
   bool _serverChosen = false;
   final _crashObserver = CrashNavigationObserver();
   @override
@@ -73,11 +73,9 @@ class _OsmiumMacAppState extends ConsumerState<OsmiumMacApp>
       WidgetsBinding.instance.platformDispatcher.locales,
     );
     setAppLocale(locale);
-    // AppKit currently ships only Chinese and English menus.
-    final nativeEnglish = locale.languageCode != 'zh';
-    if (sessionTheme == null && _nativeEnglish != nativeEnglish) {
-      _nativeEnglish = nativeEnglish;
-      ref.read(platformBridgeProvider).setEnglish(nativeEnglish);
+    if (sessionTheme == null && _nativeLocale != locale) {
+      _nativeLocale = locale;
+      unawaited(ref.read(platformBridgeProvider).setMenuLabels());
     }
 
     final pref =
@@ -102,7 +100,7 @@ class _OsmiumMacAppState extends ConsumerState<OsmiumMacApp>
         ThemePreference.system => ThemeMode.system,
       },
       locale: locale,
-      supportedLocales: AppLocalizations.supportedLocales,
+      supportedLocales: ClientLocale.supported,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       // Material ancestor so the few material primitives (selection areas,
       // tooltips) render without a Scaffold.

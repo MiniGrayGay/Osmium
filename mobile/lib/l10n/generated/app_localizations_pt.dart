@@ -1561,12 +1561,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get languageSystem => 'Seguir o sistema';
 
   @override
-  String get languageChinese => '简体中文';
-
-  @override
-  String get languageEnglish => 'English (US)';
-
-  @override
   String get serverUnreachableTitle => 'Não foi possível conectar ao servidor';
 
   @override

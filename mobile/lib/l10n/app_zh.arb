@@ -474,8 +474,6 @@
   "actionCopy": "复制",
   "settingsLanguage": "语言",
   "languageSystem": "跟随系统",
-  "languageChinese": "简体中文",
-  "languageEnglish": "English (US)",
   "serverUnreachableTitle": "无法连接服务器",
   "touchLayoutTitle": "触屏键位",
   "showButtons": "显示按键",

@@ -1442,12 +1442,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get languageSystem => '跟随系统';
 
   @override
-  String get languageChinese => '简体中文';
-
-  @override
-  String get languageEnglish => 'English (US)';
-
-  @override
   String get serverUnreachableTitle => '无法连接服务器';
 
   @override
@@ -6626,12 +6620,6 @@ class AppLocalizationsZhHk extends AppLocalizationsZh {
 
   @override
   String get languageSystem => '系統預設';
-
-  @override
-  String get languageChinese => '简体中文';
-
-  @override
-  String get languageEnglish => 'English (US)';
 
   @override
   String get serverUnreachableTitle => '無法連接伺服器';
@@ -11817,12 +11805,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get languageSystem => '跟隨系統';
-
-  @override
-  String get languageChinese => '简体中文';
-
-  @override
-  String get languageEnglish => 'English (US)';
 
   @override
   String get serverUnreachableTitle => '無法連線至伺服器';

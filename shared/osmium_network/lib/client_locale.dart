@@ -103,3 +103,21 @@ abstract final class ClientLocale {
     );
   }
 }
+
+extension type const AppLanguage._(String name) implements Object {
+  static const system = AppLanguage._('system');
+  static final values = List<AppLanguage>.unmodifiable([
+    system,
+    for (final tag in ClientLocale.names.keys) AppLanguage._(tag),
+  ]);
+
+  static AppLanguage parse(Object? value) {
+    final tag = value is String ? ClientLocale.match(value) : null;
+    return tag == null ? system : AppLanguage._(tag);
+  }
+
+  String label(String systemLabel) => ClientLocale.names[name] ?? systemLabel;
+
+  Locale resolve([List<Locale>? preferred]) =>
+      ClientLocale.resolve(name, preferred);
+}

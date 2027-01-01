@@ -370,9 +370,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             trailing: _Popup(
               value: s.languagePreference,
               options: {
-                AppLanguage.system: context.l10n.languageSystem,
-                for (final entry in AppLanguage.choices.entries)
-                  entry.key: languageName(entry.value),
+                for (final language in AppLanguage.values)
+                  language: language.label(context.l10n.languageSystem),
               },
               onChanged: (value) => save(s.copyWith(languagePreference: value)),
             ),
@@ -2577,7 +2576,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final strings = context.l10n;
     try {
       final reference = await ErrorReference.load(
-        Localizations.localeOf(context).languageCode,
+        Localizations.localeOf(context).toLanguageTag(),
         rootBundle.loadString,
       );
       if (!mounted) return;

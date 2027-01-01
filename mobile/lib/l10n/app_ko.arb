@@ -474,8 +474,6 @@
   "actionCopy": "복사",
   "settingsLanguage": "언어",
   "languageSystem": "시스템 설정 따르기",
-  "languageChinese": "简体中文",
-  "languageEnglish": "English (US)",
   "serverUnreachableTitle": "서버에 연결할 수 없습니다",
   "touchLayoutTitle": "터치 키 배치",
   "showButtons": "키 표시",

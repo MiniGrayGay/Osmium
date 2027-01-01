@@ -1553,12 +1553,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get languageSystem => 'Ikuti sistem';
 
   @override
-  String get languageChinese => '简体中文';
-
-  @override
-  String get languageEnglish => 'English (US)';
-
-  @override
   String get serverUnreachableTitle => 'Tidak bisa terhubung ke server';
 
   @override

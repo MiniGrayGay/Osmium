@@ -474,8 +474,6 @@
   "actionCopy": "Copy",
   "settingsLanguage": "Language",
   "languageSystem": "Follow system",
-  "languageChinese": "简体中文",
-  "languageEnglish": "English (US)",
   "serverUnreachableTitle": "Can't reach the server",
   "touchLayoutTitle": "Touch keys",
   "showButtons": "Show buttons",

@@ -566,6 +566,7 @@ class AppController extends ChangeNotifier {
 
     _identity = snapshot.identity;
     _settings = snapshot.sanitizedForLoginWindow();
+    setAppLocale(_settings.languagePreference.resolve());
     final normalizedOverride = SignalingClient.normalizeServerOverride(
       _settings.signalingServerOverride,
     );
@@ -661,6 +662,7 @@ class AppController extends ChangeNotifier {
     }
 
     _settings = await settingsRepo.loadSettings();
+    setAppLocale(_settings.languagePreference.resolve());
     final suffix = ServerTrust.suffix(_settings.signalingServerUrl);
     settingsRepo.useServer(_settings.signalingServerUrl);
     wallpaperStore.serverSuffix = suffix;

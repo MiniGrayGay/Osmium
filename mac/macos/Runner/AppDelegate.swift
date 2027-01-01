@@ -305,12 +305,19 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
     session.show()
   }
 
-  static var english: Bool { UserDefaults.standard.bool(forKey: "osmiumEnglish") }
+  private var menuLabels = UserDefaults.standard.dictionary(forKey: "osmiumMenuLabels") as? [String: String] ?? [:]
+  private var menuBarEnabled = false
 
-  func setEnglish(_ enabled: Bool) {
-    UserDefaults.standard.set(enabled, forKey: "osmiumEnglish")
-    statusItem?.menu?.item(at: 0)?.title = enabled ? "Show Osmium" : "显示 Osmium"
-    statusItem?.menu?.item(at: 1)?.title = enabled ? "Quit Osmium" : "退出 Osmium"
+  func setMenuLabels(_ labels: [String: String]) {
+    guard let show = labels["show"], let quit = labels["quit"] else { return }
+    menuLabels = labels
+    UserDefaults.standard.set(labels, forKey: "osmiumMenuLabels")
+    if let menu = statusItem?.menu {
+      menu.item(at: 0)?.title = show
+      menu.item(at: 1)?.title = quit
+    } else if menuBarEnabled {
+      updateMenuBar(true)
+    }
   }
 
   func setMenuBarEnabled(_ enabled: Bool) {
@@ -319,18 +326,19 @@ class AppDelegate: FlutterAppDelegate, UNUserNotificationCenterDelegate {
   }
 
   private func updateMenuBar(_ enabled: Bool) {
+    menuBarEnabled = enabled
     guard enabled else {
       if let statusItem { NSStatusBar.system.removeStatusItem(statusItem) }
       statusItem = nil
       return
     }
-    guard statusItem == nil else { return }
+    guard statusItem == nil, let show = menuLabels["show"], let quit = menuLabels["quit"] else { return }
     let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     item.button?.image = NSImage(systemSymbolName: "desktopcomputer", accessibilityDescription: "Osmium")
     item.button?.toolTip = "Osmium"
     let menu = NSMenu()
-    menu.addItem(withTitle: Self.english ? "Show Osmium" : "显示 Osmium", action: #selector(showWindow), keyEquivalent: "").target = self
-    menu.addItem(withTitle: Self.english ? "Quit Osmium" : "退出 Osmium", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "").target = NSApp
+    menu.addItem(withTitle: show, action: #selector(showWindow), keyEquivalent: "").target = self
+    menu.addItem(withTitle: quit, action: #selector(NSApplication.terminate(_:)), keyEquivalent: "").target = NSApp
     item.menu = menu
     statusItem = item
   }

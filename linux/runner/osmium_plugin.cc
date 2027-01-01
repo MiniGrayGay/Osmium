@@ -470,8 +470,8 @@ void RevealInFileManager(const DesktopBridge& bridge, const char* path) {
 }
 
 void ChooseClipboardFileDestination(GtkWindow* window, FlMethodCall* call) {
-  auto* dialog = gtk_file_chooser_native_new("选择粘贴位置", window,
-      GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER, "粘贴到此处", "取消");
+  auto* dialog = gtk_file_chooser_native_new(StringArg(call, "title"), window,
+      GTK_FILE_CHOOSER_ACTION_SELECT_FOLDER, StringArg(call, "accept"), StringArg(call, "cancel"));
   gtk_native_dialog_set_modal(GTK_NATIVE_DIALOG(dialog), TRUE);
   g_signal_connect_data(dialog, "response", G_CALLBACK(+[](GtkNativeDialog* dialog, int response, gpointer data) {
     g_autoptr(FlValue) value = nullptr;
@@ -562,7 +562,7 @@ void CreateSurface(DesktopBridge& bridge, FlMethodCall* call) {
   bridge.texture = reinterpret_cast<OsmiumTexture*>(g_object_new(osmium_texture_get_type(), nullptr));
   if (!fl_texture_registrar_register_texture(bridge.registrar, FL_TEXTURE(bridge.texture))) {
     g_clear_object(&bridge.texture);
-    fl_method_call_respond_error(call, "texture", "Unable to register video texture", nullptr, nullptr);
+    fl_method_call_respond_error(call, "texture", StringArg(call, "textureFailure"), nullptr, nullptr);
     return;
   }
   bridge.texture->surface = RegisterLinuxFrameSink(NotifyTexture, &bridge);
@@ -752,7 +752,7 @@ void Methods(FlMethodChannel*, FlMethodCall* call, gpointer data) {
     for (const auto& display : displays) {
       auto label = display.name;
       if (display.width > 0 && display.height > 0)
-        label += " · " + std::to_string(display.width) + " × " + std::to_string(display.height);
+        label += " - " + std::to_string(display.width) + " × " + std::to_string(display.height);
       if (wayland) {
         fl_value_append_take(value, fl_value_new_string(label.c_str()));
       } else {

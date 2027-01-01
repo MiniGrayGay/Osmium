@@ -474,8 +474,6 @@
   "actionCopy": "コピー",
   "settingsLanguage": "言語",
   "languageSystem": "システム設定に従う",
-  "languageChinese": "简体中文",
-  "languageEnglish": "English (US)",
   "serverUnreachableTitle": "サーバーに接続できません",
   "touchLayoutTitle": "タッチキー配置",
   "showButtons": "キーを表示",

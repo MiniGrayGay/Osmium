@@ -60,6 +60,7 @@ final messageRequestProvider = Provider<MessageRequest>((ref) {
     token: token,
     sign: ref.read(appControllerProvider).accountService.messageProof,
     version: OsmiumConstants.protocolVersion,
+    language: appLanguageTag,
     createClient: proxy.createClient,
   );
 });
@@ -115,6 +116,22 @@ class _MacShellState extends ConsumerState<MacShell>
       });
     },
   );
+  Locale? _messageLocale;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final previous = _messageLocale;
+    final locale = Localizations.localeOf(context);
+    _messageLocale = locale;
+    if (previous == null || previous == locale) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _messageLocale == locale && ref.read(appControllerProvider).initialized) {
+        unawaited(_messageCenter.refresh());
+      }
+    });
+  }
+
   late final _messageCenter = MessageCenter(
     baseUrl: () => _account.apiBaseUrl,
     userId: () => _account.isLoggedIn && _account.session?.locked == false
@@ -123,7 +140,7 @@ class _MacShellState extends ConsumerState<MacShell>
     token: (force) async => await _account.ensureAuthenticated(forceRotate: force)
         ? _account.currentLtoken
         : '',
-    language: () => Localizations.localeOf(context).languageCode,
+    language: () => appLanguageTag,
     shareTitle: () => layoutShareTitle(context),
     rejection: (kind) {
       if (kind == 'layout_icon_rejected') {

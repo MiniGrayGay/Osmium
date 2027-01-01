@@ -114,7 +114,7 @@ final class SteamClient {
       'action': 'detail',
       'device_id': device,
       'app_id': id,
-      'language': language,
+      'language': language.split('-').first == 'zh' ? 'zh' : 'en',
     });
     final game = SteamGame.parse((data['games'] as List).single as Map);
     if (game.id != id) throw const FormatException('STEAM_GAME_MISSING');

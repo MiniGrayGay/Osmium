@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:osmium_network/feedback.dart';
 
 import '../../core/constants/osmium_constants.dart';
+import '../../core/strings.dart';
 import '../storage/unattended_host_snapshot.dart';
 
 typedef HostDisplayOption = ({
@@ -145,6 +146,7 @@ class PlatformBridge {
     required Uint8List stamp,
   }) => _invoke<int>('publishClipboardFileOffer', {
     'offerRevision': offerRevision,
+    'label': appStrings.fileReadyToPaste,
     'files': files,
     'expectedRevision': expectedRevision,
     'stamp': stamp,
@@ -163,7 +165,11 @@ class PlatformBridge {
       await _invoke<bool>('appendClipboardFilePaste', {'requestID': requestID, 'bytes': bytes}) ?? false;
 
   Future<String?> chooseClipboardFileDestination() =>
-      _invoke<String>('chooseClipboardFileDestination');
+      _invoke<String>('chooseClipboardFileDestination', {
+        'title': appStrings.uiPasteChoose,
+        'accept': appStrings.uiPasteHere,
+        'cancel': appStrings.uiPasteCancel,
+      });
 
   Future<bool> publishStagedClipboardFiles(
     String targetDirectory,
@@ -198,6 +204,8 @@ class PlatformBridge {
   Future<String?> chooseStandaloneFileDirectory(String? initialDirectory) =>
       _methodChannel.invokeMethod<String>('chooseStandaloneFileDirectory', {
         'initialDirectory': initialDirectory,
+        'title': appStrings.uiShareFolder,
+        'prompt': appStrings.uiFolderAllow,
       });
 
   Future<List<Object?>?> mountedFileVolumes() =>
@@ -250,7 +258,8 @@ class PlatformBridge {
     required bool dockAttention,
     required bool lockWindow,
   }) => _invoke<void>('hostSessionStarted', {
-    'controllerName': controllerName,
+    'title': appStrings.uiRemoteJoined,
+    'body': appStrings.uiRemoteFrom(controllerName),
     'notify': notify,
     'dockAttention': dockAttention,
     'lockWindow': lockWindow,
@@ -392,7 +401,13 @@ class PlatformBridge {
   Future<Map<Object?, Object?>?> desktopOptions() =>
       _invoke<Map<Object?, Object?>>('desktopOptions');
 
-  Future<void> setEnglish(bool enabled) => _invoke<void>('setEnglish', {'enabled':enabled});
+  Future<void> setMenuLabels() async {
+    if (!Platform.isMacOS) return;
+    await _invoke<void>('setMenuLabels', {
+      'show': appStrings.uiTrayShow,
+      'quit': appStrings.uiTrayQuit,
+    });
+  }
 
   Future<bool> setMenuBarEnabled(bool enabled) async =>
       await _invoke<bool>('setMenuBarEnabled', {'enabled': enabled}) ?? false;
@@ -511,6 +526,7 @@ class PlatformBridge {
     int height = 1080,
   }) async {
     final res = await _invoke<Map<Object?, Object?>>('createSurface', {
+      'textureFailure': appStrings.uiTextureFailure,
       'width': width,
       'height': height,
     });

@@ -74,13 +74,15 @@ void main() {
     expect(AppLanguage.parse('unknown'), AppLanguage.system);
     expect(
       AppLanguage.system.resolve(const [Locale('zh', 'TW')]),
-      const Locale('zh'),
+      const Locale('zh', 'TW'),
     );
     expect(
       AppLanguage.system.resolve(const [Locale('xx')]),
-      const Locale('en'),
+      const Locale('en', 'US'),
     );
-    for (final locale in AppLocalizations.supportedLocales) {
+    expect(AppLanguage.parse('zh').name, 'zh-CN');
+    expect(AppLanguage.parse('en').name, 'en-US');
+    for (final locale in ClientLocale.supported) {
       final tag = locale.toLanguageTag();
       final preference = AppLanguage.parse(tag);
       expect(preference.name, tag);
@@ -251,7 +253,7 @@ void main() {
     tester,
   ) async {
     final previousLanguage = windowLanguage.value;
-    final previousLocale = Locale(appStrings.localeName);
+    final previousLocale = ClientLocale.resolve(appStrings.localeName);
     addTearDown(() {
       windowLanguage.value = previousLanguage;
       setAppLocale(previousLocale);

@@ -1560,12 +1560,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get languageSystem => 'Come nel sistema';
 
   @override
-  String get languageChinese => '简体中文';
-
-  @override
-  String get languageEnglish => 'English (US)';
-
-  @override
   String get serverUnreachableTitle => 'Impossibile connettersi al server';
 
   @override

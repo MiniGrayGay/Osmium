@@ -736,16 +736,18 @@ void main() {
         );
       }
       if (name == '7_settings') {
-        await tester.tap(find.text('简体中文'));
+        final chinese = ClientLocale.names['zh-CN']!;
+        final english = ClientLocale.names['en-US']!;
+        await tester.tap(find.text(chinese));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('English').last);
+        await tester.tap(find.text(english).last);
         await tester.pumpAndSettle();
         expect(app.language, AppLanguage.parse('en'));
         expect(find.text('Language'), findsOneWidget);
         expect(find.text('Quick Launch'), findsOneWidget);
-        await tester.tap(find.text('English'));
+        await tester.tap(find.text(english));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('简体中文').last);
+        await tester.tap(find.text(chinese).last);
         await tester.pumpAndSettle();
         expect(app.language, AppLanguage.parse('zh'));
         expect(find.text('界面语言'), findsOneWidget);

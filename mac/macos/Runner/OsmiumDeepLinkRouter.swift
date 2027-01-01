@@ -10,6 +10,7 @@ import FlutterMacOS
 /// delivery use the same path.
 final class OsmiumDeepLinkRouter {
   static let shared = OsmiumDeepLinkRouter()
+  static let maxPendingLinks = 16
 
   private var pending: [String] = []
   private var sinks: [UUID: FlutterEventSink] = [:]
@@ -21,6 +22,9 @@ final class OsmiumDeepLinkRouter {
     let link = url.absoluteString
     guard !link.isEmpty else { return }
     if sinks.isEmpty {
+      if pending.count >= Self.maxPendingLinks {
+        pending.removeFirst(pending.count - Self.maxPendingLinks + 1)
+      }
       pending.append(link)
       return
     }
@@ -55,6 +59,9 @@ final class OsmiumDeepLinkStreamHandler: NSObject, FlutterStreamHandler {
   private var token: UUID?
 
   func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    if let token {
+      OsmiumDeepLinkRouter.shared.removeSink(token)
+    }
     token = OsmiumDeepLinkRouter.shared.addSink(events)
     return nil
   }

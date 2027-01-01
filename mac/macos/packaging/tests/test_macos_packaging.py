@@ -55,6 +55,8 @@ class MacOSPackagingContractTests(unittest.TestCase):
         self.assertIn("takeInitial()", plugin)
         self.assertIn('com.osmium.mac/deep_links', plugin)
         self.assertIn("pending", router)
+        self.assertIn("maxPendingLinks = 16", router)
+        self.assertIn("pending.removeFirst", router)
         self.assertIn("addSink", router)
         self.assertIn("osmium", router)
 

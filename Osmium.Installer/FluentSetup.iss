@@ -240,6 +240,28 @@ begin
   else WizardSelectTasks('!' + Name);
 end;
 
+function ConnectLauncher: Boolean;
+var
+  Id: String;
+  I, Parent: Integer;
+  Owner: Cardinal;
+begin
+  Result := False;
+  Id := ExpandConstant('{param:OSMIUMCHANNEL|}');
+  Parent := StrToIntDef(ExpandConstant('{param:OSMIUMPARENT|}'), 0);
+  if (Length(Id) <> 32) or (Parent <= 0) then Exit;
+  for I := 1 to Length(Id) do
+    if Pos(Id[I], '0123456789abcdef') = 0 then Exit;
+  FrontendPipe := OpenFrontendPipe('\\.\pipe\OsmiumProgress-' + Id, $40000000, 0, 0, 3, $00110000, 0);
+  if FrontendPipe = THandle(-1) then
+  begin
+    FrontendPipe := 0;
+    Exit;
+  end;
+  Result := (PipeOwner(FrontendPipe, Owner) <> 0) and (Owner = Cardinal(Parent));
+  if not Result then DisconnectFrontend;
+end;
+
 function RunFrontend: Boolean;
 var
   Dir, Flags, Reply, NewPath: String;
@@ -252,14 +274,22 @@ begin
     Exit;
   end;
   try
-    Dir := ExpandConstant('{tmp}\FluentUI');
-    if ExtractTemporaryFiles('{tmp}\FluentUI\*') = 0 then Exit;
-    Flags := TaskFlag('desktopicon', True) + TaskFlag('startmenu', True) + TaskFlag('installdrivers', True);
-    if RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}') then
-      Flags := Flags + '1'
+    Reply := ExpandConstant('{param:OSMIUMPLAN|}');
+    if Reply <> '' then
+    begin
+      if not ConnectLauncher then Exit;
+    end
     else
-      Flags := Flags + '0';
-    Reply := LaunchFrontend(Dir, 'install', WizardForm.DirEdit.Text, Flags);
+    begin
+      Dir := ExpandConstant('{tmp}\FluentUI');
+      if ExtractTemporaryFiles('{tmp}\FluentUI\*') = 0 then Exit;
+      Flags := TaskFlag('desktopicon', True) + TaskFlag('startmenu', True) + TaskFlag('installdrivers', True);
+      if RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}') then
+        Flags := Flags + '1'
+      else
+        Flags := Flags + '0';
+      Reply := LaunchFrontend(Dir, 'install', WizardForm.DirEdit.Text, Flags);
+    end;
     if Reply = 'cancel' then
     begin
       DisconnectFrontend;

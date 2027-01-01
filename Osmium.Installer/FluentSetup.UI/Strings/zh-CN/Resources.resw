@@ -59,4 +59,10 @@
   <data name="InstallRetry" xml:space="preserve"><value>请检查安装路径和可用空间，然后重新运行安装程序。</value></data>
   <data name="NotEmpty" xml:space="preserve"><value>此文件夹已有其他文件。请选择空文件夹或原Osmium安装目录。</value></data>
   <data name="FolderUnavailable" xml:space="preserve"><value>无法访问此文件夹。请检查权限或选择其他位置。</value></data>
+  <data name="BootstrapUnknownArchitecture" xml:space="preserve"><value>未知</value></data>
+  <data name="BootstrapWindowsBuildTooOld" xml:space="preserve"><value>当前Windows版本为{0}。Osmium需要Windows 10 1809（内部版本{1}）或更高版本。请更新Windows后重试。</value></data>
+  <data name="BootstrapWrongArchitecture" xml:space="preserve"><value>当前Windows架构为{0}，此安装包适用于{1}。请下载与系统架构匹配的64位安装包。</value></data>
+  <data name="BootstrapStartFailed" xml:space="preserve"><value>无法打开安装界面。请重新下载安装包后重试。</value></data>
+  <data name="BootstrapRemoveFallback" xml:space="preserve"><value>无法打开卸载界面。仍要移除Osmium、后台服务和相关驱动吗？</value></data>
+  <data name="BootstrapUninstallShortcut" xml:space="preserve"><value>卸载Osmium</value></data>
 </root>

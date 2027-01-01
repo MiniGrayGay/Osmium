@@ -59,4 +59,10 @@
   <data name="InstallRetry" xml:space="preserve"><value>Vérifiez le chemin d’installation et l’espace disponible, puis relancez le programme d’installation.</value></data>
   <data name="NotEmpty" xml:space="preserve"><value>Ce dossier contient d’autres fichiers. Choisissez un dossier vide ou le dossier d’installation initial d’Osmium.</value></data>
   <data name="FolderUnavailable" xml:space="preserve"><value>Impossible d’accéder à ce dossier. Vérifiez les autorisations ou choisissez un autre emplacement.</value></data>
+  <data name="BootstrapUnknownArchitecture" xml:space="preserve"><value>Inconnue</value></data>
+  <data name="BootstrapWindowsBuildTooOld" xml:space="preserve"><value>Vous utilisez Windows {0}. Osmium nécessite au minimum Windows 10, version 1809 (build {1}). Mettez Windows à jour et réessayez.</value></data>
+  <data name="BootstrapWrongArchitecture" xml:space="preserve"><value>Ce programme d’installation est prévu pour {1}. Votre architecture Windows est {0}. Téléchargez la version 64 bits adaptée à votre système.</value></data>
+  <data name="BootstrapStartFailed" xml:space="preserve"><value>Impossible d’ouvrir le programme d’installation. Téléchargez-le à nouveau et réessayez.</value></data>
+  <data name="BootstrapRemoveFallback" xml:space="preserve"><value>Impossible d’ouvrir le programme de désinstallation. Supprimer quand même Osmium, son service en arrière-plan et ses pilotes ?</value></data>
+  <data name="BootstrapUninstallShortcut" xml:space="preserve"><value>Désinstaller Osmium</value></data>
 </root>

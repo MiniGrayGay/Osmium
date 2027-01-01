@@ -59,4 +59,10 @@
   <data name="InstallRetry" xml:space="preserve"><value>Periksa jalur penginstalan dan ruang kosong, lalu jalankan kembali penginstal.</value></data>
   <data name="NotEmpty" xml:space="preserve"><value>Folder ini berisi file lain. Pilih folder kosong atau folder penginstalan awal Osmium.</value></data>
   <data name="FolderUnavailable" xml:space="preserve"><value>Folder ini tidak bisa diakses. Periksa izin atau pilih lokasi lain.</value></data>
+  <data name="BootstrapUnknownArchitecture" xml:space="preserve"><value>Tidak diketahui</value></data>
+  <data name="BootstrapWindowsBuildTooOld" xml:space="preserve"><value>Anda menggunakan Windows {0}. Osmium memerlukan setidaknya Windows 10 versi 1809 (build {1}). Perbarui Windows, lalu coba lagi.</value></data>
+  <data name="BootstrapWrongArchitecture" xml:space="preserve"><value>Penginstal ini untuk {1}. Arsitektur Windows Anda adalah {0}. Unduh penginstal 64-bit yang sesuai dengan sistem Anda.</value></data>
+  <data name="BootstrapStartFailed" xml:space="preserve"><value>Penginstal tidak dapat dibuka. Unduh ulang penginstal, lalu coba lagi.</value></data>
+  <data name="BootstrapRemoveFallback" xml:space="preserve"><value>Alat penghapus instalasi tidak dapat dibuka. Tetap hapus Osmium, layanan latar belakang, dan drivernya?</value></data>
+  <data name="BootstrapUninstallShortcut" xml:space="preserve"><value>Hapus instalasi Osmium</value></data>
 </root>

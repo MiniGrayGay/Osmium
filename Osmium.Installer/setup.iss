@@ -90,17 +90,7 @@ chs.WindowsVersionNotSupported=当前Windows无法运行此安装程序。Osmium
 en.WindowsVersionNotSupported=This copy of Setup cannot run on your Windows system. Osmium requires Windows 10 version 1809 (build {#MinimumWindowsBuild}) or later and a 64-bit installer compatible with your system architecture.
 
 [CustomMessages]
-chs.WindowsBuildTooOld=当前Windows版本为%1。Osmium至少需要Windows 10 1809（内部版本{#MinimumWindowsBuild}）。%n%n请升级Windows后重新运行安装程序。按Win+R，输入winver可查看当前版本。
-en.WindowsBuildTooOld=Your Windows version is %1. Osmium requires Windows 10 version 1809 (build {#MinimumWindowsBuild}) or later.%n%nUpdate Windows and run Setup again. Press Win+R and enter winver to check your version.
-chs.UnknownArchitecture=未知
-en.UnknownArchitecture=Unknown
-#if TargetArch == "arm64"
-chs.WrongArchitecture=当前Windows架构为%1，此安装包需要ARM64版Windows。%n%n如果当前系统是x64，请下载Windows x64安装包。32位Windows无法安装Osmium。
-en.WrongArchitecture=Your Windows architecture is %1. This installer requires Windows on ARM64.%n%nFor x64 Windows, download the Windows x64 installer. Osmium requires a 64-bit edition of Windows.
-#else
-chs.WrongArchitecture=当前Windows架构为%1，无法运行此x64安装包。%n%n如果当前系统是ARM64，请下载Windows ARM64安装包。32位Windows无法安装Osmium。
-en.WrongArchitecture=Your Windows architecture is %1 and cannot run this x64 installer.%n%nFor ARM64 Windows, download the Windows ARM64 installer. Osmium requires a 64-bit edition of Windows.
-#endif
+#include FrontendMessages
 
 chs.DownloadingWebView2=正在获取必要组件(Microsoft Edge WebView2运行时)...
 chs.InstallingWebView2=正在部署必要组件(Microsoft Edge WebView2运行时)，请稍候...
@@ -153,14 +143,6 @@ en.TaskAutoStart=Start Osmium with Windows
 chs.TaskOtherGroup=其他:
 en.TaskOtherGroup=Other:
 
-chs.UninstallShortcut=卸载{#AppName}
-en.UninstallShortcut=Uninstall {#AppName}
-
-chs.StartFailed=安装界面无法启动，请重新下载安装包后重试。
-en.StartFailed=Setup could not start. Download the installer again and retry.
-chs.RemoveFallback=卸载界面无法启动。仍要移除Osmium、后台服务和相关驱动吗？
-en.RemoveFallback=The uninstall interface could not start. Remove Osmium, its background service and drivers anyway?
-
 [Tasks]
 Name: "desktopicon";    Description: "{cm:TaskDesktopShortcut}";       GroupDescription: "{cm:TaskShortcutsGroup}"
 Name: "startmenu";      Description: "{cm:TaskStartMenuShortcut}";   GroupDescription: "{cm:TaskShortcutsGroup}"
@@ -179,7 +161,7 @@ Source: "{#SrcDir}\{#AppExe}"; DestDir: "{code:ServiceDirectory}"; Flags: ignore
 
 [Icons]
 Name: "{group}\{#AppName}";          Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: startmenu; Check: ComponentsReady
-Name: "{group}\{cm:UninstallShortcut}";     Filename: "{uninstallexe}"; Parameters: "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /OSMIUMUI=1"; Tasks: startmenu; Check: ComponentsReady
+Name: "{group}\{code:UninstallShortcut}";     Filename: "{uninstallexe}"; Parameters: "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /OSMIUMUI=1"; Tasks: startmenu; Check: ComponentsReady
 Name: "{autodesktop}\{#AppName}";    Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: desktopicon; Check: ComponentsReady
 
 [Registry]
@@ -265,7 +247,7 @@ begin
     paArm32: Result := 'ARM32';
     paArm64: Result := 'ARM64';
   else
-    Result := CustomMessage('UnknownArchitecture');
+    Result := BootstrapText('UnknownArchitecture');
   end;
 end;
 
@@ -279,14 +261,14 @@ begin
   GetWindowsVersionEx(Version);
   if (Version.Major < 10) or
      ((Version.Major = 10) and (Version.Minor = 0) and (Version.Build < {#MinimumWindowsBuild})) then
-    MessageText := FmtMessage(CustomMessage('WindowsBuildTooOld'), [
-      Format('%d.%d.%d', [Version.Major, Version.Minor, Version.Build])])
+    MessageText := FmtMessage(BootstrapText('WindowsBuildTooOld'), [
+      Format('%d.%d.%d', [Version.Major, Version.Minor, Version.Build]), '{#MinimumWindowsBuild}'])
 #if TargetArch == "arm64"
   else if ProcessorArchitecture <> paArm64 then
 #else
   else if ProcessorArchitecture <> paX64 then
 #endif
-    MessageText := FmtMessage(CustomMessage('WrongArchitecture'), [GetWindowsArchitectureName])
+    MessageText := FmtMessage(BootstrapText('WrongArchitecture'), [GetWindowsArchitectureName, '{#TargetPlatform}'])
   else
     MessageText := '';
 

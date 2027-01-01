@@ -59,4 +59,10 @@
   <data name="InstallRetry" xml:space="preserve"><value>Check the destination and free disk space, then run setup again.</value></data>
   <data name="NotEmpty" xml:space="preserve"><value>Choose an empty folder or an existing Osmium installation folder.</value></data>
   <data name="FolderUnavailable" xml:space="preserve"><value>Check folder permissions or choose another location.</value></data>
+  <data name="BootstrapUnknownArchitecture" xml:space="preserve"><value>Unknown</value></data>
+  <data name="BootstrapWindowsBuildTooOld" xml:space="preserve"><value>You’re running Windows {0}. Osmium requires Windows 10 version 1809 (build {1}) or later. Update Windows and try again.</value></data>
+  <data name="BootstrapWrongArchitecture" xml:space="preserve"><value>This installer is for {1}. Your Windows architecture is {0}. Download the matching 64-bit installer.</value></data>
+  <data name="BootstrapStartFailed" xml:space="preserve"><value>Setup couldn’t open. Download the installer again and retry.</value></data>
+  <data name="BootstrapRemoveFallback" xml:space="preserve"><value>The uninstaller couldn’t open. Remove Osmium, its background service and drivers anyway?</value></data>
+  <data name="BootstrapUninstallShortcut" xml:space="preserve"><value>Uninstall Osmium</value></data>
 </root>

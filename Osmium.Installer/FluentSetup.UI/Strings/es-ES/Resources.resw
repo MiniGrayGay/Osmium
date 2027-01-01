@@ -59,4 +59,10 @@
   <data name="InstallRetry" xml:space="preserve"><value>Comprueba la ruta de instalación y el espacio libre. Después, vuelve a ejecutar el instalador.</value></data>
   <data name="NotEmpty" xml:space="preserve"><value>Esta carpeta contiene otros archivos. Elige una carpeta vacía o la carpeta de instalación original de Osmium.</value></data>
   <data name="FolderUnavailable" xml:space="preserve"><value>No se puede acceder a esta carpeta. Comprueba los permisos o elige otra ubicación.</value></data>
+  <data name="BootstrapUnknownArchitecture" xml:space="preserve"><value>Desconocida</value></data>
+  <data name="BootstrapWindowsBuildTooOld" xml:space="preserve"><value>Tienes Windows {0}. Osmium requiere Windows 10, versión 1809 (compilación {1}) o posterior. Actualiza Windows y vuelve a intentarlo.</value></data>
+  <data name="BootstrapWrongArchitecture" xml:space="preserve"><value>Este instalador es para {1} y la arquitectura de Windows es {0}. Descarga el instalador de 64 bits para tu sistema.</value></data>
+  <data name="BootstrapStartFailed" xml:space="preserve"><value>No se ha podido abrir el instalador. Descárgalo de nuevo y vuelve a intentarlo.</value></data>
+  <data name="BootstrapRemoveFallback" xml:space="preserve"><value>No se ha podido abrir el desinstalador. ¿Quieres eliminar Osmium, su servicio en segundo plano y los controladores de todas formas?</value></data>
+  <data name="BootstrapUninstallShortcut" xml:space="preserve"><value>Desinstalar Osmium</value></data>
 </root>

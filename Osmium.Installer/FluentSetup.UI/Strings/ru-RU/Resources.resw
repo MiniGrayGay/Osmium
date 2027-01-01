@@ -59,4 +59,10 @@
   <data name="InstallRetry" xml:space="preserve"><value>Проверьте путь установки и свободное место, затем снова запустите установщик.</value></data>
   <data name="NotEmpty" xml:space="preserve"><value>В папке есть другие файлы. Выберите пустую папку или прежнюю папку установки Osmium.</value></data>
   <data name="FolderUnavailable" xml:space="preserve"><value>Нет доступа к папке. Проверьте права или выберите другое расположение.</value></data>
+  <data name="BootstrapUnknownArchitecture" xml:space="preserve"><value>Неизвестна</value></data>
+  <data name="BootstrapWindowsBuildTooOld" xml:space="preserve"><value>У вас установлена Windows {0}. Для Osmium требуется Windows 10 версии 1809 (сборка {1}) или новее. Обновите Windows и повторите попытку.</value></data>
+  <data name="BootstrapWrongArchitecture" xml:space="preserve"><value>Этот установщик предназначен для {1}. Архитектура вашей системы — {0}. Скачайте подходящий 64-разрядный установщик.</value></data>
+  <data name="BootstrapStartFailed" xml:space="preserve"><value>Не удалось открыть установщик. Скачайте его заново и повторите попытку.</value></data>
+  <data name="BootstrapRemoveFallback" xml:space="preserve"><value>Не удалось открыть программу удаления. Всё равно удалить Osmium, фоновую службу и драйверы?</value></data>
+  <data name="BootstrapUninstallShortcut" xml:space="preserve"><value>Удалить Osmium</value></data>
 </root>

@@ -15,6 +15,23 @@ $runtime = "win-$Architecture"
 $app = (Resolve-Path -LiteralPath $SourceDirectory).ProviderPath.TrimEnd('\')
 $project = Join-Path $PSScriptRoot 'FluentSetup.UI\FluentSetup.UI.csproj'
 $payload = Split-Path -Parent $FileList
+[xml]$definition = Get-Content -Raw -Encoding UTF8 -LiteralPath $project
+$languages = $definition.SelectSingleNode('/Project/PropertyGroup/SatelliteResourceLanguages').InnerText.Split(';')
+$allowedFolders = @('Microsoft.UI.Xaml','Assets') + $languages
+$messages = [Collections.Generic.List[string]]::new()
+foreach ($tag in $languages) {
+    if ($tag -cnotmatch '^[a-z]{2}-[A-Z]{2}$') { continue }
+    $file = Join-Path $PSScriptRoot "FluentSetup.UI\Strings\$tag\Resources.resw"
+    [xml]$catalog = Get-Content -LiteralPath $file -Raw -Encoding UTF8
+    foreach ($key in 'UnknownArchitecture','WindowsBuildTooOld','WrongArchitecture','StartFailed','RemoveFallback','UninstallShortcut') {
+        $entry = $catalog.SelectSingleNode("/root/data[@name='Bootstrap$key']/value")
+        if (!$entry -or !$entry.InnerText.Trim()) { throw "Missing bootstrap message: $tag $key" }
+        $value = $entry.InnerText.Replace('%','%%').Replace('{0}', '%1').Replace('{1}', '%2')
+        if ($value -match '[{}\r\n]') { throw "Invalid bootstrap message: $tag $key" }
+        $messages.Add($tag.Replace('-','') + 'Bootstrap' + $key + '=' + $value)
+    }
+}
+[IO.File]::WriteAllLines((Join-Path $payload 'FrontendMessages.iss'), $messages, [Text.UTF8Encoding]::new($true))
 $out = Join-Path $payload 'NativeUI'
 $properties = @('-p:Configuration=Release', "-p:Platform=$platform", "-p:RuntimeIdentifier=$runtime",
     '-p:PublishAot=true', '-p:CsWinRTAotOptimizerEnabled=true', '-p:IlcOptimizationPreference=Size')
@@ -51,7 +68,7 @@ foreach ($required in 'Osmium.Setup.UI.exe','Osmium.Setup.UI.pri','MainWindow.xb
 }
 foreach ($item in Get-ChildItem -LiteralPath $out -Recurse -File) {
     $name = $item.FullName.Substring($out.Length + 1)
-    if ($name -match '\\' -and $name -notmatch '^(en-us|zh-cn|Microsoft.UI.Xaml|Assets)\\') { continue }
+    if ($name.Contains('\') -and $name.Split('\')[0] -notin $allowedFolders) { continue }
     if ($name -match '^(Microsoft\.Windows\.(AI\.|Search\.|Widgets\.|Workloads\.)|Microsoft\.Asg\.|workloads\.)') { continue }
     if ($name -in 'DirectML.dll','onnxruntime.dll','NPUDetect.dll','Microsoft.Web.WebView2.Core.dll','WebView2Loader.dll' -or
         $item.Extension -notin '.dll','.exe','.json','.xbf','.mui','.pri','.png','.ico') { continue }

@@ -20,6 +20,7 @@ $attributes = Join-Path $stage 'Version.cs'
 $engine = Join-Path $stage 'OsmiumEngineSetup.exe'
 $removal = Join-Path $stage 'Osmium.Remove.exe'
 $list = Join-Path $stage 'Frontend.iss'
+$messages = Join-Path $stage 'FrontendMessages.iss'
 $index = Join-Path $stage 'Frontend.index'
 $frontend = Join-Path $stage 'Frontend.zip'
 $sizes = Join-Path $stage 'Osmium.FileSizes'
@@ -33,7 +34,7 @@ try {
     & (Join-Path $PSScriptRoot 'Build-Frontend.ps1') -Architecture $Architecture -SourceDirectory $source -FileList $list
     $manifestHash = (Get-FileHash -LiteralPath $index).Hash
     $removalHash = (Get-FileHash -LiteralPath $removal).Hash
-    & $Compiler /Q "/DTargetArch=$Architecture" "/DSrcDir=$source" "/DOutDir=$stage" /FOsmiumEngineSetup "/DFrontendFiles=$list" "/DFrontendIndex=$index" "/DFrontendHash=$manifestHash" "/DRemoveHost=$removal" "/DRemoveHash=$removalHash" $iss
+    & $Compiler /Q "/DTargetArch=$Architecture" "/DSrcDir=$source" "/DOutDir=$stage" /FOsmiumEngineSetup "/DFrontendFiles=$list" "/DFrontendMessages=$messages" "/DFrontendIndex=$index" "/DFrontendHash=$manifestHash" "/DRemoveHost=$removal" "/DRemoveHash=$removalHash" $iss
     if ($LASTEXITCODE -or !(Test-Path -LiteralPath $engine -PathType Leaf)) { throw 'Inno Setup compile failed.' }
     $null = [IO.Directory]::CreateDirectory($OutputDirectory)
     $bundle = Join-Path $OutputDirectory $name
@@ -41,7 +42,7 @@ try {
     if ($LASTEXITCODE) { throw 'Compiling the installer launcher failed.' }
     Write-Host "Created $bundle"
 } finally {
-    foreach ($item in @($attributes, $engine, $removal, $list, $index, $frontend, $sizes)) {
+    foreach ($item in @($attributes, $engine, $removal, $list, $messages, $index, $frontend, $sizes)) {
         if (Test-Path -LiteralPath $item -PathType Leaf) { Remove-Item -LiteralPath $item -Force }
     }
     $ui = Join-Path $stage 'NativeUI'

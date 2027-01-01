@@ -59,4 +59,10 @@
   <data name="InstallRetry" xml:space="preserve"><value>इंस्टॉलेशन पाथ और खाली जगह जाँचकर इंस्टॉलर दोबारा चलाएँ।</value></data>
   <data name="NotEmpty" xml:space="preserve"><value>इस फ़ोल्डर में दूसरी फ़ाइलें हैं। कोई खाली फ़ोल्डर या Osmium का पुराना इंस्टॉलेशन फ़ोल्डर चुनें।</value></data>
   <data name="FolderUnavailable" xml:space="preserve"><value>इस फ़ोल्डर का ऐक्सेस नहीं है। अनुमतियाँ जाँचें या दूसरी जगह चुनें।</value></data>
+  <data name="BootstrapUnknownArchitecture" xml:space="preserve"><value>अज्ञात</value></data>
+  <data name="BootstrapWindowsBuildTooOld" xml:space="preserve"><value>आपके कंप्यूटर पर Windows {0} है। Osmium के लिए Windows 10 का संस्करण 1809 (बिल्ड {1}) या बाद का संस्करण चाहिए। Windows अपडेट करके फिर कोशिश करें।</value></data>
+  <data name="BootstrapWrongArchitecture" xml:space="preserve"><value>यह इंस्टॉलर {1} के लिए है। आपके Windows का आर्किटेक्चर {0} है। अपने सिस्टम के लिए सही 64-बिट इंस्टॉलर डाउनलोड करें।</value></data>
+  <data name="BootstrapStartFailed" xml:space="preserve"><value>इंस्टॉलर खुल नहीं सका। इसे फिर से डाउनलोड करके दोबारा कोशिश करें।</value></data>
+  <data name="BootstrapRemoveFallback" xml:space="preserve"><value>अनइंस्टॉलर खुल नहीं सका। क्या आप फिर भी Osmium, उसकी बैकग्राउंड सेवा और ड्राइवर हटाना चाहते हैं?</value></data>
+  <data name="BootstrapUninstallShortcut" xml:space="preserve"><value>Osmium अनइंस्टॉल करें</value></data>
 </root>

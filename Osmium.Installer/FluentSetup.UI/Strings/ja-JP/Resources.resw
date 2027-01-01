@@ -59,4 +59,10 @@
   <data name="InstallRetry" xml:space="preserve"><value>インストール先と空き容量を確認し、インストーラーを再実行してください。</value></data>
   <data name="NotEmpty" xml:space="preserve"><value>他のファイルが含まれています。空のフォルダーか、既存のOsmiumフォルダーを選択してください。</value></data>
   <data name="FolderUnavailable" xml:space="preserve"><value>このフォルダーにアクセスできません。権限を確認するか、別の場所を選択してください。</value></data>
+  <data name="BootstrapUnknownArchitecture" xml:space="preserve"><value>不明</value></data>
+  <data name="BootstrapWindowsBuildTooOld" xml:space="preserve"><value>現在のWindowsのバージョンは{0}です。OsmiumにはWindows 10 バージョン1809（ビルド{1}）以降が必要です。Windowsを更新してからやり直してください。</value></data>
+  <data name="BootstrapWrongArchitecture" xml:space="preserve"><value>このインストーラーは{1}用です。Windowsのアーキテクチャは{0}です。お使いの環境に合った64ビット版をダウンロードしてください。</value></data>
+  <data name="BootstrapStartFailed" xml:space="preserve"><value>インストーラーを開けません。もう一度ダウンロードしてからやり直してください。</value></data>
+  <data name="BootstrapRemoveFallback" xml:space="preserve"><value>アンインストーラーを開けません。それでもOsmiumとバックグラウンドサービス、関連ドライバーを削除しますか？</value></data>
+  <data name="BootstrapUninstallShortcut" xml:space="preserve"><value>Osmiumをアンインストール</value></data>
 </root>

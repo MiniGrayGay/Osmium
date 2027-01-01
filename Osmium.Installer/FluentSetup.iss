@@ -53,6 +53,40 @@ function CloseFrontendHandle(Handle: THandle): Integer;
 function NativeNotice(Parent: HWND; Text, Title: String; Options: Cardinal): Integer;
   external 'MessageBoxW@user32.dll stdcall';
 
+function BootstrapText(const Key: String): String;
+var
+  Language: Integer;
+  Tag: String;
+begin
+  Language := GetUILanguage;
+  case (Language and $3FF) of
+    $04:
+      if (Language = $0C04) or (Language = $1404) then Tag := 'zhHK'
+      else if (Language = $0404) or (Language = $7C04) then Tag := 'zhTW'
+      else Tag := 'zhCN';
+    $07: Tag := 'deDE';
+    $0A:
+      if (Language = $040A) or (Language = $0C0A) then Tag := 'esES'
+      else Tag := 'esMX';
+    $0C: Tag := 'frFR';
+    $10: Tag := 'itIT';
+    $11: Tag := 'jaJP';
+    $12: Tag := 'koKR';
+    $16: Tag := 'ptBR';
+    $19: Tag := 'ruRU';
+    $21: Tag := 'idID';
+    $39: Tag := 'hiIN';
+  else
+    Tag := 'enUS';
+  end;
+  Result := CustomMessage(Tag + 'Bootstrap' + Key);
+end;
+
+function UninstallShortcut(Param: String): String;
+begin
+  Result := BootstrapText('UninstallShortcut');
+end;
+
 function HasSwitch(const Value: String): Boolean;
 var
   I: Integer;
@@ -338,7 +372,7 @@ begin
     NotifyFrontend('prepare');
   except
     Log('WinUI initialization failed: ' + GetExceptionMessage);
-    NativeNotice(0, CustomMessage('StartFailed'), '{#AppName}', $10);
+    NativeNotice(0, BootstrapText('StartFailed'), '{#AppName}', $10);
   end;
   if not Result then DisconnectFrontend;
 end;
@@ -480,7 +514,7 @@ begin
   end;
   DisconnectFrontend;
   if VerySilent and Interactive then
-    Result := NativeNotice(0, CustomMessage('RemoveFallback'), '{#AppName}', $124) = IDYES;
+    Result := NativeNotice(0, BootstrapText('RemoveFallback'), '{#AppName}', $124) = IDYES;
 end;
 
 procedure DeinitializeUninstall;

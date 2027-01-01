@@ -103,6 +103,12 @@ class NativePencilEvent extends NativeInputEvent {
   final bool began;
 }
 
+/// How a hovering Apple Pencil leans, or null once it is out of range.
+class NativePencilHoverEvent extends NativeInputEvent {
+  const NativePencilHoverEvent(this.lean);
+  final PencilLean? lean;
+}
+
 class NativePointerWheelEvent extends NativeInputEvent {
   const NativePointerWheelEvent(this.dx, this.dy);
   final double dx;
@@ -501,6 +507,15 @@ class PlatformBridge {
         return time is int
             ? NativeTrackpadContactEvent(Duration(microseconds: time))
             : null;
+      case 'pencil_hover':
+        return NativePencilHoverEvent(
+          raw['near'] == true
+              ? (
+                  tilt: math.pi / 2 - ((raw['altitude'] as num?)?.toDouble() ?? math.pi / 2),
+                  heading: (raw['azimuth'] as num?)?.toDouble() ?? 0,
+                )
+              : null,
+        );
       case 'pencil':
         final samples = raw['samples'];
         if (samples is! Float64List || samples.isEmpty || samples.length % 6 != 0) return null;

@@ -11,6 +11,7 @@
 @end
 
 static NSNotificationName const OsmiumPencilNotification = @"OsmiumPencil";
+static NSNotificationName const OsmiumPencilHoverNotification = @"OsmiumPencilHover";
 
 /// Reads every sample Apple Pencil takes, which Flutter reduces to one a frame.
 /// It only watches: the touches still reach Flutter, which decides what they mean.
@@ -89,6 +90,22 @@ static NSNotificationName const OsmiumTrackpadContactNotification = @"OsmiumTrac
     [self.view addGestureRecognizer:[[UIHoverGestureRecognizer alloc]
         initWithTarget:self action:@selector(trackpadHover:)]];
     [self.view addGestureRecognizer:[OsmiumPencilSampler new]];
+    UIHoverGestureRecognizer *pencilHover = [[UIHoverGestureRecognizer alloc]
+        initWithTarget:self action:@selector(pencilHover:)];
+    pencilHover.allowedTouchTypes = @[@(UITouchTypePencil)];
+    [self.view addGestureRecognizer:pencilHover];
+}
+
+// Flutter reports a hovering Apple Pencil as a mouse and leaves out how it leans.
+- (void)pencilHover:(UIHoverGestureRecognizer *)hover {
+    BOOL near = hover.state == UIGestureRecognizerStateBegan || hover.state == UIGestureRecognizerStateChanged;
+    double altitude = M_PI_2, azimuth = 0;
+    if (@available(iOS 16.4, *)) {
+        altitude = hover.altitudeAngle;
+        azimuth = [hover azimuthAngleInView:self.view];
+    }
+    [NSNotificationCenter.defaultCenter postNotificationName:OsmiumPencilHoverNotification object:self
+        userInfo:@{@"near": @(near), @"altitude": @(altitude), @"azimuth": @(azimuth)}];
 }
 
 // While a finger rests on the trackpad, iPadOS keeps repeating the pointer's
@@ -143,10 +160,19 @@ static NSNotificationName const OsmiumTrackpadContactNotification = @"OsmiumTrac
         [center addObserver:self selector:@selector(trackpadContactChanged:)
                       name:OsmiumTrackpadContactNotification object:nil];
         [center addObserver:self selector:@selector(pencilMoved:) name:OsmiumPencilNotification object:nil];
+        [center addObserver:self selector:@selector(pencilHovered:) name:OsmiumPencilHoverNotification object:nil];
         [center addObserver:self selector:@selector(pointerLockChanged:)
                       name:UIPointerLockStateDidChangeNotification object:nil];
     }
     return self;
+}
+
+- (void)pencilHovered:(NSNotification *)notification {
+    if (_eventSink && _foreground) {
+        _eventSink(@{@"kind": @"pencil_hover", @"near": notification.userInfo[@"near"],
+                       @"altitude": notification.userInfo[@"altitude"],
+                       @"azimuth": notification.userInfo[@"azimuth"]});
+    }
 }
 
 - (void)pencilMoved:(NSNotification *)notification {

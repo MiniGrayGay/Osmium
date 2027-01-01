@@ -36,6 +36,8 @@ class _Controller extends ChangeNotifier implements RemoteSessionController {
   @override
   void Function(List<PencilTouch> touches, {required bool began})? onPencil;
   @override
+  void Function(PencilLean? lean)? onPencilHover;
+  @override
   void sendPen(List<PenSample> samples) => pen.addAll(samples);
   @override
   final ValueNotifier<Duration> trackpadContact = ValueNotifier(Duration.zero);
@@ -149,6 +151,37 @@ void main() {
     await tester.sendEventToBinding(const PointerUpEvent(
         timeStamp: Duration(milliseconds: 1048), pointer: 9, kind: PointerDeviceKind.stylus, position: spot));
     expect(c.pen.last.phase, PenPhase.up);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a pen that hovers points without pressing and keeps the palm out', (tester) async {
+    final c = await _pump(tester);
+    PointerEvent hover(int ms) => PointerHoverEvent(
+        timeStamp: Duration(milliseconds: ms), kind: PointerDeviceKind.mouse, position: spot);
+
+    c.onPencilHover!((tilt: 0.7854, heading: 0));
+    await tester.sendEventToBinding(hover(1000));
+    final first = c.pen.single;
+    expect((first.phase, first.x, first.pressure, first.tiltX), (PenPhase.hover, 0.5, 0, 45));
+    await tester.tapAt(const Offset(600, 500));
+    await tester.pump(const Duration(seconds: 1));
+    expect(c.pen.map((s) => s.phase).toSet(), {PenPhase.hover});
+
+    await tester.sendEventToBinding(const PointerDownEvent(
+        timeStamp: Duration(milliseconds: 2000), pointer: 9, kind: PointerDeviceKind.stylus, position: spot));
+    c.onPencilHover!(null);
+    expect(c.pen.last.phase, PenPhase.down);
+    await tester.sendEventToBinding(const PointerUpEvent(
+        timeStamp: Duration(milliseconds: 2100), pointer: 9, kind: PointerDeviceKind.stylus, position: spot));
+
+    c.onPencilHover!((tilt: 0, heading: 0));
+    await tester.sendEventToBinding(hover(2200));
+    c.onPencilHover!(null);
+    expect(c.pen.last.phase, PenPhase.leave);
+    final sent = c.pen.length;
+    await tester.pump(const Duration(seconds: 1));
+    expect(c.pen, hasLength(sent));
+    expect([...c.touches, ...c.buttons], isEmpty);
     await tester.pumpWidget(const SizedBox());
   });
 }

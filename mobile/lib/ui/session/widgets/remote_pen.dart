@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:osmium_mobile/core/models/host_status.dart';
 
@@ -15,7 +16,8 @@ class RemotePen {
   /// change the phase.
   final void Function(List<PenSample> samples) send;
 
-  // Fingers that land with the pen, or just after it lifts, are the resting palm.
+  // Fingers that land with the pen close by, or just after it lifts, are the
+  // resting palm.
   static const _palmTime = Duration(milliseconds: 300);
   // The host lifts a pen it has not heard about for 1.5 s.
   static const _heartbeat = Duration(milliseconds: 250);
@@ -38,15 +40,46 @@ class RemotePen {
   double _pressure = 0;
   PenSample? _last;
   Timer? _timer;
+  PencilLean? _lean;
+
+  /// Where the tip hovers on the layer. Marked there because the picture of the
+  /// host comes too late to aim by.
+  final ValueNotifier<Offset?> hovering = ValueNotifier(null);
+
+  /// Whether what Flutter reports as a hovering mouse is the pen.
+  bool get isNear => _lean != null;
 
   bool owns(PointerEvent e) => e.pointer == _pointer;
 
   bool rejectsTouch(Duration at) =>
-      _pointer != null || _liftedAt != null && at - _liftedAt! < _palmTime;
+      _pointer != null || hovering.value != null || _liftedAt != null && at - _liftedAt! < _palmTime;
+
+  void lean(PencilLean? lean) {
+    _lean = lean;
+    if (lean == null) _leave();
+  }
+
+  void hover(PointerHoverEvent e, Offset at) {
+    final lean = _lean;
+    if (_pointer != null || lean == null) return;
+    hovering.value = e.localPosition;
+    _hold(_sample(PenPhase.hover, at, lean.tilt, lean.heading, 0));
+    send([_last!]);
+  }
+
+  void _leave() {
+    final last = _last;
+    if (_pointer != null || last == null) return;
+    _timer?.cancel();
+    hovering.value = null;
+    _last = null;
+    send([PenSample(phase: PenPhase.leave, x: last.x, y: last.y)]);
+  }
 
   /// Starts a stroke. [toHost] maps a place in the window to the host's display.
   void down(PointerDownEvent e, Offset Function(Offset position) toHost) {
     _pointer = e.pointer;
+    hovering.value = null;
     _toHost = toHost;
     _downAt = e.timeStamp;
     _pressure = 0;
@@ -81,7 +114,10 @@ class RemotePen {
 
   void up(PointerUpEvent e) => _finish(PenPhase.up, e.timeStamp);
 
-  void cancel() => _finish(PenPhase.cancel, null);
+  void cancel() {
+    _finish(PenPhase.cancel, null);
+    _leave();
+  }
 
   void _finish(PenPhase phase, Duration? at) {
     final last = _last;
@@ -109,17 +145,23 @@ class RemotePen {
     for (var i = 0; i < samples.length; i += PenSample.maxPerPacket) {
       send(samples.sublist(i, math.min(i + PenSample.maxPerPacket, samples.length)));
     }
-    final last = _last = samples.last;
-    final held = PenSample(
-      phase: PenPhase.move,
-      x: last.x,
-      y: last.y,
-      pressure: last.pressure,
-      tiltX: last.tiltX,
-      tiltY: last.tiltY,
+    final last = samples.last;
+    _hold(
+      PenSample(
+        phase: PenPhase.move,
+        x: last.x,
+        y: last.y,
+        pressure: last.pressure,
+        tiltX: last.tiltX,
+        tiltY: last.tiltY,
+      ),
     );
+  }
+
+  void _hold(PenSample sample) {
+    _last = sample;
     _timer?.cancel();
-    _timer = Timer.periodic(_heartbeat, (_) => send([held]));
+    _timer = Timer.periodic(_heartbeat, (_) => send([sample]));
   }
 
   PenSample _convert(PencilTouch touch, PenPhase phase) {
@@ -132,16 +174,25 @@ class RemotePen {
     final elapsed = (touch.at - _lastAt).inMicroseconds / _release.inMicroseconds;
     _pressure = math.max(measured, _pressure * math.pow(0.5, math.max(0, elapsed)));
     _lastAt = touch.at;
-    final lean = math.tan(touch.tilt.clamp(0.0, 1.5));
+    return _sample(
+      phase,
+      _toHost(touch.position),
+      touch.tilt,
+      touch.heading,
+      (_pressure * PenSample.maxPressure).round().clamp(1, PenSample.maxPressure),
+    );
+  }
+
+  static PenSample _sample(PenPhase phase, Offset at, double tilt, double heading, int pressure) {
+    final lean = math.tan(tilt.clamp(0.0, 1.5));
     int degrees(double part) => (math.atan(lean * part) * 180 / math.pi).round();
-    final at = _toHost(touch.position);
     return PenSample(
       phase: phase,
       x: at.dx,
       y: at.dy,
-      pressure: (_pressure * PenSample.maxPressure).round().clamp(1, PenSample.maxPressure),
-      tiltX: degrees(math.cos(touch.heading)),
-      tiltY: degrees(math.sin(touch.heading)),
+      pressure: pressure,
+      tiltX: degrees(math.cos(heading)),
+      tiltY: degrees(math.sin(heading)),
     );
   }
 }

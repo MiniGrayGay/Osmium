@@ -335,6 +335,10 @@ class TouchContact {
   final double y;
 }
 
+/// Radians from upright, and the direction the pen leans from the right edge
+/// towards the bottom one.
+typedef PencilLean = ({double tilt, double heading});
+
 /// One Apple Pencil sample as the device took it.
 class PencilTouch {
   const PencilTouch({
@@ -354,14 +358,13 @@ class PencilTouch {
   /// 0..1, or null while the device has not measured it yet.
   final double? force;
 
-  /// Radians from upright, and the direction the pen leans from the right edge
-  /// towards the bottom one.
+  /// See [PencilLean].
   final double tilt;
   final double heading;
 }
 
 /// Protocol `PenPhase` order, offset by one on the wire.
-enum PenPhase { down, move, up, cancel }
+enum PenPhase { down, move, up, cancel, hover, leave }
 
 /// One `InputPen` sample; [x] and [y] are normalized to the streamed display.
 class PenSample {

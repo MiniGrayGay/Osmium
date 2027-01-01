@@ -40,37 +40,47 @@ namespace osmium::video
 
     /// Tells a LAN from a VPN, which uses private addresses too but crosses the internet:
     /// it has less bandwidth and drops packets larger than its tunnel, often 1280 bytes.
-    /// Observe() belongs to one thread, the rest may be read from any.
+    /// Observe() belongs to one thread, the rest may be read from any. What is known
+    /// holds for one `path` only.
     class LanPath
     {
     public:
         void Observe(uint32_t path, uint32_t rttMs, uint32_t lossPermille)
         {
-            if (path != m_Path)
+            const bool first = path != m_Path;
+            if (first)
             {
                 m_Path = path;
                 m_FarSamples = 0;
                 m_Local = m_Lossy = false;
             }
-            if (rttMs > 0 && rttMs <= kLocalRttMs) m_Local = true;
+            // The first sample may still have been measured on the previous path.
+            if (rttMs > 0 && rttMs <= kLocalRttMs) m_Local = m_Local || !first;
             else if (rttMs > 0 && !m_Local && m_FarSamples < kFarSamples) ++m_FarSamples;
             if (m_Local && lossPermille >= kHeavyLossPermille) m_Lossy = true;
-            m_Remote.store(!m_Local && m_FarSamples >= kFarSamples, std::memory_order_relaxed);
-            m_LargePackets.store(m_Local && !m_Lossy, std::memory_order_relaxed);
+            m_Known.store(uint64_t{path} << 2 | (m_Local && !m_Lossy ? kLargePackets : 0) |
+                (!m_Local && m_FarSamples >= kFarSamples ? kRemote : 0), std::memory_order_relaxed);
         }
 
-        bool Remote() const { return m_Remote.load(std::memory_order_relaxed); }
+        bool Remote(uint32_t path) const { return Knows(path, kRemote); }
 
         /// Only once the path has proven local, and not after it lost much: a tunnel nearby
         /// answers as fast as a LAN.
-        bool LargePackets() const { return m_LargePackets.load(std::memory_order_relaxed); }
+        bool LargePackets(uint32_t path) const { return Knows(path, kLargePackets); }
 
     private:
+        bool Knows(uint32_t path, uint64_t what) const
+        {
+            const uint64_t known = m_Known.load(std::memory_order_relaxed);
+            return known >> 2 == path && (known & what) != 0;
+        }
+
         static constexpr uint32_t kLocalRttMs = 8;
         static constexpr uint32_t kFarSamples = 4;
         static constexpr uint32_t kHeavyLossPermille = 80;
-        std::atomic<bool> m_Remote{false};
-        std::atomic<bool> m_LargePackets{false};
+        static constexpr uint64_t kRemote = 1;
+        static constexpr uint64_t kLargePackets = 2;
+        std::atomic<uint64_t> m_Known{0};
         uint32_t m_Path = UINT32_MAX;
         uint32_t m_FarSamples = 0;
         bool m_Local = false;

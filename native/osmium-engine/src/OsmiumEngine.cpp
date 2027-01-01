@@ -720,7 +720,8 @@ namespace
     int32_t GetVideoRoute(const HostSessionContext* ctx)
     {
         const int32_t route = ctx->transport->GetTransportRoute();
-        return route == static_cast<int32_t>(TransportRoute::LanIPv4) && ctx->lanPath.Remote()
+        return route == static_cast<int32_t>(TransportRoute::LanIPv4) &&
+            ctx->lanPath.Remote(ctx->transport->GetPathMigrationCount())
             ? static_cast<int32_t>(TransportRoute::P2pIPv4) : route;
     }
 
@@ -2162,7 +2163,7 @@ namespace
                     ? proto::kMaxWanCongestedVideoChunkPayload
                     : proto::kMaxWanVideoChunkPayload;
             const size_t chunkLimit = isRelayRoute ? proto::kMaxRelayVideoChunkPayload :
-                (isLanRoute && ctx->lanPath.LargePackets() ? proto::kMaxLanVideoChunkPayload : wanChunkPayload);
+                (isLanRoute && ctx->lanPath.LargePackets(job.migration) ? proto::kMaxLanVideoChunkPayload : wanChunkPayload);
 
             const uint32_t firstFrameId = ctx->frameIdCounter.load();
             bool sentAnyPacket = false;
@@ -4969,9 +4970,10 @@ namespace
                         if (rttMs > 0) ctx->transport->RecordRttMs(rttMs);
                         if (ctx->transport->GetTransportRoute() == static_cast<int32_t>(TransportRoute::LanIPv4))
                         {
-                            const bool wasRemote = ctx->lanPath.Remote();
-                            ctx->lanPath.Observe(ctx->transport->GetPathMigrationCount(), rttMs, lossPermille);
-                            if (ctx->lanPath.Remote() != wasRemote)
+                            const uint32_t path = ctx->transport->GetPathMigrationCount();
+                            const bool wasRemote = ctx->lanPath.Remote(path);
+                            ctx->lanPath.Observe(path, rttMs, lossPermille);
+                            if (ctx->lanPath.Remote(path) != wasRemote)
                                 OSM_LOG_INFO("Private address path is %s (rtt=%ums); video treats it as %s",
                                              wasRemote ? "local" : "remote", rttMs, wasRemote ? "LAN" : "P2P");
                         }

@@ -885,6 +885,9 @@ public sealed partial class SignalingClient : IDisposable
                     RelayQueueUpdated?.Invoke(status);
                     break;
                 }
+                case "relay_diagnostics":
+                    RelayDiagnosticsReceived?.Invoke(root);
+                    break;
                 case "relay_path_probe":
                     _ = ReplyToRelayPathProbeAsync(root.Clone(), _ws);
                     break;

@@ -280,6 +280,68 @@
   <data name="ServerPlan_Never" xml:space="preserve"><value>网络诊断只在此页面显示，不会修改代理设置。</value></data>
   <data name="ServerPlan_Closed" xml:space="preserve"><value>关闭</value></data>
   <data name="ServerPlan_UnknownDelay" xml:space="preserve"><value>暂无数据</value></data>
+  <data name="NetworkTest_Percent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="NetworkTest_Open" xml:space="preserve"><value>开始诊断</value></data>
+  <data name="NetworkTest_Testing" xml:space="preserve"><value>正在诊断网络</value></data>
+  <data name="NetworkTest_Complete" xml:space="preserve"><value>诊断完成</value></data>
+  <data name="NetworkTest_RelaysRunning" xml:space="preserve"><value>正在测试中转节点</value></data>
+  <data name="NetworkTest_Checks" xml:space="preserve"><value>诊断项目</value></data>
+  <data name="NetworkTest_Retry" xml:space="preserve"><value>重新诊断</value></data>
+  <data name="NetworkTest_Copy" xml:space="preserve"><value>复制日志</value></data>
+  <data name="NetworkTest_Copied" xml:space="preserve"><value>已复制</value></data>
+  <data name="NetworkTest_CopyFailed" xml:space="preserve"><value>复制失败，请选择日志手动复制。</value></data>
+  <data name="NetworkTest_ExpandAll" xml:space="preserve"><value>全部展开</value></data>
+  <data name="NetworkTest_CollapseAll" xml:space="preserve"><value>全部收起</value></data>
+  <data name="NetworkTest_Expand" xml:space="preserve"><value>展开日志</value></data>
+  <data name="NetworkTest_Collapse" xml:space="preserve"><value>收起日志</value></data>
+  <data name="NetworkTest_Problems" xml:space="preserve"><value>部分项目需要检查</value></data>
+  <data name="NetworkTest_Help" xml:space="preserve"><value>展开异常项目可查看详细日志。请检查网络连接、网络认证或代理设置后重试。</value></data>
+  <data name="NetworkTest_RelayHelp" xml:space="preserve"><value>部分中转节点未稳定响应。展开节点可查看测试日志。当前远控线路不受影响。</value></data>
+  <data name="NetworkTest_Access" xml:space="preserve"><value>网络访问与权限</value></data>
+  <data name="NetworkTest_Signal" xml:space="preserve"><value>信号强度</value></data>
+  <data name="NetworkTest_Dns" xml:space="preserve"><value>DNS解析</value></data>
+  <data name="NetworkTest_Security" xml:space="preserve"><value>安全连接</value></data>
+  <data name="NetworkTest_MainlandLatency" xml:space="preserve"><value>大陆加速 - 延迟</value></data>
+  <data name="NetworkTest_InternationalLatency" xml:space="preserve"><value>国际加速 - 延迟</value></data>
+  <data name="NetworkTest_MainlandHealth" xml:space="preserve"><value>大陆加速 - 服务状态</value></data>
+  <data name="NetworkTest_InternationalHealth" xml:space="preserve"><value>国际加速 - 服务状态</value></data>
+  <data name="NetworkTest_Relays" xml:space="preserve"><value>候选中转节点</value></data>
+  <data name="NetworkTest_AllRelays" xml:space="preserve"><value>全球中转节点</value></data>
+  <data name="NetworkTest_RunGlobal" xml:space="preserve"><value>测试全球全部节点</value></data>
+  <data name="NetworkTest_RunCandidates" xml:space="preserve"><value>仅测候选节点</value></data>
+  <data name="NetworkTest_Candidate" xml:space="preserve"><value>候选</value></data>
+  <data name="NetworkTest_Stop" xml:space="preserve"><value>停止测试</value></data>
+  <data name="NetworkTest_Stopped" xml:space="preserve"><value>已停止</value></data>
+  <data name="NetworkTest_Connected" xml:space="preserve"><value>已连接</value></data>
+  <data name="NetworkTest_Offline" xml:space="preserve"><value>未联网</value></data>
+  <data name="NetworkTest_Portal" xml:space="preserve"><value>需网络认证</value></data>
+  <data name="NetworkTest_Denied" xml:space="preserve"><value>无网络权限</value></data>
+  <data name="NetworkTest_Unknown" xml:space="preserve"><value>系统未提供</value></data>
+  <data name="NetworkTest_UnknownRegion" xml:space="preserve"><value>地区未知</value></data>
+  <data name="NetworkTest_Wired" xml:space="preserve"><value>不适用</value></data>
+  <data name="NetworkTest_Passed" xml:space="preserve"><value>正常</value></data>
+  <data name="NetworkTest_Partial" xml:space="preserve"><value>部分通过</value></data>
+  <data name="NetworkTest_Failed" xml:space="preserve"><value>失败</value></data>
+  <data name="NetworkTest_Certificate" xml:space="preserve"><value>证书异常 (-5)</value></data>
+  <data name="NetworkTest_Available" xml:space="preserve"><value>可用</value></data>
+  <data name="NetworkTest_Unavailable" xml:space="preserve"><value>不可用</value></data>
+  <data name="NetworkTest_NoReport" xml:space="preserve"><value>未收到报告</value></data>
+  <data name="NetworkTest_Running" xml:space="preserve"><value>测试中</value></data>
+  <data name="NetworkTest_Disconnected" xml:space="preserve"><value>主站未连接</value></data>
+  <data name="NetworkTest_Login" xml:space="preserve"><value>请先登录</value></data>
+  <data name="NetworkTest_Busy" xml:space="preserve"><value>请稍后重试</value></data>
+  <data name="NetworkTest_Timeout" xml:space="preserve"><value>超时</value></data>
+  <data name="NetworkTest_NoNodes" xml:space="preserve"><value>暂无可测节点</value></data>
+  <data name="NetworkTest_NodeOffline" xml:space="preserve"><value>离线</value></data>
+  <data name="NetworkTest_Ineligible" xml:space="preserve"><value>暂不可测</value></data>
+  <data name="NetworkTest_Paused" xml:space="preserve"><value>已暂停</value></data>
+  <data name="NetworkTest_Latency" xml:space="preserve"><value>ms</value></data>
+  <data name="NetworkTest_Dbm" xml:space="preserve"><value>dBm</value></data>
+  <data name="NetworkTest_Bars" xml:space="preserve"><value>格</value></data>
+  <data name="NetworkTest_Reachable" xml:space="preserve"><value>可达</value></data>
+  <data name="NetworkTest_LoginHelp" xml:space="preserve"><value>登录账号后可测试全球中转节点。</value></data>
+  <data name="NetworkTest_DisconnectedHelp" xml:space="preserve"><value>主站连接尚未建立，暂时无法获取候选节点。连上主站后可重新诊断。</value></data>
+  <data name="NetworkTest_TestingLog" xml:space="preserve"><value>Waiting for results...</value></data>
   <data name="ServerPlan_Title" xml:space="preserve"><value>选择服务线路</value></data>
   <data name="ServerPlan_Subtitle" xml:space="preserve"><value>两条线路共用同一账号和设备列表，可随时在设置中切换。</value></data>
   <data name="ServerPlan_Optimized" xml:space="preserve"><value>大陆加速</value></data>

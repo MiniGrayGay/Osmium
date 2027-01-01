@@ -329,6 +329,12 @@ class MainActivity : FlutterActivity() {
                         mapOf("width" to it.physicalWidth, "height" to it.physicalHeight)
                     })
                 }
+                "getNetworkDiagnostics" -> {
+                    backgroundExecutor.execute {
+                        val report = runCatching { networkDiagnostics() }.getOrNull()
+                        runOnUiThread { result.success(report) }
+                    }
+                }
                 "getDeviceBrandModel" -> {
                     result.success(resolveDeviceBrandModel())
                 }
@@ -625,6 +631,34 @@ class MainActivity : FlutterActivity() {
     }
 
     @Suppress("DEPRECATION")
+    private fun networkDiagnostics(): Map<String, Any> {
+        val report = mutableMapOf<String, Any>(
+            "internet" to (checkSelfPermission(android.Manifest.permission.INTERNET) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED)
+        )
+        val manager = getSystemService(android.net.ConnectivityManager::class.java) ?: return report
+        val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return report
+        report["validated"] = caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        report["portal"] = caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
+        if (caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)) {
+            val quality = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                (caps.transportInfo as? android.net.wifi.WifiInfo)?.rssi
+            } else null
+            val signal = quality?.takeIf { it in -126..-1 } ?: runCatching {
+                val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+                wifi?.connectionInfo?.rssi
+            }.getOrNull()
+            if (signal != null && signal in -126..-1) report["rssi"] = signal
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)) {
+            val level = runCatching {
+                getSystemService(android.telephony.TelephonyManager::class.java)?.signalStrength?.level
+            }.getOrNull()
+            if (level != null && level in 0..4) report["bars"] = level
+        }
+        return report
+    }
+
     private fun setLowLatencyWifiLock(enabled: Boolean) {
         try {
             if (enabled) {

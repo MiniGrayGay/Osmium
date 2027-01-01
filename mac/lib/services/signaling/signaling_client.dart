@@ -7,6 +7,7 @@ import 'package:osmium_network/server_probe.dart';
 import 'package:osmium_network/https_channel.dart';
 import 'package:osmium_network/mainland_p2p_monitor.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:osmium_network/relay_diagnostics.dart';
 import 'package:osmium_network/relay_probe.dart';
 import 'package:osmium_network/route_ipv4.dart';
 import 'package:osmium_network/socket_timeout.dart';
@@ -1062,6 +1063,13 @@ class SignalingClient {
     _reconnectTimer = Timer(Duration(milliseconds: delayMs), _connect);
   }
 
+  late final relayDiagnostics = RelayDiagnosticChannel(
+    socket: () => _registered ? _ws : null,
+    authenticated: () => isAccountAuthenticated,
+    send: sendJson,
+    caps: _relayTransportCaps,
+  );
+
   bool _relayPathProbeRunning = false;
   int _nextRelayPathProbeAt = 0;
 
@@ -1414,6 +1422,9 @@ class SignalingClient {
         }
         break;
 
+      case 'relay_diagnostics':
+        relayDiagnostics.receive(root);
+        break;
       case 'relay_path_probe':
         unawaited(_replyRelayPathProbe(root));
         break;

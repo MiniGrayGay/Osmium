@@ -59,6 +59,189 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanUnknownDelay => "Unavailable";
 
   @override
+  String get networkTestOpen => "Run diagnostics";
+
+  @override
+  String get networkTestTesting => "Checking network";
+
+  @override
+  String get networkTestComplete => "Diagnostics complete";
+
+  @override
+  String get networkTestRelaysRunning => "Testing relays";
+
+  @override
+  String get networkTestChecks => "Checks";
+
+  @override
+  String get networkTestRetry => "Run again";
+
+  @override
+  String get networkTestCopy => "Copy log";
+
+  @override
+  String get networkTestCopied => "Copied";
+
+  @override
+  String get networkTestCopyFailed => "Could not copy the log. Select the text to copy it manually.";
+
+  @override
+  String get networkTestExpandAll => "Expand all";
+
+  @override
+  String get networkTestCollapseAll => "Collapse all";
+
+  @override
+  String get networkTestExpand => "Show log";
+
+  @override
+  String get networkTestCollapse => "Hide log";
+
+  @override
+  String get networkTestProblems => "Some checks need attention";
+
+  @override
+  String get networkTestHelp => "Expand the affected checks for details. Check your connection, network sign-in or proxy settings and try again.";
+
+  @override
+  String get networkTestRelayHelp => "Some relays did not respond consistently. Expand a relay for details. Your current remote session is unchanged.";
+
+  @override
+  String get networkTestAccess => "Network access";
+
+  @override
+  String get networkTestSignal => "Signal strength";
+
+  @override
+  String get networkTestDns => "DNS resolution";
+
+  @override
+  String get networkTestSecurity => "Secure connection";
+
+  @override
+  String get networkTestMainlandLatency => "Mainland China - latency";
+
+  @override
+  String get networkTestInternationalLatency => "International - latency";
+
+  @override
+  String get networkTestMainlandHealth => "Mainland China - service status";
+
+  @override
+  String get networkTestInternationalHealth => "International - service status";
+
+  @override
+  String get networkTestRelays => "Candidate relays";
+
+  @override
+  String get networkTestAllRelays => "Worldwide relays";
+
+  @override
+  String get networkTestRunGlobal => "Test all relays worldwide";
+
+  @override
+  String get networkTestRunCandidates => "Test candidates only";
+
+  @override
+  String get networkTestCandidate => "Candidate";
+
+  @override
+  String get networkTestStop => "Stop test";
+
+  @override
+  String get networkTestStopped => "Stopped";
+
+  @override
+  String get networkTestConnected => "Connected";
+
+  @override
+  String get networkTestOffline => "Offline";
+
+  @override
+  String get networkTestPortal => "Sign-in required";
+
+  @override
+  String get networkTestDenied => "Access denied";
+
+  @override
+  String get networkTestUnknown => "Not reported";
+
+  @override
+  String get networkTestUnknownRegion => "Unknown region";
+
+  @override
+  String get networkTestWired => "Not applicable";
+
+  @override
+  String get networkTestPassed => "Passed";
+
+  @override
+  String get networkTestPartial => "Partial";
+
+  @override
+  String get networkTestFailed => "Failed";
+
+  @override
+  String get networkTestCertificate => "Certificate error (-5)";
+
+  @override
+  String get networkTestAvailable => "Available";
+
+  @override
+  String get networkTestUnavailable => "Unavailable";
+
+  @override
+  String get networkTestNoReport => "No report";
+
+  @override
+  String get networkTestRunning => "Testing";
+
+  @override
+  String get networkTestDisconnected => "Not connected";
+
+  @override
+  String get networkTestLogin => "Sign in first";
+
+  @override
+  String get networkTestBusy => "Try again later";
+
+  @override
+  String get networkTestTimeout => "Timed out";
+
+  @override
+  String get networkTestNoNodes => "No eligible relays";
+
+  @override
+  String get networkTestNodeOffline => "Offline";
+
+  @override
+  String get networkTestIneligible => "Not testable";
+
+  @override
+  String get networkTestPaused => "Paused";
+
+  @override
+  String get networkTestLatency => "ms";
+
+  @override
+  String get networkTestDbm => "dBm";
+
+  @override
+  String get networkTestBars => "bars";
+
+  @override
+  String get networkTestReachable => "reachable";
+
+  @override
+  String get networkTestLoginHelp => "Sign in to test all relays worldwide.";
+
+  @override
+  String get networkTestDisconnectedHelp => "The relay list requires an active connection to the main server. Reconnect and run diagnostics again.";
+
+  @override
+  String get networkTestTestingLog => "Waiting for results...";
+
+  @override
   String get serverPlanTitle => "Choose a connection";
 
   @override

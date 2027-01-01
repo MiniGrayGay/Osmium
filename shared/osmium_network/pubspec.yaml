@@ -14,6 +14,8 @@ dependencies:
   webview_flutter: ^4.10.0
   perfect_freehand: ^2.5.2+1
   xterm: ^4.0.0
+  connectivity_plus: 7.3.1
+  internet_connection_checker_plus: 3.1.3
 flutter:
   assets:
     - assets/error_codes.json

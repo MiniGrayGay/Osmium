@@ -97,7 +97,7 @@ public sealed record ServerComparison(ServerHealth Optimized, ServerHealth Inter
 
 public sealed record AddressFamilyCheck(ServerRegion Region, long? Dns, long? Tcp, long? Tls, ServerFailure? Failure, bool Verified = false);
 
-public static class ServerProbe
+public static partial class ServerProbe
 {
     private static readonly string[] Providers =
     [
@@ -163,14 +163,14 @@ public static class ServerProbe
             _ => ServerFailure.Network
         };
 
-    private static HttpClient Client(Measurement measurement, AddressFamily? family = null)
+    private static HttpClient Client(Measurement measurement, AddressFamily? family = null, bool diagnostic = false)
     {
         var handler = new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
             UseCookies = false,
             Proxy = LocalProxyPolicy.Instance,
-            ConnectTimeout = TimeSpan.FromMilliseconds(2500),
+            ConnectTimeout = TimeSpan.FromMilliseconds(diagnostic ? 6500 : 2500),
             MaxResponseHeadersLength = 16
         };
         handler.SslOptions.RemoteCertificateValidationCallback = (_, certificate, _, errors) =>
@@ -212,20 +212,26 @@ public static class ServerProbe
                 return ValueTask.FromResult(context.PlaintextStream);
             };
         }
-        var client = new HttpClient(handler) { MaxResponseContentBufferSize = 8192, Timeout = TimeSpan.FromSeconds(4) };
+        var client = new HttpClient(handler)
+        {
+            MaxResponseContentBufferSize = 8192,
+            Timeout = TimeSpan.FromSeconds(diagnostic ? 8 : 4)
+        };
         client.DefaultRequestHeaders.CacheControl = new() { NoCache = true };
         client.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         client.DefaultRequestHeaders.AcceptEncoding.ParseAdd("identity");
         return client;
     }
 
-    private static async Task<JsonElement> ReadAsync(HttpClient client, string address, CancellationToken ct, bool provider = false)
+    private static async Task<JsonElement> ReadAsync(HttpClient client, string address, CancellationToken ct,
+        bool provider = false, Action<int>? status = null, bool acceptUnavailable = false)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        deadline.CancelAfter(TimeSpan.FromSeconds(4));
+        deadline.CancelAfter(client.Timeout);
         using var response = await client.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, deadline.Token)
             .ConfigureAwait(false);
-        if (response.StatusCode != HttpStatusCode.OK)
+        status?.Invoke((int)response.StatusCode);
+        if (response.StatusCode != HttpStatusCode.OK && !(acceptUnavailable && response.StatusCode == HttpStatusCode.ServiceUnavailable))
         {
             throw new CheckError((int)response.StatusCode switch
             {
@@ -298,10 +304,10 @@ public static class ServerProbe
     }
 
     private static async Task<(ServerRegion Region, bool Verified)> RegionAsync(HttpClient client,
-        string origin, CancellationToken ct)
+        string origin, CancellationToken ct, Action<int>? status = null)
     {
         string id = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
-        var json = await ReadAsync(client, origin + "/api/network/region?probe=" + id, ct).ConfigureAwait(false);
+        var json = await ReadAsync(client, origin + "/api/network/region?probe=" + id, ct, status: status).ConfigureAwait(false);
         if (!json.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True ||
             !json.TryGetProperty("code", out var code) || !code.TryGetInt32(out int value) || value != 0 ||
             !json.TryGetProperty("data", out var data) || Field(data, "probe") != id || Field(data, "origin") != origin ||

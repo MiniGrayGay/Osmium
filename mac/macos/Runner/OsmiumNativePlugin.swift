@@ -2,6 +2,7 @@ import AVFoundation
 import ApplicationServices
 import Cocoa
 import CoreServices
+import CoreWLAN
 import CFNetwork
 import CoreGraphics
 import CoreHID
@@ -390,6 +391,11 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
     let args = call.arguments as? [String: Any] ?? [:]
     let enabled = args["enabled"] as? Bool ?? false
     switch call.method {
+    case "getNetworkDiagnostics":
+      DispatchQueue.global(qos: .utility).async {
+        let signal = CWWiFiClient.shared().interface()?.rssiValue() ?? 0
+        DispatchQueue.main.async { result((-126 ... -1).contains(signal) ? ["rssi": signal] : [:]) }
+      }
     case "deviceKeyCreate", "deviceKeySign", "deviceKeyRemove":
       OsmiumDeviceKey.handle(call.method, args: args, result: result)
     case "appleLoginAvailable":

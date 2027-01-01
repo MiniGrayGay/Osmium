@@ -140,6 +140,7 @@ export class OsmiumBridge {
       }
       case 'getDisplayMetrics':
       case 'getDisplayPixelSize': return VideoSurface.metrics()
+      case 'getNetworkTransport': return this.network.transport()
       case 'getDeviceBrandModel': return deviceInfo.brand + ' ' + deviceInfo.productModel
       case 'getInitialDeepLink': {
         return this.pendingLinks.length > 0 ? this.pendingLinks.shift() : null

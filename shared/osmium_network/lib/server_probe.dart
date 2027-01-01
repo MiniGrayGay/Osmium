@@ -174,6 +174,28 @@ class AddressFamilyCheck {
   final ServerFailure? failure;
 }
 
+class EndpointSample {
+  const EndpointSample(this.elapsed, {this.status, this.failure, this.available, this.code});
+  final int elapsed;
+  final int? status;
+  final ServerFailure? failure;
+  final bool? available;
+  final int? code;
+
+  bool get certificate => failure == ServerFailure.cert || failure == ServerFailure.hostMismatch;
+
+  String get description {
+    final http = status == null ? '' : ' HTTP $status';
+    final service = available == null ? '' : ' ok=$available code=$code';
+    final outcome = failure == null
+        ? 'completed'
+        : certificate
+        ? 'certificate verification failed (-5, ${failure!.name})'
+        : 'failed (${failure!.name})';
+    return '$outcome in $elapsed ms$http$service';
+  }
+}
+
 class ServerProbe {
   static const _providers = [
     'https://ip9.com.cn/get',
@@ -181,6 +203,8 @@ class ServerProbe {
     'https://api.myipdns.com/?lang=cn',
   ];
   static const _timeout = Duration(seconds: 4);
+  static const _diagnosticTimeout = Duration(seconds: 8);
+  static const _diagnosticConnect = Duration(milliseconds: 6500);
   final _clients = <HttpClient>{};
   bool _closed = false;
 
@@ -192,28 +216,38 @@ class ServerProbe {
     _clients.clear();
   }
 
-  Future<T> _withClient<T>(Future<T> Function(HttpClient) task) async {
+  Future<T> _withClient<T>(
+    Future<T> Function(HttpClient) task, {
+    Duration limit = _timeout,
+    Duration connectTimeout = const Duration(milliseconds: 2500),
+  }) async {
     if (_closed) throw const SocketException('Closed');
     final client = HttpClient()
       ..autoUncompress = false
-      ..connectionTimeout = const Duration(milliseconds: 2500);
+      ..connectionTimeout = connectTimeout;
     _clients.add(client);
     try {
-      return await task(client).timeout(_timeout);
+      return await task(client).timeout(limit);
     } finally {
       _clients.remove(client);
       client.close(force: true);
     }
   }
 
-  static Future<Map<String, dynamic>> _json(HttpClient client, Uri uri, {int limit = 1024}) async {
+  static Future<Map<String, dynamic>> _json(HttpClient client, Uri uri, {
+    int limit = 1024,
+    void Function(int)? onStatus,
+    bool acceptUnavailable = false,
+  }) async {
     final request = await client.getUrl(uri);
     request.followRedirects = false;
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     request.headers.set(HttpHeaders.cacheControlHeader, 'no-cache');
     request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
     final response = await request.close();
-    if (response.statusCode != HttpStatus.ok) {
+    onStatus?.call(response.statusCode);
+    if (response.statusCode != HttpStatus.ok &&
+        !(acceptUnavailable && response.statusCode == HttpStatus.serviceUnavailable)) {
       throw switch (response.statusCode) {
         >= 300 && < 400 => ServerFailure.redirect,
         401 || 403 || 407 => ServerFailure.denied,
@@ -241,12 +275,12 @@ class ServerProbe {
 
   static final _random = Random.secure();
 
-  static Future<Map<String, dynamic>> _regionData(HttpClient client, String origin) async {
+  static Future<Map<String, dynamic>> _regionData(HttpClient client, String origin, {void Function(int)? onStatus}) async {
     final id = List.generate(
       16,
       (_) => _random.nextInt(256).toRadixString(16).padLeft(2, '0'),
     ).join();
-    final json = await _json(client, Uri.parse('$origin/api/network/region?probe=$id'));
+    final json = await _json(client, Uri.parse('$origin/api/network/region?probe=$id'), onStatus: onStatus);
     final data = json['data'];
     if (json['ok'] != true ||
         json['code'] != 0 ||
@@ -351,6 +385,58 @@ class ServerProbe {
     FormatException() => ServerFailure.invalid,
     _ => ServerFailure.network,
   };
+
+  Future<EndpointSample> checkHealth(String origin) async {
+    if (!OfficialServers.endpoints.contains(origin)) throw ArgumentError.value(origin);
+    final timer = Stopwatch()..start();
+    int? status;
+    try {
+      final json = await _withClient(
+        (client) => _json(
+          client,
+          Uri.parse('$origin/health'),
+          onStatus: (value) => status = value,
+          acceptUnavailable: true,
+        ),
+        limit: _diagnosticTimeout,
+        connectTimeout: _diagnosticConnect,
+      );
+      final ok = json['ok'];
+      final code = json['code'];
+      if (ok is! bool || code is! int || (ok && (code != 0 || status != 200))) {
+        throw ServerFailure.invalid;
+      }
+      return EndpointSample(max(1, timer.elapsedMilliseconds), status: status, available: ok, code: code);
+    } catch (error) {
+      return EndpointSample(timer.elapsedMilliseconds, status: status, failure: _failure(error));
+    }
+  }
+
+  Future<List<EndpointSample>> measureRoute(String origin) async {
+    if (!OfficialServers.endpoints.contains(origin)) throw ArgumentError.value(origin);
+    final samples = <EndpointSample>[];
+    final timer = Stopwatch()..start();
+    int? status;
+    try {
+      await _withClient((client) async {
+        for (var i = 0; i < 3 && !_closed; i++) {
+          timer.reset();
+          status = null;
+          try {
+            await _regionData(client, origin, onStatus: (value) => status = value).timeout(_diagnosticTimeout);
+            samples.add(EndpointSample(max(1, timer.elapsedMilliseconds), status: status));
+          } catch (error) {
+            final failure = _failure(error);
+            samples.add(EndpointSample(timer.elapsedMilliseconds, status: status, failure: failure));
+            if (failure != ServerFailure.network) break;
+          }
+        }
+      }, limit: const Duration(seconds: 16), connectTimeout: _diagnosticConnect);
+    } catch (error) {
+      samples.add(EndpointSample(timer.elapsedMilliseconds, status: status, failure: _failure(error)));
+    }
+    return List.unmodifiable(samples);
+  }
 
   Future<ServerHealth> _check(String origin) async {
     final samples = <int>[];

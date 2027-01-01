@@ -27,6 +27,7 @@ import '../../core/models/osmium_settings.dart';
 import '../../services/engine/platform_bridge.dart';
 import '../../services/network/mac_update_service.dart';
 import '../../services/session/host_capture_config.dart';
+import 'network_diagnostics_page.dart';
 import 'server_selection_page.dart';
 import '../../services/storage/shell_credential_store.dart';
 import '../../services/storage/unattended_host_snapshot.dart';
@@ -2650,6 +2651,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               secondary: true,
               onPressed: _checkingUpdate ? null : _checkForUpdate,
               child: OsmiumText(_checkingUpdate ? context.l10n.checking : context.l10n.checkForUpdates),
+            ),
+          ),
+          _Row(
+            icon: CupertinoIcons.speedometer,
+            title: context.l10n.serverPlanDetails,
+            trailing: OsmiumButton(
+              secondary: true,
+              onPressed: () => NetworkDiagnosticsPage.open(context),
+              child: OsmiumText(context.l10n.networkTestOpen),
             ),
           ),
           _Row(

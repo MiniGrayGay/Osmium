@@ -1,0 +1,42 @@
+<UserControl
+    x:Class="Osmium.App.Controls.NetworkDiagnosticRow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <Border x:Name="Divider" Style="{StaticResource OsmiumHorizontalDividerStyle}" Margin="16,0" />
+        <Button x:Name="Toggle" Style="{StaticResource SubtleButtonStyle}" Background="Transparent"
+                BorderThickness="0" CornerRadius="13" Padding="14,12" MinHeight="52" Margin="1"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Click="Toggle_Click">
+            <Grid x:Name="Header" ColumnSpacing="8" SizeChanged="Header_SizeChanged">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="16" />
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="Labels" VerticalAlignment="Center" Spacing="3">
+                    <TextBlock x:Name="Caption" TextWrapping="Wrap" FontWeight="SemiBold" />
+                    <TextBlock x:Name="Place" Visibility="Collapsed" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" />
+                </StackPanel>
+                <TextBlock x:Name="ValueText" Grid.Column="1" VerticalAlignment="Center" TextWrapping="Wrap"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" MaxWidth="160" FontSize="13" />
+                <Grid x:Name="Indicator" Grid.Column="2" Width="20" Height="20" VerticalAlignment="Center">
+                    <ProgressRing x:Name="Busy" Width="16" Height="16" IsActive="False" />
+                    <FontIcon x:Name="Mark" FontSize="15" Visibility="Collapsed" />
+                </Grid>
+                <FontIcon x:Name="Chevron" Grid.Column="3" VerticalAlignment="Center" Glyph="&#xE70D;"
+                          Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="11" />
+            </Grid>
+        </Button>
+        <Border x:Name="Details" Background="{ThemeResource LayerOnAcrylicFillColorDefaultBrush}"
+                Visibility="Collapsed" Margin="14,0,14,12" Padding="12" CornerRadius="10">
+            <TextBlock x:Name="Transcript" IsTextSelectionEnabled="True" FontFamily="Consolas"
+                       FontSize="13" FlowDirection="LeftToRight" TextWrapping="Wrap" />
+        </Border>
+    </StackPanel>
+</UserControl>

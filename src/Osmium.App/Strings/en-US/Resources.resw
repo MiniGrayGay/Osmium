@@ -280,6 +280,68 @@
   <data name="ServerPlan_Never" xml:space="preserve"><value>Diagnostics stay on this page. Your proxy settings will not change.</value></data>
   <data name="ServerPlan_Closed" xml:space="preserve"><value>Close</value></data>
   <data name="ServerPlan_UnknownDelay" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="NetworkTest_Percent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="NetworkTest_Open" xml:space="preserve"><value>Run diagnostics</value></data>
+  <data name="NetworkTest_Testing" xml:space="preserve"><value>Checking network</value></data>
+  <data name="NetworkTest_Complete" xml:space="preserve"><value>Diagnostics complete</value></data>
+  <data name="NetworkTest_RelaysRunning" xml:space="preserve"><value>Testing relays</value></data>
+  <data name="NetworkTest_Checks" xml:space="preserve"><value>Checks</value></data>
+  <data name="NetworkTest_Retry" xml:space="preserve"><value>Run again</value></data>
+  <data name="NetworkTest_Copy" xml:space="preserve"><value>Copy log</value></data>
+  <data name="NetworkTest_Copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="NetworkTest_CopyFailed" xml:space="preserve"><value>Could not copy the log. Select the text to copy it manually.</value></data>
+  <data name="NetworkTest_ExpandAll" xml:space="preserve"><value>Expand all</value></data>
+  <data name="NetworkTest_CollapseAll" xml:space="preserve"><value>Collapse all</value></data>
+  <data name="NetworkTest_Expand" xml:space="preserve"><value>Show log</value></data>
+  <data name="NetworkTest_Collapse" xml:space="preserve"><value>Hide log</value></data>
+  <data name="NetworkTest_Problems" xml:space="preserve"><value>Some checks need attention</value></data>
+  <data name="NetworkTest_Help" xml:space="preserve"><value>Expand the affected checks for details. Check your connection, network sign-in or proxy settings and try again.</value></data>
+  <data name="NetworkTest_RelayHelp" xml:space="preserve"><value>Some relays did not respond consistently. Expand a relay for details. Your current remote session is unchanged.</value></data>
+  <data name="NetworkTest_Access" xml:space="preserve"><value>Network access</value></data>
+  <data name="NetworkTest_Signal" xml:space="preserve"><value>Signal strength</value></data>
+  <data name="NetworkTest_Dns" xml:space="preserve"><value>DNS resolution</value></data>
+  <data name="NetworkTest_Security" xml:space="preserve"><value>Secure connection</value></data>
+  <data name="NetworkTest_MainlandLatency" xml:space="preserve"><value>Mainland China - latency</value></data>
+  <data name="NetworkTest_InternationalLatency" xml:space="preserve"><value>International - latency</value></data>
+  <data name="NetworkTest_MainlandHealth" xml:space="preserve"><value>Mainland China - service status</value></data>
+  <data name="NetworkTest_InternationalHealth" xml:space="preserve"><value>International - service status</value></data>
+  <data name="NetworkTest_Relays" xml:space="preserve"><value>Candidate relays</value></data>
+  <data name="NetworkTest_AllRelays" xml:space="preserve"><value>Worldwide relays</value></data>
+  <data name="NetworkTest_RunGlobal" xml:space="preserve"><value>Test all relays worldwide</value></data>
+  <data name="NetworkTest_RunCandidates" xml:space="preserve"><value>Test candidates only</value></data>
+  <data name="NetworkTest_Candidate" xml:space="preserve"><value>Candidate</value></data>
+  <data name="NetworkTest_Stop" xml:space="preserve"><value>Stop test</value></data>
+  <data name="NetworkTest_Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="NetworkTest_Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="NetworkTest_Offline" xml:space="preserve"><value>Offline</value></data>
+  <data name="NetworkTest_Portal" xml:space="preserve"><value>Sign-in required</value></data>
+  <data name="NetworkTest_Denied" xml:space="preserve"><value>Access denied</value></data>
+  <data name="NetworkTest_Unknown" xml:space="preserve"><value>Not reported</value></data>
+  <data name="NetworkTest_UnknownRegion" xml:space="preserve"><value>Unknown region</value></data>
+  <data name="NetworkTest_Wired" xml:space="preserve"><value>Not applicable</value></data>
+  <data name="NetworkTest_Passed" xml:space="preserve"><value>Passed</value></data>
+  <data name="NetworkTest_Partial" xml:space="preserve"><value>Partial</value></data>
+  <data name="NetworkTest_Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="NetworkTest_Certificate" xml:space="preserve"><value>Certificate error (-5)</value></data>
+  <data name="NetworkTest_Available" xml:space="preserve"><value>Available</value></data>
+  <data name="NetworkTest_Unavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="NetworkTest_NoReport" xml:space="preserve"><value>No report</value></data>
+  <data name="NetworkTest_Running" xml:space="preserve"><value>Testing</value></data>
+  <data name="NetworkTest_Disconnected" xml:space="preserve"><value>Not connected</value></data>
+  <data name="NetworkTest_Login" xml:space="preserve"><value>Sign in first</value></data>
+  <data name="NetworkTest_Busy" xml:space="preserve"><value>Try again later</value></data>
+  <data name="NetworkTest_Timeout" xml:space="preserve"><value>Timed out</value></data>
+  <data name="NetworkTest_NoNodes" xml:space="preserve"><value>No eligible relays</value></data>
+  <data name="NetworkTest_NodeOffline" xml:space="preserve"><value>Offline</value></data>
+  <data name="NetworkTest_Ineligible" xml:space="preserve"><value>Not testable</value></data>
+  <data name="NetworkTest_Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="NetworkTest_Latency" xml:space="preserve"><value>ms</value></data>
+  <data name="NetworkTest_Dbm" xml:space="preserve"><value>dBm</value></data>
+  <data name="NetworkTest_Bars" xml:space="preserve"><value>bars</value></data>
+  <data name="NetworkTest_Reachable" xml:space="preserve"><value>reachable</value></data>
+  <data name="NetworkTest_LoginHelp" xml:space="preserve"><value>Sign in to test all relays worldwide.</value></data>
+  <data name="NetworkTest_DisconnectedHelp" xml:space="preserve"><value>The relay list requires an active connection to the main server. Reconnect and run diagnostics again.</value></data>
+  <data name="NetworkTest_TestingLog" xml:space="preserve"><value>Waiting for results...</value></data>
   <data name="ServerPlan_Title" xml:space="preserve"><value>Choose a connection</value></data>
   <data name="ServerPlan_Subtitle" xml:space="preserve"><value>Both routes use the same account and device list. You can switch in Settings at any time.</value></data>
   <data name="ServerPlan_Optimized" xml:space="preserve"><value>Mainland China route</value></data>

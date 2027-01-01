@@ -59,6 +59,189 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serverPlanUnknownDelay => "暂无数据";
 
   @override
+  String get networkTestOpen => "开始诊断";
+
+  @override
+  String get networkTestTesting => "正在诊断网络";
+
+  @override
+  String get networkTestComplete => "诊断完成";
+
+  @override
+  String get networkTestRelaysRunning => "正在测试中转节点";
+
+  @override
+  String get networkTestChecks => "诊断项目";
+
+  @override
+  String get networkTestRetry => "重新诊断";
+
+  @override
+  String get networkTestCopy => "复制日志";
+
+  @override
+  String get networkTestCopied => "已复制";
+
+  @override
+  String get networkTestCopyFailed => "复制失败，请选择日志手动复制。";
+
+  @override
+  String get networkTestExpandAll => "全部展开";
+
+  @override
+  String get networkTestCollapseAll => "全部收起";
+
+  @override
+  String get networkTestExpand => "展开日志";
+
+  @override
+  String get networkTestCollapse => "收起日志";
+
+  @override
+  String get networkTestProblems => "部分项目需要检查";
+
+  @override
+  String get networkTestHelp => "展开异常项目可查看详细日志。请检查网络连接、网络认证或代理设置后重试。";
+
+  @override
+  String get networkTestRelayHelp => "部分中转节点未稳定响应。展开节点可查看测试日志。当前远控线路不受影响。";
+
+  @override
+  String get networkTestAccess => "网络访问与权限";
+
+  @override
+  String get networkTestSignal => "信号强度";
+
+  @override
+  String get networkTestDns => "DNS解析";
+
+  @override
+  String get networkTestSecurity => "安全连接";
+
+  @override
+  String get networkTestMainlandLatency => "大陆加速 - 延迟";
+
+  @override
+  String get networkTestInternationalLatency => "国际加速 - 延迟";
+
+  @override
+  String get networkTestMainlandHealth => "大陆加速 - 服务状态";
+
+  @override
+  String get networkTestInternationalHealth => "国际加速 - 服务状态";
+
+  @override
+  String get networkTestRelays => "候选中转节点";
+
+  @override
+  String get networkTestAllRelays => "全球中转节点";
+
+  @override
+  String get networkTestRunGlobal => "测试全球全部节点";
+
+  @override
+  String get networkTestRunCandidates => "仅测候选节点";
+
+  @override
+  String get networkTestCandidate => "候选";
+
+  @override
+  String get networkTestStop => "停止测试";
+
+  @override
+  String get networkTestStopped => "已停止";
+
+  @override
+  String get networkTestConnected => "已连接";
+
+  @override
+  String get networkTestOffline => "未联网";
+
+  @override
+  String get networkTestPortal => "需网络认证";
+
+  @override
+  String get networkTestDenied => "无网络权限";
+
+  @override
+  String get networkTestUnknown => "系统未提供";
+
+  @override
+  String get networkTestUnknownRegion => "地区未知";
+
+  @override
+  String get networkTestWired => "不适用";
+
+  @override
+  String get networkTestPassed => "正常";
+
+  @override
+  String get networkTestPartial => "部分通过";
+
+  @override
+  String get networkTestFailed => "失败";
+
+  @override
+  String get networkTestCertificate => "证书异常 (-5)";
+
+  @override
+  String get networkTestAvailable => "可用";
+
+  @override
+  String get networkTestUnavailable => "不可用";
+
+  @override
+  String get networkTestNoReport => "未收到报告";
+
+  @override
+  String get networkTestRunning => "测试中";
+
+  @override
+  String get networkTestDisconnected => "主站未连接";
+
+  @override
+  String get networkTestLogin => "请先登录";
+
+  @override
+  String get networkTestBusy => "请稍后重试";
+
+  @override
+  String get networkTestTimeout => "超时";
+
+  @override
+  String get networkTestNoNodes => "暂无可测节点";
+
+  @override
+  String get networkTestNodeOffline => "离线";
+
+  @override
+  String get networkTestIneligible => "暂不可测";
+
+  @override
+  String get networkTestPaused => "已暂停";
+
+  @override
+  String get networkTestLatency => "ms";
+
+  @override
+  String get networkTestDbm => "dBm";
+
+  @override
+  String get networkTestBars => "格";
+
+  @override
+  String get networkTestReachable => "可达";
+
+  @override
+  String get networkTestLoginHelp => "登录账号后可测试全球中转节点。";
+
+  @override
+  String get networkTestDisconnectedHelp => "主站连接尚未建立，暂时无法获取候选节点。连上主站后可重新诊断。";
+
+  @override
+  String get networkTestTestingLog => "Waiting for results...";
+
+  @override
   String get serverPlanTitle => "选择服务线路";
 
   @override

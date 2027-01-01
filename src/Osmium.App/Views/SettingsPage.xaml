@@ -1531,6 +1531,12 @@
                                     </StackPanel>
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                                <controls:SettingsRowCard x:Name="RowAboutNetworkDiagnostics" IsGrouped="True"
+                                                          Glyph="&#xE968;">
+                                    <Button x:Name="BtnAboutNetworkDiagnostics" CornerRadius="6"
+                                            Click="BtnAboutNetworkDiagnostics_Click" />
+                                </controls:SettingsRowCard>
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Name="RowAboutErrorCodes" IsGrouped="True"
                                                           Glyph="&#xE9CE;">
                                     <Button x:Name="BtnAboutErrorCodes" CornerRadius="6"

@@ -17,6 +17,8 @@ public sealed partial class SettingsPage : Page
 {
     private bool _selectingPrivacyWallpaper;
 
+    private void BtnAboutNetworkDiagnostics_Click(object sender, RoutedEventArgs e) => NetworkDiagnosticsWindow.Open();
+
     private void RefreshPrivacyWallpaperButtons()
     {
         bool custom = App.Engine.SettingsService.Settings.HostUsePrivacyWallpaper;

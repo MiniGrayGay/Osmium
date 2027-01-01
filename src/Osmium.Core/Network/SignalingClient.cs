@@ -1681,18 +1681,26 @@ public sealed partial class SignalingClient : IDisposable
         }
     }
 
-    private static async Task<int[]> MeasureRelayPathAsync(JsonElement candidate)
+    private static Task<int[]> MeasureRelayPathAsync(JsonElement candidate) =>
+        MeasureRelayPathAsync(candidate, null, CancellationToken.None);
+
+    private static async Task<int[]> MeasureRelayPathAsync(JsonElement candidate, string[]? details, CancellationToken cancellation)
     {
         int[] measurements = new int[2];
+        if (details != null) Array.Fill(details, "Invalid endpoint or no eligible network interface.");
         if (!Uri.TryCreate(candidate.GetProperty("url").GetString(), UriKind.Absolute, out var endpoint) ||
             endpoint.Scheme != Uri.UriSchemeHttps || endpoint.AbsolutePath != "/relay" ||
             endpoint.UserInfo.Length != 0 || endpoint.Query.Length != 0 || endpoint.Fragment.Length != 0 ||
             !IPAddress.TryParse(candidate.GetProperty("address").GetString(), out var ip) ||
-            ip.AddressFamily != AddressFamily.InterNetwork) return measurements;
+            ip.AddressFamily != AddressFamily.InterNetwork || endpoint.Port is < 1 or > 65535 ||
+            endpoint.HostNameType is not (UriHostNameType.Dns or UriHostNameType.IPv4) ||
+            endpoint.HostNameType == UriHostNameType.IPv4 && endpoint.Host != ip.ToString()) return measurements;
         byte[] bytes = ip.GetAddressBytes();
         if (bytes[0] is 0 or 10 or 127 or >= 224 || bytes[0] == 169 && bytes[1] == 254 ||
             bytes[0] == 192 && bytes[1] == 168 || bytes[0] == 172 && bytes[1] is >= 16 and <= 31 ||
-            bytes[0] == 100 && bytes[1] is >= 64 and <= 127) return measurements;
+            bytes[0] == 100 && bytes[1] is >= 64 and <= 127 ||
+            bytes is [192, 0, 0 or 2, _] or [192, 88, 99, _] or [198, 18 or 19, _, _] or [198, 51, 100, _] or [203, 0, 113, _])
+            return measurements;
 
         uint interfaceIndex;
         uint source;
@@ -1711,7 +1719,10 @@ public sealed partial class SignalingClient : IDisposable
         int interfaceOption = IPAddress.HostToNetworkOrder((int)interfaceIndex);
         for (int i = 0; i < measurements.Length; i++)
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(1500));
+            cancellation.ThrowIfCancellationRequested();
+            if (details != null) details[i] = "Unexpected or incomplete relay response.";
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            timeout.CancelAfter(TimeSpan.FromMilliseconds(details == null ? 1500 : 3500));
             CancellationToken ct = timeout.Token;
             using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
             try
@@ -1720,7 +1731,7 @@ public sealed partial class SignalingClient : IDisposable
                 socket.Bind(localEndpoint);
                 long start = Environment.TickCount64;
                 await socket.ConnectAsync(ip, endpoint.Port, ct);
-                int tcpRtt = (int)Math.Clamp(Environment.TickCount64 - start, 1, 2500);
+                int tcpRtt = (int)Math.Clamp(Environment.TickCount64 - start, 1, details == null ? 2500 : 3500);
                 using var wire = new NetworkStream(socket, ownsSocket: false);
                 using var tls = new System.Net.Security.SslStream(wire);
                 await tls.AuthenticateAsClientAsync(new System.Net.Security.SslClientAuthenticationOptions
@@ -1741,16 +1752,27 @@ public sealed partial class SignalingClient : IDisposable
                     int end = headers.IndexOf("\r\n\r\n", StringComparison.Ordinal);
                     if (end < 0) continue;
                     string[] lines = headers[..end].Split("\r\n");
-                    if (lines[0].StartsWith("HTTP/1.1 404 ", StringComparison.Ordinal)) measurements[i] = tcpRtt;
+                    if (lines[0].StartsWith("HTTP/1.1 404 ", StringComparison.Ordinal))
+                {
+                    measurements[i] = tcpRtt;
+                    if (details != null) details[i] = $"TLS verified, HTTP 404, legacy TCP handshake: {tcpRtt} ms.";
+                }
                     else if (lines[0].StartsWith("HTTP/1.1 204 ", StringComparison.Ordinal) &&
                              lines.Skip(1).Any(line => line.Equals($"X-Osmium-Pong: {nonce}", StringComparison.OrdinalIgnoreCase)))
-                        measurements[i] = (int)Math.Clamp(Environment.TickCount64 - start, 1, 2500);
+                    {
+                    measurements[i] = (int)Math.Clamp(Environment.TickCount64 - start, 1, details == null ? 2500 : 3500);
+                    if (details != null) details[i] = $"TLS verified, HTTP 204, pong verified: {measurements[i]} ms.";
+                }
                     break;
                 }
             }
             catch (Exception ex) when (ex is IOException or SocketException or System.Security.Authentication.AuthenticationException
                                        or OperationCanceledException)
             {
+                if (details != null)
+                    details[i] = timeout.IsCancellationRequested ? "Timed out." :
+                        ex is SocketException error ? $"TCP connection failed ({error.SocketErrorCode})." :
+                        ex is System.Security.Authentication.AuthenticationException ? "TLS handshake failed." : "Connection closed.";
             }
         }
         return measurements;

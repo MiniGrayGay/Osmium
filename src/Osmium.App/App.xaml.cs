@@ -246,6 +246,7 @@ public partial class App : Application
             StopUpdateAnnouncements();
             StopMessageCenter(window);
             ServerSelectionWindow.Dismiss();
+            NetworkDiagnosticsWindow.Dismiss();
             CloseAllRemoteWindows();
 
             Engine.Dispose();

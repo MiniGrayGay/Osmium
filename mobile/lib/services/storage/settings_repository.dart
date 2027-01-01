@@ -21,13 +21,13 @@ class SettingsRepository {
   }
 
   SettingsRepository({Future<Directory?> Function()? noBackupDirectory})
-    : _noBackupDirectory = noBackupDirectory ?? _androidNoBackupDirectory;
+    : _noBackupDirectory = noBackupDirectory ?? _platformNoBackupDirectory;
 
   final Future<Directory?> Function() _noBackupDirectory;
   Future<String?>? _signalingInstanceId;
 
-  static Future<Directory?> _androidNoBackupDirectory() async {
-    if (!Platform.isAndroid) return null;
+  static Future<Directory?> _platformNoBackupDirectory() async {
+    if (!Platform.isAndroid && !Platform.isIOS) return null;
     const channel = MethodChannel('com.osmium.mobile/native');
     final path = await channel.invokeMethod<String>('getNoBackupFilesDirectory');
     return path == null || path.isEmpty ? null : Directory(path);

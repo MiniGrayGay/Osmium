@@ -213,6 +213,8 @@ final class OsmiumNativeBridge: NSObject, FlutterStreamHandler, FlutterSceneLife
       let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
       let commit = String(cString: OsmiumMobile_GetBuildCommit())
       result(version.map { ["version": $0, "gitCommitHash": commit] })
+    case "getNoBackupFilesDirectory":
+      result(try? noBackupDirectory().path)
     case "getDisplayPixelSize":
       let display = displaySize()
       result(display.map { ["width": $0.width, "height": $0.height] })
@@ -401,6 +403,20 @@ final class OsmiumNativeBridge: NSObject, FlutterStreamHandler, FlutterSceneLife
       }
     }
     return nil
+  }
+
+  /// Stays with this installation: a backup restored to another device must not
+  /// bring it along.
+  private func noBackupDirectory() throws -> URL {
+    let files = FileManager.default
+    var directory = try files.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                  appropriateFor: nil, create: true)
+      .appendingPathComponent("no-backup", isDirectory: true)
+    try files.createDirectory(at: directory, withIntermediateDirectories: true)
+    var values = URLResourceValues()
+    values.isExcludedFromBackup = true
+    try directory.setResourceValues(values)
+    return directory
   }
 
   private func configureAudio(microphone: Bool) throws {

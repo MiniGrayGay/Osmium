@@ -34,7 +34,7 @@ void main() {
       'json': true,
     }))) as Map;
     expect(ticket['ok'], isFalse);
-    expect(ticket['error'], 'invalid_broker_request');
+    expect(ticket['error'], 'agreements_required');
 
   });
 }

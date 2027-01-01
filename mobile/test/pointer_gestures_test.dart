@@ -10,6 +10,7 @@ import 'package:osmium_network/remote_ink.dart';
 
 class _Controller extends ChangeNotifier implements RemoteSessionController {
   final touches = <(TouchPhase, double, double)>[];
+  final wheels = <Offset>[];
   final buttons = <(int, bool)>[];
   final mouse = <Offset>[];
 
@@ -35,6 +36,9 @@ class _Controller extends ChangeNotifier implements RemoteSessionController {
     }
   }
 
+  @override
+  void sendExternalMouseWheel({required double dx, required double dy}) =>
+      wheels.add(Offset(dx, dy));
   @override
   void sendMouseButton(int button, bool isDown) => buttons.add((button, isDown));
   @override
@@ -186,6 +190,20 @@ void main() {
     await tap(tester, 1400, by: const Offset(12, 0));
     await tap(tester, 2000, by: const Offset(14, 0));
     expect(c.mouse.toSet(), hasLength(3));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('trackpad pans scroll the host', (tester) async {
+    final c = await _pump(tester);
+    final pad = await tester.createGesture(kind: PointerDeviceKind.trackpad);
+    await pad.panZoomStart(const Offset(400, 300));
+    await pad.panZoomUpdate(const Offset(400, 300), pan: const Offset(0, -40));
+    await pad.panZoomEnd();
+    expect(c.wheels, [const Offset(0, -50)]);
+    await tester.sendEventToBinding(
+      const PointerScrollEvent(position: Offset(400, 300), scrollDelta: Offset(0, 40)),
+    );
+    expect(c.wheels.last.dy, lessThan(0));
     await tester.pumpWidget(const SizedBox());
   });
 }

@@ -888,7 +888,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
   void _checkPhysicalMouse() {
     if (widget.controller.viewOnly || widget.controller.pointerCaptureActive) {
       _trackpadDrag.end();
-      _clicks.reset();
+        _clicks.reset();
       _syncPhysicalMouseButtons(0);
     }
   }
@@ -944,6 +944,22 @@ class TouchControlLayerState extends State<TouchControlLayer>
     widget.controller.sendExternalMouseWheel(
       dx: -rawDx * unitsPerPixel,
       dy: -rawDy * unitsPerPixel,
+    );
+  }
+
+  // iPadOS reports trackpad and Magic Mouse scrolling as a pan gesture;
+  // [_onPointerSignal] only sees notched wheels.
+  void _onPointerPanZoomUpdate(PointerPanZoomUpdateEvent e) {
+    if (!_acceptsPointerEvents ||
+        widget.controller.pointerCaptureActive ||
+        e.panDelta == Offset.zero) {
+      return;
+    }
+    _trackpadDrag.end();
+    widget.onUserInteraction();
+    widget.controller.sendExternalMouseWheel(
+      dx: e.panDelta.dx * _trackpadWheelUnitsPerPixel,
+      dy: e.panDelta.dy * _trackpadWheelUnitsPerPixel,
     );
   }
 
@@ -1864,6 +1880,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
                   onPointerCancel: (e) => _onPointerCancel(e, viewport),
                   onPointerHover: (e) => _onPointerHover(e, viewport),
                   onPointerSignal: _onPointerSignal,
+                  onPointerPanZoomUpdate: _onPointerPanZoomUpdate,
                   child: const SizedBox.expand(),
                 ),
               ),

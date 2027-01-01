@@ -48,17 +48,35 @@ public sealed partial class ServerPlanCard : UserControl
 
     public void ShowEdge(EdgeMetrics? edge)
     {
+        string? status = EdgeMessage(edge);
+        EdgeStatus.Text = status ?? "";
+        EdgeStatus.Visibility = status == null ? Visibility.Collapsed : Visibility.Visible;
+        var visibility = status == null ? Visibility.Visible : Visibility.Collapsed;
+        TcpLabel.Visibility = TcpValue.Visibility = PingLabel.Visibility = PingValue.Visibility = visibility;
+        EdgeRegionLabel.Visibility = EdgeRegionValue.Visibility = visibility;
+        if (status != null) return;
         TcpValue.Text = Metric(edge, edge?.TcpMs);
-        PingValue.Text = Metric(edge, edge?.PingMs);
+        PingValue.Text = Metric(edge, edge?.PingMs, true);
+        EdgeRegionLabel.Text = EdgeLabel(edge);
         EdgeRegionValue.Text = edge == null ? T("CheckingShort") : edge.Region ?? T("Unknown");
     }
 
-    private static string Metric(EdgeMetrics? edge, int? value) => edge == null ? T("CheckingShort")
-        : value.HasValue ? $"{value} {T("Ms")}" : T("MetricUnavailable");
+    private static string? EdgeMessage(EdgeMetrics? edge) => edge?.Source switch
+    {
+        EdgeSource.Indirect => T("EdgeIndirect"),
+        EdgeSource.Unverified => T("EdgeUnverified"),
+        _ => null
+    };
 
-    internal static string EdgeSummary(EdgeMetrics edge) =>
-        $"{T("TcpPing")}  {Metric(edge, edge.TcpMs)}      {T("Ping")}  {Metric(edge, edge.PingMs)}\n" +
-        $"{T("EdgeRegion")}  {edge.Region ?? T("Unknown")}";
+    private static string EdgeLabel(EdgeMetrics? edge) =>
+        T(edge?.Source == EdgeSource.Candidate ? "EdgeCandidate" : "EdgeRegion");
+
+    private static string Metric(EdgeMetrics? edge, int? value, bool icmp = false) => edge == null ? T("CheckingShort")
+        : value.HasValue ? $"{value} {T("Ms")}" : T(icmp && edge.EchoAttempted ? "PingNoReply" : "MetricUnavailable");
+
+    internal static string EdgeSummary(EdgeMetrics edge) => EdgeMessage(edge) ??
+        $"{T("TcpPing")}  {Metric(edge, edge.TcpMs)}      {T("Ping")}  {Metric(edge, edge.PingMs, true)}\n" +
+        $"{EdgeLabel(edge)}  {edge.Region ?? T("Unknown")}";
 
     private void Select_Click(object sender, RoutedEventArgs e) => _select?.Invoke(_origin);
 }

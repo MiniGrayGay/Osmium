@@ -44,6 +44,10 @@ enum ServerText {
   tcpPing,
   ping,
   edgeRegion,
+  edgeCandidate,
+  edgeIndirect,
+  edgeUnverified,
+  pingNoReply,
   metricUnavailable,
   response,
   checking,
@@ -430,18 +434,24 @@ class _ServerPickerState extends State<ServerPicker> with WidgetsBindingObserver
 
   List<(ServerText, String)> _measurements(String origin, ServerHealth? health) {
     final edge = _edges[origin];
-    String metric(int? value) => edge == null
+    String metric(int? value, {bool icmp = false}) => edge == null
         ? t(ServerText.checkingShort)
         : value == null
-        ? t(ServerText.metricUnavailable)
+        ? t(icmp && edge.echoAttempted ? ServerText.pingNoReply : ServerText.metricUnavailable)
         : _timing(value);
     return [
-      (ServerText.tcpPing, metric(edge?.tcpMs)),
-      (ServerText.ping, metric(edge?.pingMs)),
-      (
-        ServerText.edgeRegion,
-        edge == null ? t(ServerText.checkingShort) : edge.region ?? t(ServerText.unknown),
-      ),
+      if (edge?.source == EdgeSource.indirect)
+        (ServerText.edgeIndirect, '')
+      else if (edge?.source == EdgeSource.unverified)
+        (ServerText.edgeUnverified, '')
+      else ...[
+        (ServerText.tcpPing, metric(edge?.tcpMs)),
+        (ServerText.ping, metric(edge?.pingMs, icmp: true)),
+        (
+          edge?.source == EdgeSource.candidate ? ServerText.edgeCandidate : ServerText.edgeRegion,
+          edge == null ? t(ServerText.checkingShort) : edge.region ?? t(ServerText.unknown),
+        ),
+      ],
       (ServerText.response, _health(health)),
     ];
   }
@@ -453,7 +463,7 @@ class _ServerPickerState extends State<ServerPicker> with WidgetsBindingObserver
         Uri.parse(route.origin).host,
         '${t(ServerText.gateway)}  ${_region(route.region)}',
         '${t(ServerText.samples)}  ${route.samples.length}/3  -  ${t(ServerText.first)}  ${_timing(route.samples.firstOrNull)}',
-        for (final (name, value) in _measurements(route.origin, route)) '${t(name)}  $value',
+        for (final (name, value) in _measurements(route.origin, route)) value.isEmpty ? t(name) : '${t(name)}  $value',
         for (final family in [InternetAddressType.IPv4, InternetAddressType.IPv6])
           _familyReport(route.origin, family),
       ],
@@ -548,7 +558,8 @@ class _ServerPickerState extends State<ServerPicker> with WidgetsBindingObserver
                 alignment: WrapAlignment.spaceBetween,
                 children: [
                   Text(t(name), style: _style(13, color: widget.secondary)),
-                  Text(value, style: _style(14, weight: FontWeight.w600), textAlign: TextAlign.end),
+                  if (value.isNotEmpty)
+                    Text(value, style: _style(14, weight: FontWeight.w600), textAlign: TextAlign.end),
                 ],
               ),
             ),

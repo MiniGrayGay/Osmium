@@ -357,7 +357,11 @@
   <data name="ServerPlan_TcpPing" xml:space="preserve"><value>TCPing</value></data>
   <data name="ServerPlan_Ping" xml:space="preserve"><value>Ping</value></data>
   <data name="ServerPlan_EdgeRegion" xml:space="preserve"><value>CDN接入地区</value></data>
-  <data name="ServerPlan_MetricUnavailable" xml:space="preserve"><value>不可用</value></data>
+  <data name="ServerPlan_EdgeCandidate" xml:space="preserve"><value>CDN候选节点</value></data>
+  <data name="ServerPlan_EdgeIndirect" xml:space="preserve"><value>当前线路未提供公网节点地址</value></data>
+  <data name="ServerPlan_EdgeUnverified" xml:space="preserve"><value>未能验证CDN节点，请重试</value></data>
+  <data name="ServerPlan_PingNoReply" xml:space="preserve"><value>无应答</value></data>
+  <data name="ServerPlan_MetricUnavailable" xml:space="preserve"><value>未测得</value></data>
   <data name="ServerPlan_Response" xml:space="preserve"><value>API响应</value></data>
   <data name="ServerPlan_Checking" xml:space="preserve"><value>正在比较线路</value></data>
   <data name="ServerPlan_CheckingShort" xml:space="preserve"><value>连接中</value></data>

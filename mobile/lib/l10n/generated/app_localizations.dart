@@ -163,6 +163,10 @@ abstract class AppLocalizations {
   String get serverPlanTcpPing;
   String get serverPlanPing;
   String get serverPlanEdgeRegion;
+  String get serverPlanEdgeCandidate;
+  String get serverPlanEdgeIndirect;
+  String get serverPlanEdgeUnverified;
+  String get serverPlanPingNoReply;
   String get serverPlanMetricUnavailable;
   String get serverPlanResponse;
   String get serverPlanChecking;

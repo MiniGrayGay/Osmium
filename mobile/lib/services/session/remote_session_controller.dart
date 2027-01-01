@@ -4099,13 +4099,15 @@ class RemoteSessionController extends ChangeNotifier {
   }
 
   int _penSeq = 0;
+  int _penStroke = 0;
 
   /// Native Windows pen; only for hosts reporting
   /// [HostSessionStatusDto.penInput].
   void sendPen(List<PenSample> samples) {
     if (_viewOnly || _sessionHandle == null) return;
     _penSeq = (_penSeq + 1) & 0xFFFF;
-    engine.sendPen(_sessionHandle, seq: _penSeq, samples: samples);
+    if (samples.first.phase == PenPhase.down) _penStroke = (_penStroke + 1) & 0xFF;
+    engine.sendPen(_sessionHandle, seq: _penSeq, stroke: _penStroke, samples: samples);
   }
 
   bool sendTouchTap(double x, double y) {

@@ -855,7 +855,12 @@ class OsmiumEngine {
 
   Pointer<Uint8>? _touchBuf;
 
-  void sendPen(Pointer<Void>? session, {required int seq, required List<PenSample> samples}) {
+  void sendPen(
+    Pointer<Void>? session, {
+    required int seq,
+    required int stroke,
+    required List<PenSample> samples,
+  }) {
     final send = _bindings?.sendPen;
     if (send == null || session == null || session == nullptr) return;
     const size = PenSample.byteSize;
@@ -876,7 +881,7 @@ class OsmiumEngine {
         ..setInt8(o + 13, sample.tiltY)
         ..setUint16(o + 14, 0, Endian.little);
     }
-    send(session, seq & 0xFFFF, buf, count);
+    send(session, seq & 0xFFFF, stroke & 0xFF, buf, count);
   }
 
   Pointer<Uint8>? _penBuf;

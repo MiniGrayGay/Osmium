@@ -28,7 +28,8 @@ namespace osmium
 
     private:
         void Run();
-        void Apply(proto::InputPenSample sample);
+        void Apply(proto::InputPenSample sample, uint8_t stroke);
+        void Lift(proto::InputPenSample sample);
         void Cancel();
         bool EnsureDevice();
         void DestroyDevice();
@@ -37,7 +38,12 @@ namespace osmium
         std::thread m_Thread;
         std::mutex m_Mutex;
         std::condition_variable m_Cv;
-        std::deque<proto::InputPenSample> m_Queue;
+        struct QueuedSample
+        {
+            proto::InputPenSample sample;
+            uint8_t stroke;
+        };
+        std::deque<QueuedSample> m_Queue;
         bool m_Stop = false;
         bool m_ReleaseRequested = false;
         bool m_SuppressFeedback = false;
@@ -52,6 +58,7 @@ namespace osmium
         bool m_ActiveSuppressFeedback = false;
         bool m_InRange = false;
         bool m_InContact = false;
+        uint8_t m_Stroke = 0;
         bool m_LoggedFail = false;
         proto::InputPenSample m_Last{};
         uint64_t m_LastInjectMs = 0;

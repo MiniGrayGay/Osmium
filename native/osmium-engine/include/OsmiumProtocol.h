@@ -498,11 +498,13 @@ namespace osmium::proto
     };
 
     // One pen, oldest sample first. Only the last sample may change the phase.
+    // Each press counts `stroke` up, so that moves of a new stroke that overtake the
+    // lift and press before them do not extend the old one.
     struct InputPenPayload
     {
         AppPacketHeader hdr;
         uint8_t count;
-        uint8_t reserved2;
+        uint8_t stroke;
         uint16_t seq;
         InputPenSample samples[kMaxPenSamples];
     };

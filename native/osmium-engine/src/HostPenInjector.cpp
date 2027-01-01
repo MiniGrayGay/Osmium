@@ -102,7 +102,7 @@ namespace osmium
         {
             if (!std::isfinite(packet.samples[i].x) || !std::isfinite(packet.samples[i].y)) continue;
             if (m_Queue.size() >= kMaxQueuedSamples) m_Queue.pop_front();
-            m_Queue.push_back(packet.samples[i]);
+            m_Queue.push_back({packet.samples[i], packet.stroke});
         }
         if (!m_Thread.joinable()) m_Thread = std::thread(&HostPenInjector::Run, this);
         m_Cv.notify_one();
@@ -134,7 +134,7 @@ namespace osmium
             else m_Cv.wait(lock, ready);
             if (m_Stop) break;
 
-            std::deque<proto::InputPenSample> samples;
+            std::deque<QueuedSample> samples;
             samples.swap(m_Queue);
             const bool release = std::exchange(m_ReleaseRequested, false);
             const bool suppress = m_SuppressFeedback;
@@ -148,7 +148,7 @@ namespace osmium
                 DestroyDevice();
                 m_ActiveSuppressFeedback = suppress;
             }
-            for (const auto& sample : samples) Apply(sample);
+            for (const auto& queued : samples) Apply(queued.sample, queued.stroke);
             if (m_InRange)
             {
                 const uint64_t nowMs = NowMillis();
@@ -172,9 +172,11 @@ namespace osmium
         m_Desk = nullptr;
     }
 
-    void HostPenInjector::Apply(proto::InputPenSample sample)
+    void HostPenInjector::Apply(proto::InputPenSample sample, uint8_t stroke)
     {
         auto phase = static_cast<proto::PenPhase>(sample.phase);
+        if (stroke != m_Stroke && m_InContact) Lift(m_Last);
+        m_Stroke = stroke;
         if (phase == proto::PenPhase::Cancel)
         {
             Cancel();
@@ -194,14 +196,7 @@ namespace osmium
             Inject(sample, kMove);
             return;
         }
-        // Lifting reports the last position with no pressure.
-        if (m_InContact)
-        {
-            if (phase != proto::PenPhase::Up) sample = m_Last;
-            sample.pressure = 0;
-            Inject(sample, kUp);
-            m_InContact = false;
-        }
+        if (m_InContact) Lift(phase == proto::PenPhase::Up ? sample : m_Last);
         if (phase == proto::PenPhase::Hover)
         {
             m_InRange = Inject(sample, kHover);
@@ -211,6 +206,13 @@ namespace osmium
             Inject(m_Last, kLeave);
             m_InRange = false;
         }
+    }
+
+    void HostPenInjector::Lift(proto::InputPenSample sample)
+    {
+        sample.pressure = 0;
+        Inject(sample, kUp);
+        m_InContact = false;
     }
 
     void HostPenInjector::Cancel()

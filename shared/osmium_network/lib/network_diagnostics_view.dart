@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'diagnostic_report.dart';
 import 'network_diagnostics.dart';
 import 'relay_diagnostics.dart';
+import 'server_probe.dart' show EdgeSource;
 
 class NetworkDiagnosticsView extends StatefulWidget {
   const NetworkDiagnosticsView({
@@ -262,9 +263,16 @@ class _NetworkDiagnosticsViewState extends State<NetworkDiagnosticsView> {
   Widget _row(String id, String title, DiagnosticReport? report, {String? subtitle, bool divider = false}) {
     final edge = report?.edge;
     if (edge != null) {
-      String time(int? ms) => ms == null ? label('Unavailable') : '$ms ${label('Latency')}';
-      subtitle = '${label('TcpPing')}  ${time(edge.tcpMs)}      ${label('Ping')}  ${time(edge.pingMs)}\n'
-          '${label('EdgeRegion')}  ${edge.region ?? label('Unavailable')}';
+      String time(int? ms, String empty) => ms == null ? label(empty) : '$ms ${label('Latency')}';
+      final region = edge.source == EdgeSource.candidate ? 'EdgeCandidate' : 'EdgeRegion';
+      final pingStatus = edge.echoAttempted ? 'PingNoReply' : 'MetricUnavailable';
+      subtitle = switch (edge.source) {
+        EdgeSource.indirect => label('EdgeIndirect'),
+        EdgeSource.unverified => label('EdgeUnverified'),
+        _ => '${label('TcpPing')}  ${time(edge.tcpMs, 'MetricUnavailable')}      '
+            '${label('Ping')}  ${time(edge.pingMs, pingStatus)}\n'
+            '${label(region)}  ${edge.region ?? label('UnknownRegion')}',
+      };
     }
     final expanded = _expanded.contains(id);
     final tone = switch (report?.verdict) {

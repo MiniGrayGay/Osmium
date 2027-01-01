@@ -19,7 +19,7 @@
             </StackPanel>
             <TextBlock x:Name="DescriptionLabel" Grid.Row="1" TextWrapping="Wrap" LineHeight="22"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            <Grid Grid.Row="2" Padding="0,12,0,0" ColumnSpacing="10" RowSpacing="7" BorderThickness="0,1,0,0"
+            <Grid Grid.Row="2" Padding="0,12,0,0" ColumnSpacing="10" BorderThickness="0,1,0,0"
                   BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -31,21 +31,23 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="TcpLabel" Grid.Row="0" TextWrapping="Wrap" VerticalAlignment="Center"
+                <TextBlock x:Name="EdgeStatus" Grid.Row="0" Grid.ColumnSpan="2" TextWrapping="Wrap" Visibility="Collapsed"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                <TextBlock x:Name="TcpLabel" Grid.Row="0" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,7"
                            MaxWidth="125" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <TextBlock x:Name="TcpValue" Grid.Row="0" Grid.Column="1" FontWeight="SemiBold"
+                <TextBlock x:Name="TcpValue" Grid.Row="0" Grid.Column="1" FontWeight="SemiBold" Margin="0,0,0,7"
                            VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Right" />
-                <TextBlock x:Name="PingLabel" Grid.Row="1" TextWrapping="Wrap" VerticalAlignment="Center"
+                <TextBlock x:Name="PingLabel" Grid.Row="1" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,7"
                            MaxWidth="125" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <TextBlock x:Name="PingValue" Grid.Row="1" Grid.Column="1" FontWeight="SemiBold"
+                <TextBlock x:Name="PingValue" Grid.Row="1" Grid.Column="1" FontWeight="SemiBold" Margin="0,0,0,7"
                            VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Right" />
                 <TextBlock x:Name="EdgeRegionLabel" Grid.Row="2" TextWrapping="Wrap" VerticalAlignment="Center"
                            MaxWidth="125" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <TextBlock x:Name="EdgeRegionValue" Grid.Row="2" Grid.Column="1" FontWeight="SemiBold"
                            VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Right" />
-                <TextBlock x:Name="ResponseLabel" Grid.Row="3" TextWrapping="Wrap" VerticalAlignment="Center"
+                <TextBlock x:Name="ResponseLabel" Grid.Row="3" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,7,0,0"
                            MaxWidth="125" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                <TextBlock x:Name="LatencyLabel" Grid.Row="3" Grid.Column="1" FontWeight="SemiBold"
+                <TextBlock x:Name="LatencyLabel" Grid.Row="3" Grid.Column="1" FontWeight="SemiBold" Margin="0,7,0,0"
                            VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Right" />
             </Grid>
             <Button x:Name="SelectButton" Grid.Row="3" HorizontalAlignment="Stretch" MinHeight="38"

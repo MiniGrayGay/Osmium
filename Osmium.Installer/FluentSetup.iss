@@ -7,6 +7,10 @@ type
     ProcessHandle, ThreadHandle: THandle;
     ProcessId, ThreadId: Cardinal;
   end;
+  TSetupIoCounters = record
+    ReadOperations, WriteOperations, OtherOperations: Int64;
+    ReadBytes, WriteBytes, OtherBytes: Int64;
+  end;
 
 var
   FrontendConfirmed: Boolean;
@@ -14,7 +18,15 @@ var
   FrontendPipe: THandle;
   FrontendProcess: TFrontendProcess;
   FrontendCompleted, FrontendRestart, WebViewWarning: Boolean;
-  LastPercentage: Integer;
+  FileSizes: TStringList;
+  InstallFileName: String;
+  InstallFileSize, FileStartBytes, ProgressBytes: Int64;
+  TotalProgress, FilePercent: Integer;
+
+function SetupProcess: THandle;
+  external 'GetCurrentProcess@kernel32.dll stdcall';
+function SetupIoCounters(Process: THandle; var Counters: TSetupIoCounters): Integer;
+  external 'GetProcessIoCounters@kernel32.dll stdcall';
 
 function StartInterface(ApplicationName, CommandLine: String; ProcessAttributes, ThreadAttributes: THandle;
   InheritHandles: Integer; Flags: Cardinal; Environment: THandle; WorkingDirectory: String;
@@ -63,6 +75,11 @@ end;
 
 procedure DisconnectFrontend;
 begin
+  if FileSizes <> nil then
+  begin
+    FileSizes.Free;
+    FileSizes := nil;
+  end;
   if FrontendPipe <> 0 then CloseFrontendHandle(FrontendPipe);
   FrontendPipe := 0;
   if FrontendProcess.ProcessHandle <> 0 then CloseFrontendHandle(FrontendProcess.ProcessHandle);
@@ -74,7 +91,10 @@ var
   Count: Cardinal;
 begin
   if FrontendPipe = 0 then Exit;
-  if WriteFrontend(FrontendPipe, Value, Length(Value) * 2, Count, 0) = 0 then DisconnectFrontend;
+  if WriteFrontend(FrontendPipe, Value, Length(Value) * 2, Count, 0) = 0 then
+    DisconnectFrontend
+  else
+    ProgressBytes := ProgressBytes + Count;
 end;
 
 procedure FinishFrontend;
@@ -96,11 +116,45 @@ begin
   DisconnectFrontend;
 end;
 
+function UninstallKey: String;
+begin
+  Result := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' + ExpandConstant('{#AppId}') + '_is1';
+end;
+
+const
+  ProfileSuffix = '\AppData\Local\Programs\{#AppName}';
+
+procedure SelectInstallDirectory;
+var
+  I: Integer;
+  Arg, Previous, LocalDir: String;
+begin
+  for I := 1 to ParamCount do
+  begin
+    Arg := Uppercase(ParamStr(I));
+    if (Pos('/DIR=', Arg) = 1) or (Pos('/LOADINF=', Arg) = 1) then Exit;
+  end;
+  LocalDir := ExpandConstant('{param:OSMIUMLOCALAPPDATA|}');
+  if LocalDir <> '' then
+    WizardForm.DirEdit.Text := AddBackslash(LocalDir) + 'Programs\{#AppName}';
+  if not RegQueryStringValue(HKLM64, UninstallKey, 'Inno Setup: App Path', Previous) then Exit;
+  Previous := RemoveBackslashUnlessRoot(Previous);
+  if (Length(Previous) < 4) or (Copy(Previous, 2, 2) <> ':\') then Exit;
+  if Interactive and not HasSwitch('/OSMIUMUPDATE=1') then
+  begin
+    if (CompareText(Previous, ExpandConstant('{commonpf64}\{#AppName}')) = 0) or
+       (CompareText(Previous, ExpandConstant('{commonpf32}\{#AppName}')) = 0) or
+       (CompareText(Copy(Previous, Length(Previous) - Length(ProfileSuffix) + 1, Length(ProfileSuffix)), ProfileSuffix) = 0) then Exit;
+  end;
+  if FileExists(AddBackslash(Previous) + '{#AppExe}') then
+    WizardForm.DirEdit.Text := Previous;
+end;
+
 procedure RegisterRemoval;
 var
   Key, Command: String;
 begin
-  Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' + ExpandConstant('{#AppId}') + '_is1';
+  Key := UninstallKey;
   Command := '"' + ExpandConstant('{uninstallexe}') + '" /VERYSILENT /NORESTART /SUPPRESSMSGBOXES';
   if RegKeyExists(HKLM64, Key) then
   begin
@@ -206,6 +260,28 @@ begin
   else WizardSelectTasks('!' + Name);
 end;
 
+function ConnectLauncher: Boolean;
+var
+  Id: String;
+  I, Parent: Integer;
+  Owner: Cardinal;
+begin
+  Result := False;
+  Id := ExpandConstant('{param:OSMIUMCHANNEL|}');
+  Parent := StrToIntDef(ExpandConstant('{param:OSMIUMPARENT|}'), 0);
+  if (Length(Id) <> 32) or (Parent <= 0) then Exit;
+  for I := 1 to Length(Id) do
+    if Pos(Id[I], '0123456789abcdef') = 0 then Exit;
+  FrontendPipe := OpenFrontendPipe('\\.\pipe\OsmiumProgress-' + Id, $40000000, 0, 0, 3, $00110000, 0);
+  if FrontendPipe = THandle(-1) then
+  begin
+    FrontendPipe := 0;
+    Exit;
+  end;
+  Result := (PipeOwner(FrontendPipe, Owner) <> 0) and (Owner = Cardinal(Parent));
+  if not Result then DisconnectFrontend;
+end;
+
 function RunFrontend: Boolean;
 var
   Dir, Flags, Reply, NewPath: String;
@@ -218,14 +294,22 @@ begin
     Exit;
   end;
   try
-    Dir := ExpandConstant('{tmp}\FluentUI');
-    if ExtractTemporaryFiles('{tmp}\FluentUI\*') = 0 then Exit;
-    Flags := TaskFlag('desktopicon', True) + TaskFlag('startmenu', True) + TaskFlag('installdrivers', True);
-    if RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}') then
-      Flags := Flags + '1'
+    Reply := ExpandConstant('{param:OSMIUMPLAN|}');
+    if Reply <> '' then
+    begin
+      if not ConnectLauncher then Exit;
+    end
     else
-      Flags := Flags + '0';
-    Reply := LaunchFrontend(Dir, 'install', WizardForm.DirEdit.Text, Flags);
+    begin
+      Dir := ExpandConstant('{tmp}\FluentUI');
+      if ExtractTemporaryFiles('{tmp}\FluentUI\*') = 0 then Exit;
+      Flags := TaskFlag('desktopicon', True) + TaskFlag('startmenu', True) + TaskFlag('installdrivers', True);
+      if RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}') then
+        Flags := Flags + '1'
+      else
+        Flags := Flags + '0';
+      Reply := LaunchFrontend(Dir, 'install', WizardForm.DirEdit.Text, Flags);
+    end;
     if Reply = 'cancel' then
     begin
       DisconnectFrontend;
@@ -242,7 +326,14 @@ begin
     WizardForm.DirEdit.Text := NewPath;
     FrontendFlags := Flags;
     FrontendConfirmed := True;
-    LastPercentage := -1;
+    FileSizes := TStringList.Create;
+    try
+      ExtractTemporaryFile('Osmium.FileSizes');
+      FileSizes.LoadFromFile(ExpandConstant('{tmp}\Osmium.FileSizes'));
+      FileSizes.Sorted := True;
+    except
+      Log('Unable to load installation file sizes: ' + GetExceptionMessage);
+    end;
     Result := True;
     NotifyFrontend('prepare');
   except
@@ -261,15 +352,65 @@ begin
   SelectFrontendTask('autostart', 4);
 end;
 
+procedure ReportInstallFile;
+begin
+  NotifyFrontend('copy:' + IntToStr(TotalProgress) + ':' + IntToStr(FilePercent) + ':' + InstallFileName);
+end;
+
+procedure BeginInstallFile;
+var
+  Path, Root: String;
+  Index: Integer;
+  Counters: TSetupIoCounters;
+begin
+  if (FrontendPipe = 0) or (FileSizes = nil) then Exit;
+  Path := ExpandConstant(CurrentFileName);
+  InstallFileName := ExtractFileName(Path);
+  Root := ExpandConstant('{app}\');
+  if CompareText(Copy(Path, 1, Length(Root)), Root) <> 0 then
+    Root := ExpandConstant('{commonpf64}\{#ServiceFolder}\');
+  Path := Copy(Path, Length(Root) + 1, Length(Path)) + '=';
+  FileSizes.Find(Path, Index);
+  InstallFileSize := 0;
+  if (Index < FileSizes.Count) and (CompareText(Copy(FileSizes[Index], 1, Length(Path)), Path) = 0) then
+    InstallFileSize := StrToInt64Def(Copy(FileSizes[Index], Length(Path) + 1, 20), 0);
+  FilePercent := 0;
+  ReportInstallFile;
+  if (InstallFileSize > 65536) and (SetupIoCounters(SetupProcess, Counters) <> 0) then
+    FileStartBytes := Counters.WriteBytes - ProgressBytes
+  else
+    InstallFileSize := 0;
+end;
+
+procedure EndInstallFile;
+begin
+  if (FrontendPipe = 0) or (InstallFileName = '') then Exit;
+  FilePercent := 100;
+  ReportInstallFile;
+  InstallFileName := '';
+end;
+
 procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
 var
-  Percentage: Integer;
+  Counters: TSetupIoCounters;
+  Position, Percent: Integer;
+  Written: Int64;
 begin
   if (FrontendPipe = 0) or (MaxProgress <= 0) or GServiceInstallAttempted then Exit;
-  Percentage := MulDiv(CurProgress, 100, MaxProgress);
-  if Percentage = LastPercentage then Exit;
-  LastPercentage := Percentage;
-  NotifyFrontend('copy:' + IntToStr(Percentage));
+  Position := MulDiv(CurProgress, 10000, MaxProgress);
+  Percent := FilePercent;
+  if (InstallFileName <> '') and (InstallFileSize > 0) and
+     (SetupIoCounters(SetupProcess, Counters) <> 0) then
+  begin
+    Written := Counters.WriteBytes - ProgressBytes - FileStartBytes;
+    Written := Written - (Written mod 65536);
+    if Written >= InstallFileSize then Percent := 99
+    else if Written > 0 then Percent := (Written * 100) div InstallFileSize;
+  end;
+  if (Position = TotalProgress) and (Percent = FilePercent) then Exit;
+  TotalProgress := Position;
+  FilePercent := Percent;
+  if InstallFileName <> '' then ReportInstallFile;
 end;
 
 function RestoreRemovalInterface(const Dir: String): Boolean;
@@ -306,7 +447,7 @@ begin
   try
     if not VerySilent then
     begin
-      Host := ExpandConstant('{app}\Installer\Osmium.Remove.exe');
+      Host := ExtractFileDir(ExpandConstant('{uninstallexe}')) + '\Installer\Osmium.Remove.exe';
       if not FileExists(Host) or (CompareText(GetSHA256OfFile(Host), '{#RemoveHash}') <> 0) then Exit;
       Params := ExtractFileName(ExpandConstant('{uninstallexe}')) + ' ' + IntToStr(CurrentInstallerPid);
       if UninstallSilent then Params := Params + ' /SILENT';

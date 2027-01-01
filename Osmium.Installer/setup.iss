@@ -17,6 +17,7 @@
 #define AppVersionNum "1.4.1.0"
 #define AppPublisher  "Osmium"
 #define AppExe        "Osmium.exe"
+#define ServiceFolder "Osmium.System"
 #define AppId         "{{D84B93F2-6C1E-4A95-8B27-5E3C1094F6A2}"
 #define MinimumWindowsBuild 17763
 #if TargetArch == "arm64"
@@ -47,7 +48,8 @@ VersionInfoProductVersion={#AppVersionNum}
 VersionInfoDescription={#AppName} Installer
 VersionInfoOriginalFileName={#AppName}_Setup_v{#AppVersion}{#OutputArchSuffix}.exe
 
-DefaultDirName={autopf}\{#AppName}
+DefaultDirName={localappdata}\Programs\{#AppName}
+UsePreviousAppDir=no
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 DisableDirPage=no
@@ -72,6 +74,8 @@ DisableFinishedPage=yes
 SetupIconFile={#IconFile}
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
+UninstallFilesDir={code:ServiceDirectory}
+CreateUninstallRegKey=ComponentsReady
 
 CloseApplications=force
 RestartApplications=no
@@ -165,32 +169,34 @@ Name: "autostart";      Description: "{cm:TaskAutoStart}";             GroupDesc
 
 [Files]
 #include FrontendFiles
-Source: "{#FrontendIndex}"; DestDir: "{app}\Installer"; Flags: ignoreversion
-Source: "{#RemoveHost}"; DestDir: "{app}\Installer"; Flags: ignoreversion
-Source: "..\assets\licenses\FluentSetup-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
-Source: "..\assets\licenses\EatenDLP-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
-Source: "{#SrcDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SrcDir}\*";          DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,*.lib,*.exp,*.xml,*.log,*.exe.WebView2\*,BuildHost-*,obj\*{#PayloadExcludes}"
-Source: "{#SrcDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: InstallRequiredComponents
+Source: "{#FrontendIndex}"; DestDir: "{app}\Installer"; Flags: ignoreversion; BeforeInstall: BeginInstallFile; AfterInstall: EndInstallFile
+Source: "{#RemoveHost}"; DestDir: "{code:ServiceDirectory}\Installer"; Flags: ignoreversion; BeforeInstall: BeginInstallFile; AfterInstall: EndInstallFile
+Source: "..\assets\licenses\FluentSetup-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion; BeforeInstall: BeginInstallFile; AfterInstall: EndInstallFile
+Source: "..\assets\licenses\EatenDLP-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion; BeforeInstall: BeginInstallFile; AfterInstall: EndInstallFile
+Source: "{#SrcDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "\{#AppExe},*.pdb,*.lib,*.exp,*.xml,*.log,*.exe.WebView2\*,BuildHost-*,obj\*{#PayloadExcludes}"; BeforeInstall: BeginInstallFile; AfterInstall: EndInstallFile
+Source: "{#SrcDir}\*"; DestDir: "{commonpf64}\{#ServiceFolder}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "\{#AppExe},\updater\*,*.pdb,*.lib,*.exp,*.xml,*.log,*.exe.WebView2\*,BuildHost-*,obj\*{#PayloadExcludes}"; Check: SeparateService; BeforeInstall: BeginInstallFile; AfterInstall: EndInstallFile
+Source: "{#SrcDir}\{#AppExe}"; DestDir: "{code:ServiceDirectory}"; Flags: ignoreversion; BeforeInstall: BeginInstallFile; AfterInstall: InstallRequiredComponents
 
 [Icons]
-Name: "{group}\{#AppName}";          Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: startmenu
-Name: "{group}\{cm:UninstallShortcut}";     Filename: "{uninstallexe}"; Parameters: "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /OSMIUMUI=1"; Tasks: startmenu
-Name: "{autodesktop}\{#AppName}";    Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\{#AppName}";          Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: startmenu; Check: ComponentsReady
+Name: "{group}\{cm:UninstallShortcut}";     Filename: "{uninstallexe}"; Parameters: "/VERYSILENT /NORESTART /SUPPRESSMSGBOXES /OSMIUMUI=1"; Tasks: startmenu; Check: ComponentsReady
+Name: "{autodesktop}\{#AppName}";    Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Tasks: desktopicon; Check: ComponentsReady
 
 [Registry]
+Root: HKLM64; Subkey: "SOFTWARE\Osmium\Setup"; ValueType: string; ValueName: "ClientPath"; ValueData: "{app}\{#AppExe}"; Flags: uninsdeletevalue uninsdeletekeyifempty; Check: ComponentsReady and SeparateService
+Root: HKLM64; Subkey: "SOFTWARE\Osmium\Setup"; ValueType: none; ValueName: "ClientPath"; Flags: deletevalue dontcreatekey; Check: ComponentsReady and not SeparateService
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
     ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\{#AppExe}"" --startup"; \
-    Flags: uninsdeletevalue; Tasks: autostart
+    Flags: uninsdeletevalue; Tasks: autostart; Check: ComponentsReady
 [Run]
-Filename: "{app}\{#AppExe}"; Parameters: "--register-protocol"; Flags: runhidden waituntilterminated runasoriginaluser
+Filename: "{app}\{#AppExe}"; Parameters: "--register-protocol"; Flags: runhidden waituntilterminated runasoriginaluser; Check: InstallationSucceeded
 Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Flags: nowait runasoriginaluser; Check: LaunchAfterInstall
 
 [UninstallRun]
-Filename: "{app}\{#AppExe}"; Parameters: "--restore-wol"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "RestoreOsmiumWol"
-Filename: "{app}\{#AppExe}"; Parameters: "--disable-boot-service"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "DisableOsmiumBootService"
-Filename: "{app}\{#AppExe}"; Parameters: "--uninstall-service"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "UninstallOsmiumService"
-Filename: "{app}\{#AppExe}"; Parameters: "--uninstall-drivers"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "UninstallOsmiumDrivers"
+Filename: "{code:ServiceDirectory}\{#AppExe}"; Parameters: "--restore-wol"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "RestoreOsmiumWol"
+Filename: "{code:ServiceDirectory}\{#AppExe}"; Parameters: "--disable-boot-service"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "DisableOsmiumBootService"
+Filename: "{code:ServiceDirectory}\{#AppExe}"; Parameters: "--uninstall-service"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "UninstallOsmiumService"
+Filename: "{code:ServiceDirectory}\{#AppExe}"; Parameters: "--uninstall-drivers"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "UninstallOsmiumDrivers"
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\Cache"
@@ -201,10 +207,14 @@ Type: files; Name: "{app}\swscale-10.dll"
 Type: files; Name: "{app}\swresample-7.dll"
 
 [UninstallDelete]
+Type: files; Name: "{app}\{#AppExe}"
 Type: files; Name: "{app}\.osmium-update.lock"
 Type: files; Name: "{app}\.osmium-inno.lock"
 Type: filesandordirs; Name: "{app}\Cache"
 Type: filesandordirs; Name: "{app}\Logs"
+Type: dirifempty;     Name: "{app}\Installer"
+Type: dirifempty;     Name: "{app}\licenses"
+Type: dirifempty;     Name: "{code:ServiceDirectory}"
 Type: dirifempty;     Name: "{app}"
 
 [Code]
@@ -239,6 +249,11 @@ var
   GRollbackFailed: Boolean;
   GBackupDir: string;
   GBackupCreated: Boolean;
+  GServiceBackup: String;
+  GServiceRootCreated: Boolean;
+  GLinkedClient: Boolean;
+  GClientLinkCreated: Boolean;
+  GPreviousServiceImage: String;
 
 #include "FluentSetup.iss"
 
@@ -390,6 +405,51 @@ function CloseLockFile(Handle: THandle): Boolean;
   external 'CloseHandle@kernel32.dll stdcall';
 function UpdateAttributes(Name: String): Cardinal;
   external 'GetFileAttributesW@kernel32.dll stdcall';
+function MakeHardLink(NewName, ExistingName: String; Security: THandle): Integer;
+  external 'CreateHardLinkW@kernel32.dll stdcall';
+function MakeSymbolicLink(NewName, ExistingName: String; Flags: Cardinal): Byte;
+  external 'CreateSymbolicLinkW@kernel32.dll stdcall';
+
+function SeparateService: Boolean;
+begin
+  Result := CompareText(ExpandConstant('{app}'), ExpandConstant('{commonpf64}\{#AppName}')) <> 0;
+end;
+
+function ServiceDirectory(Param: String): String;
+begin
+  if SeparateService then Result := ExpandConstant('{commonpf64}\{#ServiceFolder}')
+  else Result := ExpandConstant('{app}');
+end;
+
+function ServiceExecutable: String;
+begin
+  Result := ServiceDirectory('') + '\{#AppExe}';
+end;
+
+procedure RegisterExtraCloseApplicationsResources;
+begin
+#if Ver >= EncodeVer(7,0,0)
+  RegisterExtraCloseApplicationsResource(ExpandConstant('{app}\{#AppExe}'));
+#else
+  RegisterExtraCloseApplicationsResource(False, ExpandConstant('{app}\{#AppExe}'));
+#endif
+end;
+
+function LinkClientExecutable: Boolean;
+var
+  Client, Service: String;
+begin
+  Result := True;
+  if not SeparateService then Exit;
+  Client := ExpandConstant('{app}\{#AppExe}');
+  Service := ServiceExecutable;
+  Result := False;
+  if (UpdateAttributes(Service) and $410) <> 0 then Exit;
+  if (UpdateAttributes(Client) <> Cardinal(-1)) and not DeleteFile(Client) then Exit;
+  Result := MakeHardLink(Client, Service, 0) <> 0;
+  if not Result and (DLLGetLastError = 17) then
+    Result := MakeSymbolicLink(Client, Service, 0) <> 0;
+end;
 
 function UpdatePathMissing(Name: String): Boolean;
 var
@@ -411,7 +471,7 @@ begin
   if (UpdateAttributes(ExpandConstant('{app}')) and $400) <> 0 then Exit;
   Transaction := ExpandConstant('{app}\.osmium-update');
   Restart := Transaction + '.restart';
-  Backup := Transaction + '.orphan-' + GetDateTimeString('yyyymmddhhnnsszzz', '', '');
+  Backup := Transaction + '.orphan-' + GetDateTimeString('yyyymmddhhnnsszzz', #0, #0);
   if not UpdatePathMissing('{app}\.osmium-update\journal.json') then
   begin
     if not UpdatePathMissing('{app}\{#AppExe}') or
@@ -441,6 +501,33 @@ function StartSetupService(Service: THandle; Args: Cardinal; Argv: Cardinal): Bo
   external 'StartServiceW@advapi32.dll stdcall';
 function CloseSetupService(Service: THandle): Boolean;
   external 'CloseServiceHandle@advapi32.dll stdcall';
+function SetServiceImage(Service: THandle; Kind, Start, Severity: Cardinal; Command: String;
+  GroupName, Tag, Dependencies, Account, Password, Display: THandle): Integer;
+  external 'ChangeServiceConfigW@advapi32.dll stdcall';
+
+function RestoreServiceImage: Boolean;
+var
+  Manager, Service: THandle;
+begin
+  Result := True;
+  if not GServiceInstallAttempted or not GServiceWasPresent then Exit;
+  Result := False;
+  if GPreviousServiceImage = '' then Exit;
+  Manager := OpenSetupManager(0, 0, 1);
+  if Manager = 0 then Exit;
+  try
+    Service := OpenSetupService(Manager, 'OsmiumSvc', 2);
+    if Service = 0 then Exit;
+    try
+      Result := SetServiceImage(Service, $FFFFFFFF, $FFFFFFFF, $FFFFFFFF, GPreviousServiceImage,
+        0, 0, 0, 0, 0, 0) <> 0;
+    finally
+      CloseSetupService(Service);
+    end;
+  finally
+    CloseSetupService(Manager);
+  end;
+end;
 
 function StopOsmiumForInstall: Boolean;
 var
@@ -463,6 +550,8 @@ begin
     end;
     GServiceWasPresent := True;
     try
+      if not RegQueryStringValue(HKLM64, 'SYSTEM\CurrentControlSet\Services\OsmiumSvc',
+        'ImagePath', GPreviousServiceImage) or (GPreviousServiceImage = '') then Exit;
       Requested := False;
       for Attempt := 1 to 150 do
       begin
@@ -530,7 +619,7 @@ var
   ResultCode: Integer;
 begin
   Installed := False;
-  Result := Exec(ExpandConstant('{app}\{#AppExe}'), Parameter, ExpandConstant('{app}'),
+  Result := Exec(ServiceExecutable, Parameter, ServiceDirectory(''),
     SW_HIDE, ewWaitUntilTerminated, ResultCode);
   if not Result then Exit;
   if ResultCode = 0 then
@@ -541,13 +630,56 @@ begin
     Result := False;
 end;
 
+function PrepareServiceDirectory: Boolean;
+var
+  Dir, Backup, Previous: String;
+begin
+  Result := True;
+  if not SeparateService then Exit;
+  Result := False;
+  Dir := ServiceDirectory('');
+  if DirExists(Dir) and ((UpdateAttributes(Dir) and $400) <> 0) then Exit;
+  if DirExists(Dir) and not RemoveDir(Dir) then
+  begin
+    if not FileExists(Dir + '\Installer\Osmium.Remove.exe') or
+       not FileExists(Dir + '\{#AppExe}') then Exit;
+    GLinkedClient := RegQueryStringValue(HKLM64, UninstallKey, 'Inno Setup: App Path', Previous) and
+      (CompareText(RemoveBackslashUnlessRoot(Previous), ExpandConstant('{app}')) = 0);
+    Backup := Dir + '.rollback-' + GetDateTimeString('yyyymmddhhnnsszzz', #0, #0);
+    if not RenameFile(Dir, Backup) then Exit;
+    GServiceBackup := Backup;
+  end;
+  GServiceRootCreated := CreateDir(Dir);
+  Result := GServiceRootCreated;
+end;
+
+function UndoServiceDirectory: Boolean;
+var
+  Dir: String;
+begin
+  Result := True;
+  if not SeparateService then Exit;
+  Dir := ServiceDirectory('');
+  if GServiceRootCreated and DirExists(Dir) then
+  begin
+    Result := ((UpdateAttributes(Dir) and $400) = 0) and DelTree(Dir, True, True, True);
+    if not Result then Exit;
+  end;
+  GServiceRootCreated := False;
+  if GServiceBackup <> '' then
+  begin
+    Result := RenameFile(GServiceBackup, Dir);
+    if Result then GServiceBackup := '';
+  end;
+end;
+
 function RunRobocopy(Source, Dest: string): Boolean;
 var
   Args: string;
   ResultCode: Integer;
 begin
   Args := '"' + Source + '" "' + Dest + '" /E' +
-    ' /COPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /XJ /XF .osmium-update.lock .osmium-inno.lock';
+    ' /COPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /XJ /XD {#AppExe}.WebView2 /XF .osmium-update.lock .osmium-inno.lock';
   Result := Exec(ExpandConstant('{sysnative}\robocopy.exe'), Args, '', SW_HIDE,
       ewWaitUntilTerminated, ResultCode) and (ResultCode >= 0) and (ResultCode < 8);
 end;
@@ -567,7 +699,7 @@ var
 begin
   Result := True;
   if not GInstallHadExistingApp then Exit;
-  Candidate := ExpandConstant('{app}') + '.osmium-rollback-' + GetDateTimeString('yyyymmddhhnnss', '', '');
+  Candidate := ExpandConstant('{app}') + '.osmium-rollback-' + GetDateTimeString('yyyymmddhhnnsszzz', #0, #0);
   if DirExists(Candidate) or FileExists(Candidate) or (not CreateDir(Candidate)) then
   begin
     Result := False;
@@ -615,6 +747,9 @@ begin
     RollbackInstallation
   else
     DeleteInstallBackup;
+  if GInstallCompleted and (GServiceBackup <> '') and
+     ((UpdateAttributes(GServiceBackup) and $400) = 0) then
+    DelTree(GServiceBackup, True, True, True);
   ReleaseInstallLock;
   FinishFrontend;
 end;
@@ -622,7 +757,7 @@ end;
 function ExecRequiredComponent(Parameters: String; var ResultCode: Integer): Boolean;
 begin
   ReleaseInstallLock;
-  Result := Exec(ExpandConstant('{app}\{#AppExe}'), Parameters, ExpandConstant('{app}'),
+  Result := Exec(ServiceExecutable, Parameters, ServiceDirectory(''),
     SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
 end;
 
@@ -686,15 +821,17 @@ begin
      (not ExecRequiredComponent('--uninstall-service', ResultCode)) then
     Success := False;
 
+  if GServiceInstallAttempted and GServiceWasPresent and (not StopOsmiumServiceProcess) then
+    Success := False;
+  if GClientLinkCreated and not DeleteFile(ExpandConstant('{app}\{#AppExe}')) then
+    Success := False;
+  if not UndoServiceDirectory then Success := False;
+  if not RestoreServiceImage then Success := False;
   if GInstallHadExistingApp then
   begin
-    // --install-service starts the new service before driver setup can fail.
-    // Stop it so the restored binaries are not locked.
-    if not StopOsmiumServiceProcess then
-      Success := False
-    else if GBackupCreated then
+    if GBackupCreated then
     begin
-      if RestoreInstallBackup then
+      if RestoreInstallBackup and ((not GLinkedClient) or LinkClientExecutable) then
         DeleteInstallBackup
       else
         Success := False;
@@ -710,39 +847,48 @@ begin
   if GRollbackFailed then FrontendError := 'rollbackFailed';
 end;
 
+function ComponentsReady: Boolean;
+begin
+  Result := not GInstallFailure;
+end;
+
+function GetCustomSetupExitCode: Integer;
+begin
+  if GInstallFailure then Result := 4 else Result := 0;
+end;
+
+function InstallationSucceeded: Boolean;
+begin
+  Result := GInstallCompleted and not GInstallFailure;
+end;
+
 procedure InstallRequiredComponents;
 var
   ResultCode: Integer;
 begin
-  GServiceInstallAttempted := True;
-  NotifyFrontend('service');
-  if not ExecRequiredComponent('--install-service', ResultCode) then
-  begin
-    GInstallFailure := True;
+  EndInstallFile;
+  GInstallFailure := True;
+  try
     FrontendError := 'serviceFailed';
-    RollbackInstallation;
-    Abort;
-  end;
-
-  if IsTaskSelected('installdrivers') then
-  begin
-    NotifyFrontend('drivers');
-    if (not QueryDriverInstalled('--vdd-installed', GVddWasPresent)) or
-       (not QueryDriverInstalled('--usbip-installed', GUsbIpWasPresent)) then
+    if not LinkClientExecutable then Exit;
+    GClientLinkCreated := SeparateService;
+    GServiceInstallAttempted := True;
+    NotifyFrontend('service');
+    if not ExecRequiredComponent('--install-service', ResultCode) then Exit;
+    if WizardIsTaskSelected('installdrivers') then
     begin
-      GInstallFailure := True;
       FrontendError := 'driverFailed';
-      RollbackInstallation;
-      Abort;
+      NotifyFrontend('drivers');
+      if not QueryDriverInstalled('--vdd-installed', GVddWasPresent) or
+         not QueryDriverInstalled('--usbip-installed', GUsbIpWasPresent) then Exit;
+      GDriversInstallAttempted := True;
+      if not ExecRequiredComponent('--install-drivers', ResultCode) then Exit;
     end;
-    GDriversInstallAttempted := True;
-    if not ExecRequiredComponent('--install-drivers', ResultCode) then
-    begin
-      GInstallFailure := True;
-      FrontendError := 'driverFailed';
-      RollbackInstallation;
-      Abort;
-    end;
+    FrontendError := '';
+    GInstallFailure := False;
+  finally
+    if GInstallFailure then
+      Log('Installation failed: ' + FrontendError + ' (' + IntToStr(ResultCode) + ')');
   end;
 end;
 
@@ -754,6 +900,12 @@ begin
   Result := '';
   // Hold the updater's exclusive lock across InstallDelete and the entire file copy.
   ReleaseInstallLock;
+  if SeparateService and
+     (Pos(Uppercase(AddBackslash(ServiceDirectory(''))), Uppercase(ExpandConstant('{app}\'))) = 1) then
+  begin
+    Result := CustomMessage('BackupFailed');
+    Exit;
+  end;
   GInstallHadExistingApp := not UpdatePathMissing('{app}');
   if GInstallHadExistingApp then
   begin
@@ -797,22 +949,28 @@ begin
   if not FrontendConfirmed and GDesktopIconExists and (IsTaskSelected('desktopicon') = False) then
     WizardSelectTasks('desktopicon');
 
-  if not StopOsmiumForInstall then
-  begin
-    ReleaseInstallLock;
-    Result := CustomMessage('ServiceBusy');
-    Exit;
+  try
+    if not StopOsmiumForInstall then
+    begin
+      Result := CustomMessage('ServiceBusy');
+      Exit;
+    end;
+    NotifyFrontend('backup');
+    if not BackupExistingInstallation or not PrepareServiceDirectory then
+    begin
+      Result := CustomMessage('BackupFailed');
+      Exit;
+    end;
+    GInstallStarted := True;
+  finally
+    if not GInstallStarted then
+    begin
+      ReleaseInstallLock;
+      if not UndoServiceDirectory then Result := CustomMessage('RollbackFailed');
+      if GServiceWasPresent and GServiceWasRunning and (not RestoreOsmiumService) then
+        Result := CustomMessage('RollbackFailed');
+    end;
   end;
-
-  NotifyFrontend('backup');
-  if not BackupExistingInstallation then
-  begin
-    if GServiceWasPresent and GServiceWasRunning then RestoreOsmiumService;
-    ReleaseInstallLock;
-    Result := CustomMessage('BackupFailed');
-    Exit;
-  end;
-  GInstallStarted := True;
 end;
 
 
@@ -822,6 +980,7 @@ begin
   if Result = '' then Exit;
   if Result = CustomMessage('RecoveryPending') then FrontendError := 'recovery'
   else if Result = CustomMessage('BackupFailed') then FrontendError := 'backupFailed'
+  else if Result = CustomMessage('RollbackFailed') then FrontendError := 'rollbackFailed'
   else FrontendError := 'busy';
 end;
 
@@ -829,10 +988,12 @@ function LaunchAfterInstall: Boolean;
 begin
   Result := ExpandConstant('{param:OSMIUMREMOTEUPDATE|0}') = '1';
   if FrontendConfirmed then Result := FrontendFlags[5] = '1';
+  Result := Result and InstallationSucceeded;
 end;
 
 procedure InitializeWizard;
 begin
+  SelectInstallDirectory;
   if not RunFrontend then Abort;
 end;
 
@@ -865,6 +1026,8 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  if (CurStep = ssPostInstall) and not GServiceInstallAttempted then GInstallFailure := True;
+  if GInstallFailure then Exit;
   if CurStep = ssPostInstall then
   begin
     GInstallCompleted := True;
@@ -887,11 +1050,18 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   ResultCode: Integer;
+  Command: String;
 begin
   if CurUninstallStep = usUninstall then
   begin
     NotifyFrontend('unregister');
-    if FileExists(ExpandConstant('{app}\{#AppExe}')) then
+    if SeparateService then
+    begin
+      if RegQueryStringValue(HKCU, 'Software\Classes\osmium\shell\open\command', '', Command) and
+         (CompareText(Command, '"' + ExpandConstant('{app}\{#AppExe}') + '" --protocol "%1"') = 0) then
+        RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\osmium');
+    end
+    else if FileExists(ExpandConstant('{app}\{#AppExe}')) then
       Exec(ExpandConstant('{app}\{#AppExe}'), '--unregister-protocol',
         ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}');

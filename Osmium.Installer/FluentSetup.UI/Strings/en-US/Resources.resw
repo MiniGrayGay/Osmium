@@ -30,7 +30,13 @@
   <data name="Preparing" xml:space="preserve"><value>Preparing to install</value></data>
   <data name="WebView" xml:space="preserve"><value>Preparing WebView2 Runtime</value></data>
   <data name="Backup" xml:space="preserve"><value>Backing up the current version</value></data>
-  <data name="Copying" xml:space="preserve"><value>Installing files</value></data>
+  <data name="InstallingFile" xml:space="preserve"><value>Installing {0}</value></data>
+  <data name="FilePercent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="OverallPercent" xml:space="preserve"><value>Overall {0}%</value></data>
+  <data name="EstimatingTime" xml:space="preserve"><value>Estimating time left</value></data>
+  <data name="SecondsLeft" xml:space="preserve"><value>About {0}s left</value></data>
+  <data name="MinutesLeft" xml:space="preserve"><value>About {0}m {1:00}s left</value></data>
+  <data name="HoursLeft" xml:space="preserve"><value>About {0}h {1}m left</value></data>
   <data name="Service" xml:space="preserve"><value>Registering the background service</value></data>
   <data name="Drivers" xml:space="preserve"><value>Installing drivers</value></data>
   <data name="RollingBack" xml:space="preserve"><value>Restoring the previous version</value></data>

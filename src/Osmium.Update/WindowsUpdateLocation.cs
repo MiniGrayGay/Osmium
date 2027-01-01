@@ -34,12 +34,20 @@ public static class WindowsUpdateLocation
         string.Equals(Path.TrimEndingDirectorySeparator(root),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Osmium"), StringComparison.OrdinalIgnoreCase);
 
+    public static string? SeparateServiceExecutable(string root)
+    {
+        var client = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Osmium\Setup", "ClientPath", null) as string;
+        return string.Equals(client, Path.Combine(root, "Osmium.exe"), StringComparison.OrdinalIgnoreCase)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Osmium.System", "Osmium.exe")
+            : null;
+    }
+
     public static bool OwnsSystemService(string root)
     {
         string? image = Registry.GetValue(@"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\OsmiumSvc", "ImagePath", null) as string;
         if (string.IsNullOrWhiteSpace(image)) return false;
         image = Environment.ExpandEnvironmentVariables(image.Trim());
-        string executable = Path.Combine(root, "Osmium.exe");
+        string executable = SeparateServiceExecutable(root) ?? Path.Combine(root, "Osmium.exe");
         return image.Equals($"\"{executable}\" --service", StringComparison.OrdinalIgnoreCase) ||
             image.Equals($"{executable} --service", StringComparison.OrdinalIgnoreCase);
     }

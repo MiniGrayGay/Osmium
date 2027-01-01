@@ -30,7 +30,13 @@
   <data name="Preparing" xml:space="preserve"><value>正在准备安装</value></data>
   <data name="WebView" xml:space="preserve"><value>正在准备WebView2运行时</value></data>
   <data name="Backup" xml:space="preserve"><value>正在备份原有版本</value></data>
-  <data name="Copying" xml:space="preserve"><value>正在安装文件</value></data>
+  <data name="InstallingFile" xml:space="preserve"><value>正在安装{0}</value></data>
+  <data name="FilePercent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="OverallPercent" xml:space="preserve"><value>总进度 {0}%</value></data>
+  <data name="EstimatingTime" xml:space="preserve"><value>正在估算剩余时间</value></data>
+  <data name="SecondsLeft" xml:space="preserve"><value>剩余约{0}秒</value></data>
+  <data name="MinutesLeft" xml:space="preserve"><value>剩余约{0}分{1:00}秒</value></data>
+  <data name="HoursLeft" xml:space="preserve"><value>剩余约{0}小时{1}分</value></data>
   <data name="Service" xml:space="preserve"><value>正在注册后台服务</value></data>
   <data name="Drivers" xml:space="preserve"><value>正在安装驱动</value></data>
   <data name="RollingBack" xml:space="preserve"><value>正在恢复原有版本</value></data>

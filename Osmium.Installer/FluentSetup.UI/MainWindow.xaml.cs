@@ -72,6 +72,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             if (_ready) RootGrid.XamlRoot.Changed -= OnRootChanged;
+            EndFileProgress();
             _closed = true;
             if (!_finished) SendSelection("cancel");
             _pipe.Dispose();
@@ -170,7 +171,18 @@ public sealed partial class MainWindow : Window
         if (path.Length is < 4 or > 220 || !char.IsAsciiLetter(path[0]) || path[1] != ':' || path[2] != '\\' ||
             path[3..].Split('\\').Any(part => part.Length == 0 || part.EndsWith(' ') || part.EndsWith('.') ||
                 part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)) return false;
-        return !File.Exists(path) && new DriveInfo(path[..3]).DriveType is DriveType.Fixed or DriveType.Removable;
+        if (new DriveInfo(path[..3]).DriveType is not (DriveType.Fixed or DriveType.Removable)) return false;
+        for (var current = new DirectoryInfo(path); current is not null; current = current.Parent)
+        {
+            if (File.Exists(current.FullName) || current.LinkTarget is not null) return false;
+        }
+        return true;
+    }
+
+    private static bool IsWebViewCache(FileSystemInfo entry)
+    {
+        return entry is DirectoryInfo && entry.Name.Equals("Osmium.exe.WebView2", StringComparison.OrdinalIgnoreCase) &&
+               !entry.Attributes.HasFlag(FileAttributes.ReparsePoint);
     }
 
     private bool AcceptDirectory(string path)
@@ -182,8 +194,17 @@ public sealed partial class MainWindow : Window
                 ShowPathMessage("InvalidPath");
                 return false;
             }
-            if (!Directory.Exists(path) || File.Exists(Path.Combine(path, "Osmium.exe")) ||
-                !Directory.EnumerateFileSystemEntries(path).Any()) return true;
+            var directory = new DirectoryInfo(path);
+            if (!directory.Exists) return true;
+            var app = new FileInfo(Path.Combine(path, "Osmium.exe"));
+            if (app.Exists)
+            {
+                if (!app.Attributes.HasFlag(FileAttributes.ReparsePoint)) return true;
+                var host = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                    "Osmium.System", "Osmium.exe");
+                if (string.Equals(app.ResolveLinkTarget(true)?.FullName, host, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            if (directory.EnumerateFileSystemInfos().All(IsWebViewCache)) return true;
             ShowPathMessage("NotEmpty");
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)

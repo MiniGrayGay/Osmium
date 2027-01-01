@@ -299,7 +299,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serverPlanEdgeRegion => "CDN接入地区";
 
   @override
-  String get serverPlanMetricUnavailable => "不可用";
+  String get serverPlanEdgeCandidate => "CDN候选节点";
+
+  @override
+  String get serverPlanEdgeIndirect => "当前线路未提供公网节点地址";
+
+  @override
+  String get serverPlanEdgeUnverified => "未能验证CDN节点，请重试";
+
+  @override
+  String get serverPlanPingNoReply => "无应答";
+
+  @override
+  String get serverPlanMetricUnavailable => "未测得";
 
   @override
   String get serverPlanResponse => "API响应";

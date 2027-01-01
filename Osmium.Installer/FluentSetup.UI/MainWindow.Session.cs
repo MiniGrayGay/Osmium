@@ -48,7 +48,7 @@ public sealed partial class MainWindow
                 return;
             }
             PrimaryButton.IsEnabled = true;
-            byte[] buffer = new byte[256];
+            byte[] buffer = new byte[1024];
             while (!_closed && !_finished)
             {
                 int size = await _pipe.ReadAsync(buffer);
@@ -67,14 +67,12 @@ public sealed partial class MainWindow
     private void ShowStage(string message)
     {
         if (!_running) return;
-        if (message.StartsWith("copy:", StringComparison.Ordinal) && int.TryParse(message.AsSpan(5), out int percent))
+        if (message.StartsWith("copy:", StringComparison.Ordinal))
         {
-            Progress.IsIndeterminate = false;
-            Progress.Value = Math.Clamp(percent, 0, 100);
-            Percentage.Text = $"{Progress.Value}%";
-            StatusText.Text = GetString("Copying");
+            ReceiveFileProgress(message);
             return;
         }
+        EndFileProgress();
         string? key = message switch
         {
             "prepare" => "Preparing",
@@ -99,6 +97,7 @@ public sealed partial class MainWindow
 
     private void Finish(string result)
     {
+        EndFileProgress();
         _finished = true;
         _running = false;
         bool success = result is "done" or "restart" or "webviewWarning";

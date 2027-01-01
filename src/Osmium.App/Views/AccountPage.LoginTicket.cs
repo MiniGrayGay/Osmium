@@ -1,3 +1,4 @@
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Osmium.App.Services;
 using Osmium.Core.Models;
@@ -7,6 +8,7 @@ namespace Osmium.App.Views;
 public sealed partial class AccountPage
 {
     private bool _pendingLoginTicketBusy;
+    private (string Ticket, string State)? _confirmedLoginTicket;
 
     internal void TryHandlePendingLoginTicket()
     {
@@ -37,6 +39,32 @@ public sealed partial class AccountPage
         var acc = App.Engine.AccountService;
         try
         {
+            if (_confirmedLoginTicket != (ticket, state))
+            {
+                var confirm = new ContentDialog
+                {
+                    XamlRoot = XamlRoot,
+                    RequestedTheme = ActualTheme,
+                    Title = LocalizationService.GetString("Acc_LoginTicketConfirmTitle"),
+                    Content = new TextBlock
+                    {
+                        Text = LocalizationService.Format(
+                            "Acc_LoginTicketConfirmBodyFmt", acc.GetServiceBaseUri().ToString()),
+                        TextWrapping = TextWrapping.Wrap
+                    },
+                    PrimaryButtonText = LocalizationService.GetString("Acc_LoginTicketConfirmBtn"),
+                    CloseButtonText = LocalizationService.GetString("Dialog_Cancel"),
+                    DefaultButton = ContentDialogButton.Primary
+                };
+                var decision = await confirm.ShowAsync();
+                if (!IsLoaded || XamlRoot == null) return;
+                if (decision != ContentDialogResult.Primary)
+                {
+                    App.ClearPendingLoginTicket();
+                    return;
+                }
+                _confirmedLoginTicket = (ticket, state);
+            }
             var result = await acc.LoginWithTicketAsync(ticket, state);
             if (!IsLoaded || XamlRoot == null) return;
             if (result.RequiresCaptcha && result.Challenge != null)

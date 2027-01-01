@@ -794,6 +794,9 @@
   <data name="Acc_HistoryEmpty" xml:space="preserve"><value>最近1年内暂无登录记录</value></data>
   <data name="Acc_OtpSentFmt" xml:space="preserve"><value>验证码已发送至{0}，10分钟内有效</value></data>
   <data name="Acc_MsgLoginSuccess" xml:space="preserve"><value>账户登录成功</value></data>
+  <data name="Acc_LoginTicketConfirmTitle" xml:space="preserve"><value>使用登录链接登录？</value></data>
+  <data name="Acc_LoginTicketConfirmBodyFmt" xml:space="preserve"><value>使用浏览器中的登录链接登录 {0}？</value></data>
+  <data name="Acc_LoginTicketConfirmBtn" xml:space="preserve"><value>登录</value></data>
   <data name="Acc_MsgRegisterSuccess" xml:space="preserve"><value>账户注册并登录成功</value></data>
   <data name="Acc_MsgResetSuccess" xml:space="preserve"><value>密码重置成功，请使用新密码登录</value></data>
   <data name="Acc_MsgProfileUpdated" xml:space="preserve"><value>个人资料已更新</value></data>

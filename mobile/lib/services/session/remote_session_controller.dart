@@ -4215,6 +4215,19 @@ class RemoteSessionController extends ChangeNotifier {
     engine.sendUnicodeText(_sessionHandle, text);
   }
 
+  /// iOS decodes one frame at a time, so a 240 Hz host outruns it and frames
+  /// queue up behind the pointer. Frames past the panel's maximum rate are never
+  /// shown anyway. Android reports the current mode, not the maximum.
+  @visibleForTesting
+  static int streamFps(
+    int wanted, {
+    required int displayHz,
+    required bool capToDisplay,
+  }) => (capToDisplay && displayHz > 0 ? min(wanted, displayHz) : wanted).clamp(
+    OsmiumConstants.minStreamFps,
+    OsmiumConstants.maxStreamFps,
+  );
+
   OsmiumSettings _resolveVideoSettings() {
     final extended = _extendedDisplaySpec;
     final settings = _settings.forStreamSession(
@@ -4247,13 +4260,18 @@ class RemoteSessionController extends ChangeNotifier {
         (settings.desiredWidth, settings.desiredHeight),
       StreamDisplaySource.controller => (local.width, local.height),
     };
-    final fps = switch (settings.frameRateSource) {
+    final wantedFps = switch (settings.frameRateSource) {
       StreamDisplaySource.host =>
         hostHz > 0 ? hostHz : (extended?.refreshRate ?? 60),
       StreamDisplaySource.fixed => settings.desiredFps,
       StreamDisplaySource.controller =>
         hostHz > 0 ? min(local.refreshRate, hostHz) : local.refreshRate,
-    }.clamp(OsmiumConstants.minStreamFps, OsmiumConstants.maxStreamFps);
+    };
+    final fps = streamFps(
+      wantedFps,
+      displayHz: local.refreshRate,
+      capToDisplay: Platform.isIOS,
+    );
     final nativeBudget = settings.autoBitrate && width == 0 && height == 0;
     return settings.copyWith(
       desiredWidth: width,

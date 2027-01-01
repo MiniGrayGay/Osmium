@@ -40,6 +40,8 @@ class _Controller extends ChangeNotifier implements RemoteSessionController {
   void sendExternalMouseWheel({required double dx, required double dy}) =>
       wheels.add(Offset(dx, dy));
   @override
+  void Function(List<PencilTouch> touches, {required bool began})? onPencil;
+  @override
   void sendMouseButton(int button, bool isDown) => buttons.add((button, isDown));
   @override
   void sendAbsoluteMouse(double x, double y) => mouse.add(Offset(x, y));

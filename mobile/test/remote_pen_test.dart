@@ -1,0 +1,154 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:osmium_mobile/core/models/host_status.dart';
+import 'package:osmium_mobile/core/models/osmium_settings.dart';
+import 'package:osmium_mobile/services/session/remote_session_controller.dart';
+import 'package:osmium_mobile/ui/session/widgets/session_signals.dart';
+import 'package:osmium_mobile/ui/session/widgets/touch_control_layer.dart';
+import 'package:osmium_network/remote_ink.dart';
+
+class _Controller extends ChangeNotifier implements RemoteSessionController {
+  final touches = <(TouchPhase, double, double)>[];
+  final buttons = <(int, bool)>[];
+  final pen = <PenSample>[];
+
+  @override
+  HostSessionStatusDto get hostStatus =>
+      const HostSessionStatusDto(touchInput: true, penInput: true);
+  @override
+  SessionStatsSnapshot get stats => const SessionStatsSnapshot();
+  @override
+  final ValueNotifier<DisplaySwitchState?> displaySwitch = ValueNotifier(null);
+  @override
+  bool get viewOnly => false;
+  @override
+  bool get pointerCaptureActive => false;
+  @override
+  late final inkBoard = InkBoard((_) => true);
+  @override
+  void sendTouch(List<TouchContact> contacts) {
+    for (final c in contacts) {
+      touches.add((c.phase, c.x, c.y));
+    }
+  }
+
+  @override
+  void Function(List<PencilTouch> touches, {required bool began})? onPencil;
+  @override
+  void sendPen(List<PenSample> samples) => pen.addAll(samples);
+  @override
+  final ValueNotifier<Duration> trackpadContact = ValueNotifier(Duration.zero);
+  @override
+  void sendMouseButton(int button, bool isDown) => buttons.add((button, isDown));
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Signals implements SessionSignals {
+  _Signals(HostSessionStatusDto status) : hostStatus = ValueNotifier(status);
+
+  @override
+  final ValueNotifier<HostSessionStatusDto> hostStatus;
+  @override
+  final ValueNotifier<HostTextFocus> textFocus = ValueNotifier(HostTextFocus.none);
+  @override
+  final ValueNotifier<int> cursorShape = ValueNotifier(32512);
+  @override
+  final ValueNotifier<bool> showsControllerCursor = ValueNotifier(false);
+  @override
+  final ValueNotifier<SessionVideoInfo> video = ValueNotifier(
+    const SessionVideoInfo(size: Size(800, 600)),
+  );
+  @override
+  final ValueNotifier<int> revision = ValueNotifier(0);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Future<_Controller> _pump(WidgetTester tester) async {
+  final controller = _Controller();
+  await tester.pumpWidget(
+    MaterialApp(
+      home: TouchControlLayer(
+        controller: controller,
+        signals: _Signals(controller.hostStatus),
+        videoReveal: const AlwaysStoppedAnimation(1),
+        controlMode: ControlMode.directTouch,
+        sensitivity: 1,
+        precisionMouseAccelerationEnabled: false,
+        magnifierEnabled: false,
+        enableHaptics: false,
+        onUserInteraction: () {},
+      ),
+    ),
+  );
+  return controller;
+}
+
+void main() {
+  const spot = Offset(400, 300);
+
+  testWidgets('a pen stroke carries pressure and tilt and ignores the palm', (tester) async {
+    final c = await _pump(tester);
+    PointerEvent pen(int ms, {bool down = false, double x = 0}) {
+      final at = Duration(milliseconds: ms);
+      final pos = spot + Offset(x, 0);
+      const kind = PointerDeviceKind.stylus;
+      // Leaning 45 degrees to the right, pressed to the middle of the curve: 0.442
+      // on the glass, of which the barrel feels 0.313.
+      return down
+          ? PointerDownEvent(timeStamp: at, pointer: 9, kind: kind, position: pos,
+              pressure: 0.313, pressureMax: 1, tilt: 0.7854, orientation: -1.5708)
+          : PointerMoveEvent(timeStamp: at, pointer: 9, kind: kind, position: pos, pressureMax: 1);
+    }
+
+    await tester.sendEventToBinding(pen(1000, down: true));
+    final first = c.pen.single;
+    expect((first.phase, first.x), (PenPhase.down, 0.5));
+    expect(first.pressure, closeTo(512, 3));
+    expect((first.tiltX, first.tiltY), (45, 0));
+    final palm = await tester.startGesture(const Offset(600, 500));
+    await palm.moveBy(const Offset(40, 40));
+    await tester.sendEventToBinding(pen(1010, x: 40));
+    expect(c.pen.last.phase, PenPhase.move);
+    expect(c.pen.last.x, closeTo(0.55, 0.001));
+    await tester.sendEventToBinding(const PointerUpEvent(
+        timeStamp: Duration(milliseconds: 1020), pointer: 9, kind: PointerDeviceKind.stylus, position: spot));
+    await palm.up();
+    expect(c.pen.last.phase, PenPhase.up);
+    final sent = c.pen.length;
+    await tester.pump(const Duration(seconds: 1));
+    expect(c.pen, hasLength(sent));
+    expect([...c.touches, ...c.buttons], isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the samples of the device replace the coarser ones of Flutter', (tester) async {
+    final c = await _pump(tester);
+    PencilTouch touch(int ms, double x, double? force) => PencilTouch(
+        at: Duration(milliseconds: ms), position: spot + Offset(x, 0), force: force, tilt: 0, heading: 0);
+    PointerEvent at(int ms, double x) => PointerMoveEvent(
+        timeStamp: Duration(milliseconds: ms), pointer: 9, kind: PointerDeviceKind.stylus, position: spot + Offset(x, 0));
+
+    // They arrive before Flutter reports the press.
+    c.onPencil!([touch(1000, 0, null), touch(1004, 4, null)], began: true);
+    await tester.sendEventToBinding(PointerDownEvent(
+        timeStamp: const Duration(milliseconds: 1000), pointer: 9, kind: PointerDeviceKind.stylus, position: spot));
+    expect(c.pen.map((s) => s.phase), [PenPhase.down, PenPhase.move]);
+    expect(c.pen.first.pressure, lessThan(c.pen.last.pressure));
+
+    c.onPencil!([for (var i = 1; i <= 10; i++) touch(1004 + 4 * i, 4.0 + 4 * i, 0.442)], began: false);
+    await tester.sendEventToBinding(at(1044, 44));
+    expect(c.pen, hasLength(12));
+    expect(c.pen.last.pressure, closeTo(512, 3));
+
+    // The force is gone at once, but the line must not turn to a hair.
+    c.onPencil!([touch(1048, 48, 0)], began: false);
+    expect(c.pen.last.pressure, inInclusiveRange(350, 500));
+    await tester.sendEventToBinding(const PointerUpEvent(
+        timeStamp: Duration(milliseconds: 1048), pointer: 9, kind: PointerDeviceKind.stylus, position: spot));
+    expect(c.pen.last.phase, PenPhase.up);
+    await tester.pumpWidget(const SizedBox());
+  });
+}

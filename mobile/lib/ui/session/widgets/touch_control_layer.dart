@@ -16,6 +16,7 @@ import 'package:osmium_mobile/core/theme/osmium_theme.dart';
 import 'package:osmium_mobile/services/session/remote_session_controller.dart';
 import 'package:osmium_mobile/services/session/touch_input_router.dart';
 import 'package:osmium_mobile/ui/session/widgets/pointer_gestures.dart';
+import 'package:osmium_mobile/ui/session/widgets/remote_pen.dart';
 import 'package:osmium_mobile/ui/session/widgets/session_display_slide.dart';
 import 'package:osmium_mobile/ui/session/widgets/session_signals.dart';
 import 'package:osmium_mobile/ui/session/widgets/virtual_keyboard_overlay.dart'
@@ -256,6 +257,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
   double _scrollAccumY = 0.0;
   double _scrollAccumX = 0.0;
   int _physicalMouseButtons = 0;
+  late RemotePen _pen = RemotePen(send: widget.controller.sendPen);
 
   final ClickAligner _clicks = ClickAligner();
   late final TapDrag _trackpadDrag = TapDrag(
@@ -330,6 +332,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
     widget.signals.hostStatus.addListener(_handleHostDesktopChanged);
     widget.signals.revision.addListener(_checkPhysicalMouse);
     widget.controller.trackpadContact.addListener(_onTrackpadContact);
+    widget.controller.onPencil = _pen.sample;
     widget.keyboardCover?.addListener(_followKeyboard);
   }
 
@@ -357,6 +360,9 @@ class TouchControlLayerState extends State<TouchControlLayer>
       oldWidget.controller.trackpadContact.removeListener(_onTrackpadContact);
       widget.controller.trackpadContact.addListener(_onTrackpadContact);
       _pinch = TrackpadPinch(send: widget.controller.sendTouch);
+      oldWidget.controller.onPencil = null;
+      _pen = RemotePen(send: widget.controller.sendPen);
+      widget.controller.onPencil = _pen.sample;
       _input.releaseAll();
       _input = _createInputRouter(widget.controller);
     }
@@ -423,6 +429,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
     _clicks.reset();
     _inertia.stop();
     _pinch.stop();
+    _pen.cancel();
     _syncPhysicalMouseButtons(0);
     _fineMoveFadeTimer?.cancel();
     _isFineMoving = false;
@@ -437,6 +444,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.controller.trackpadContact.removeListener(_onTrackpadContact);
+    widget.controller.onPencil = null;
     _cancelGestures(widget.controller);
     _input.releaseAll();
     _zoomBadgeTimer?.cancel();
@@ -928,6 +936,13 @@ class TouchControlLayerState extends State<TouchControlLayer>
     _physicalMouseButtons = nextButtons;
   }
 
+  bool get _hostTakesPen {
+    final status = widget.controller.hostStatus;
+    return status.penInput &&
+        !status.requiresSecureDesktopInput &&
+        !widget.controller.viewOnly;
+  }
+
   void _onPointerHover(PointerHoverEvent e, Size viewport) {
     if (!_acceptsPointerEvents ||
         !_isPhysicalMouse(e) ||
@@ -1017,6 +1032,13 @@ class TouchControlLayerState extends State<TouchControlLayer>
     _inertia.stop();
     _pinch.stop();
     widget.onUserInteraction();
+    if (e.kind == PointerDeviceKind.stylus && _hostTakesPen) {
+      _cancelGestures(widget.controller);
+      final origin = e.position - e.localPosition;
+      _pen.down(e, (at) => _placeCursor(at - origin, viewport));
+      return;
+    }
+    if (e.kind == PointerDeviceKind.touch && _pen.rejectsTouch(e.timeStamp)) return;
     if (_isPhysicalMouse(e)) {
       if (widget.controller.pointerCaptureActive) return;
       _forgetTap();
@@ -1153,6 +1175,10 @@ class TouchControlLayerState extends State<TouchControlLayer>
 
   void _onPointerMove(PointerMoveEvent e, Size viewport) {
     if (!_acceptsPointerEvents) return;
+    if (_pen.owns(e)) {
+      _pen.move(e);
+      return;
+    }
     if (_isPhysicalMouse(e)) {
       if (widget.controller.pointerCaptureActive) return;
       if (!_clicks.holds(e.localPosition)) _pointAt(e.localPosition, viewport);
@@ -1287,6 +1313,10 @@ class TouchControlLayerState extends State<TouchControlLayer>
 
   void _onPointerUp(PointerUpEvent e, Size viewport) {
     if (!_acceptsPointerEvents) return;
+    if (_pen.owns(e)) {
+      _pen.up(e);
+      return;
+    }
     if (_isPhysicalMouse(e)) {
       if (widget.controller.pointerCaptureActive) return;
       _physicalMouseUp(e, viewport);
@@ -1356,6 +1386,10 @@ class TouchControlLayerState extends State<TouchControlLayer>
 
   void _onPointerCancel(PointerCancelEvent e, Size viewport) {
     if (!_acceptsPointerEvents) return;
+    if (_pen.owns(e)) {
+      _pen.cancel();
+      return;
+    }
     if (_isPhysicalMouse(e)) {
       _trackpadDrag.end();
       _clicks.reset();

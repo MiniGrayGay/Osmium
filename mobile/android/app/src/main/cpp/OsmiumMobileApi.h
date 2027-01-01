@@ -358,6 +358,14 @@ OSMIUM_MOBILE_API void OsmiumMobile_SendTouch(
     const uint8_t* contacts,
     int32_t count);
 
+// `samples` holds `count` (1..8) records laid out as protocol InputPenSample,
+// oldest first. Only for hosts reporting penInput.
+OSMIUM_MOBILE_API void OsmiumMobile_SendPen(
+    void* session,
+    uint16_t seq,
+    const uint8_t* samples,
+    int32_t count);
+
 OSMIUM_MOBILE_API void OsmiumMobile_SwitchDisplay(
     void* session,
     int32_t displayIndex);

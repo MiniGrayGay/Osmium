@@ -1981,7 +1981,7 @@
   <data name="Layouts_IconRejectedBody" xml:space="preserve"><value>你提交的按鍵配置圖標未通過審核，本次更改未發布。請在發布記錄中改用符合社群規範的圖標後重新提交。</value></data>
   <data name="Acc_AvatarReviewRejectedBody" xml:space="preserve"><value>你提交的頭像未通過審核，已保留原頭像。請選擇符合社群規範的清晰靜態圖片，在帳戶設定中重新上載。</value></data>
   <data name="MessageCenter_ShareTitle" xml:space="preserve"><value>收到新的按鍵配置</value></data>
-  <data name="MessageCenter_ShareBody" xml:space="preserve"><value>對方及你分享了按鍵配置「{0}」。</value></data>
+  <data name="MessageCenter_ShareBody" xml:space="preserve"><value>對方向你分享了按鍵配置「{0}」。</value></data>
   <data name="MessageCenter_ShareGuide" xml:space="preserve"><value>點選側欄的帳戶，開啟「按鍵配置範本 - 管理範本」，切換至收件匣。選擇配置，檢查按鍵後按「確認接收」。分享自傳送日起30天內有效。</value></data>
   <data name="MessageCenter_ShareAccepted" xml:space="preserve"><value>你已接收此配置，可在「我的範本」中查看。</value></data>
   <data name="MessageCenter_ShareSender" xml:space="preserve"><value>分享者</value></data>
@@ -2044,7 +2044,7 @@
   <data name="FastUpdate_DownloadInstaller" xml:space="preserve"><value>正在下載安裝程式</value></data>
   <data name="FastUpdate_CheckInstaller" xml:space="preserve"><value>正在驗證安裝程式</value></data>
   <data name="FastUpdate_LaunchInstaller" xml:space="preserve"><value>正在啟動安裝程式</value></data>
-  <data name="FastUpdate_InstallerInvalid" xml:space="preserve"><value>安裝程式及發布資料不符，已停止更新。請重新下載或聯絡管理員。</value></data>
+  <data name="FastUpdate_InstallerInvalid" xml:space="preserve"><value>安裝程式跟發布資料不符，已停止更新。請重新下載或聯絡管理員。</value></data>
   <data name="FastUpdate_InstallerPermission" xml:space="preserve"><value>安裝程式未啟動。請再試，並在系統提示時確認。</value></data>
   <data name="Acc_FactorEmailSend" xml:space="preserve"><value>以電郵接收驗證碼</value></data>
   <data name="Acc_FactorEmailResend" xml:space="preserve"><value>重新發送電郵驗證碼</value></data>
@@ -2218,7 +2218,7 @@
   <data name="Term_DownKey" xml:space="preserve"><value>↓</value></data>
   <data name="Steam_OfflineUnavailable" xml:space="preserve"><value>無法確認Steam已進入離線模式，請先在目標電腦登入並完成遊戲更新。</value></data>
   <data name="Gamepad_AxisConflict" xml:space="preserve"><value>多個搖桿或扳機使用相同的輸入軸，請檢查軸編號。</value></data>
-  <data name="Gamepad_MappingDeviceMismatch" xml:space="preserve"><value>按鍵映射及目前的手掣不符，請確認所選裝置和GUID。</value></data>
+  <data name="Gamepad_MappingDeviceMismatch" xml:space="preserve"><value>按鍵映射跟目前的手掣不符，請確認所選裝置和GUID。</value></data>
   <data name="Acc_PickerTitle" xml:space="preserve"><value>切換帳戶</value></data>
   <data name="Acc_PickerAdd" xml:space="preserve"><value>新增帳戶</value></data>
   <data name="Acc_PickerCurrent" xml:space="preserve"><value>目前的帳戶</value></data>
@@ -2283,7 +2283,7 @@
   <data name="CodeRef_Item_2005" xml:space="preserve"><value>帳戶已鎖定，請先解除鎖定。</value></data>
   <data name="CodeRef_Item_2006" xml:space="preserve"><value>帳戶已鎖定，無需再次鎖定。</value></data>
   <data name="CodeRef_Item_2007" xml:space="preserve"><value>帳戶未鎖定，無需解除鎖定。</value></data>
-  <data name="CodeRef_Item_2008" xml:space="preserve"><value>輸入的電郵地址及綁定的地址不符，請重新核對。</value></data>
+  <data name="CodeRef_Item_2008" xml:space="preserve"><value>輸入的電郵地址跟綁定的地址不符，請重新核對。</value></data>
   <data name="CodeRef_Item_2009" xml:space="preserve"><value>登入裝置數已達上限，請移除不再使用的裝置。</value></data>
   <data name="CodeRef_Item_2010" xml:space="preserve"><value>尚未登入或登入已失效，請重新登入。</value></data>
   <data name="CodeRef_Item_2011" xml:space="preserve"><value>對方裝置已封鎖此帳戶，請聯絡裝置擁有者。</value></data>
@@ -2397,10 +2397,10 @@
   <data name="CodeRef_Item_RP_2009" xml:space="preserve"><value>儲存物件內容衝突，請核對檔案摘要。</value></data>
   <data name="CodeRef_Item_RP_2101" xml:space="preserve"><value>Windows發布套件或版本格式有誤，請檢查檔案規格。</value></data>
   <data name="CodeRef_Item_RP_2102" xml:space="preserve"><value>壓縮檔內的路徑或檔案大小異常，請重新打包。</value></data>
-  <data name="CodeRef_Item_RP_2103" xml:space="preserve"><value>Windows程式架構及所選平台不符。</value></data>
+  <data name="CodeRef_Item_RP_2103" xml:space="preserve"><value>Windows程式架構跟所選平台不符。</value></data>
   <data name="CodeRef_Item_RP_2104" xml:space="preserve"><value>發布簽署服務尚未就緒，請檢查簽署設定。</value></data>
   <data name="CodeRef_Item_RP_2105" xml:space="preserve"><value>發布版本過舊或已有其他更改，請重新整理版本資料。</value></data>
-  <data name="CodeRef_Item_RP_2111" xml:space="preserve"><value>安裝套件格式及所選平台不符。</value></data>
+  <data name="CodeRef_Item_RP_2111" xml:space="preserve"><value>安裝套件格式跟所選平台不符。</value></data>
   <data name="CodeRef_Item_RP_2120" xml:space="preserve"><value>上載內容驗證失敗，請確認檔案完整後重新上載。</value></data>
   <data name="CodeRef_Item_RP_2121" xml:space="preserve"><value>檔案處理服務通訊或回應驗證失敗，請檢查處理服務。</value></data>
   <data name="CodeRef_Item_RP_3004" xml:space="preserve"><value>人機驗證未通過，請重新驗證。</value></data>

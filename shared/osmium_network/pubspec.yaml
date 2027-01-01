@@ -6,6 +6,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  osmium_legal:
+    path: ../osmium_legal
   crypto: ^3.0.8
   cryptography: ^2.9.0
   ffi: ^2.1.4

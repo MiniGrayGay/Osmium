@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'client_locale.dart';
+
 class ErrorCodeEntry {
   const ErrorCodeEntry(this.code, this.group, this.symbol, this.description);
 
@@ -26,7 +28,11 @@ class ErrorReference {
   ) async {
     final raw = await read('packages/osmium_network/assets/error_codes.json');
     final data = jsonDecode(raw) as Map<String, dynamic>;
-    final locale = language == 'zh' ? 'zh' : 'en';
+    final locale = switch (ClientLocale.match(language)) {
+      'zh-CN' => 'zh',
+      'en-US' || null => 'en',
+      final tag => tag,
+    };
     final texts = data['labels'] as Map<String, dynamic>;
     final labels = texts.map(
       (key, value) => MapEntry(key, value[locale] as String),

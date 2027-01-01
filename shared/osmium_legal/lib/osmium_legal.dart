@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:flutter/cupertino.dart';
 
+import 'agreement_labels.dart';
+
 class AgreementGate extends Interceptor with ChangeNotifier {
   AgreementGate(this._http) {
     _http.interceptors.add(this);
@@ -210,15 +212,15 @@ class AgreementPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
-    final labels = zh
-        ? const ['用户服务协议', '隐私政策', '跨境传输告知书', '第三方及接收方清单']
-        : const [
-            'Terms of Service',
-            'Privacy Policy',
-            'Cross-border transfers',
-            'Third parties and recipients',
-          ];
+    final locale = Localizations.localeOf(context);
+    final copy = AgreementLabels.of(locale);
+    final labels = [
+      copy['terms']!,
+      copy['privacy']!,
+      copy['notice']!,
+      copy['list']!,
+    ];
+    final intro = copy['agree']!;
     final style = TextStyle(fontSize: 13, color: foreground, height: 1.35);
     Future<void> read(int index) async {
       try {
@@ -229,15 +231,11 @@ class AgreementPanel extends StatelessWidget {
         await showCupertinoDialog<void>(
           context: context,
           builder: (c) => CupertinoAlertDialog(
-            content: Text(
-              zh
-                  ? '无法打开协议，请稍后重试。'
-                  : 'Unable to open the document. Please try again.',
-            ),
+            content: Text(copy['openError']!),
             actions: [
               CupertinoDialogAction(
                 onPressed: () => Navigator.pop(c),
-                child: Text(zh ? '确定' : 'OK'),
+                child: Text(copy['ok']!),
               ),
             ],
           ),
@@ -276,9 +274,13 @@ class AgreementPanel extends StatelessWidget {
     Widget combinedAgreement(AgreementCheckboxBuilder builder) {
       final enabled = gate.ready && !busy;
       final checked = gate.accepted;
-      final intro = zh ? '我已阅读并同意' : 'I agree to the';
-      final join = zh ? '与' : 'and';
-      final label = [intro, labels[0], join, labels[1]].join(zh ? '' : ' ');
+      final join = copy['join']!;
+      final label = [
+        intro,
+        labels[0],
+        join,
+        labels[1],
+      ].join(const {'zh', 'ja'}.contains(locale.languageCode) ? '' : ' ');
       void change(bool? value) => gate.setCombinedConsent(value == true);
       final toggle = enabled ? () => change(!checked) : null;
 
@@ -349,7 +351,7 @@ class AgreementPanel extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 5,
             children: [
-              Text(zh ? '我已阅读并同意' : 'I agree to the', style: style),
+              Text(intro, style: style),
               link(index),
             ],
           ),
@@ -378,18 +380,10 @@ class AgreementPanel extends StatelessWidget {
           CupertinoButton(
             padding: EdgeInsets.zero,
             onPressed: () => gate.load(),
-            child: Text(
-              zh ? '协议加载失败，点击重试' : 'Documents unavailable. Retry',
-              style: style,
-            ),
+            child: Text(copy['loadError']!, style: style),
           )
         else if (gate._changed)
-          Text(
-            zh
-                ? '协议已更新，请重新确认。'
-                : 'Documents updated. Review and confirm again.',
-            style: style,
-          ),
+          Text(copy['updated']!, style: style),
       ],
     );
   }

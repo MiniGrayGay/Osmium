@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
+import 'package:osmium_legal/agreement_labels.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 Future<bool> openAgreementWebView(
@@ -99,7 +100,7 @@ class _AgreementReaderState extends State<_AgreementReader> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
-    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    final copy = AgreementLabels.of(Localizations.localeOf(context));
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: ColoredBox(
@@ -130,7 +131,7 @@ class _AgreementReaderState extends State<_AgreementReader> {
                       child: Icon(
                         Icons.close_rounded,
                         color: CupertinoColors.black,
-                        semanticLabel: zh ? '关闭' : 'Close',
+                        semanticLabel: copy['close']!,
                       ),
                     ),
                   ],
@@ -156,7 +157,7 @@ class _AgreementReaderState extends State<_AgreementReader> {
                         child: CupertinoButton(
                           onPressed: _load,
                           child: Text(
-                            zh ? '协议加载失败，点击重试' : 'Document unavailable. Retry',
+                            copy['loadError']!,
                             style: const TextStyle(
                               color: CupertinoColors.black,
                             ),

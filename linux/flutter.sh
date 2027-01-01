@@ -56,7 +56,7 @@ elif [[ -L "$project/test" ]]; then
 fi
 
 # Keep Flutter-generated files in the build workspace and native sources in linux/.
-for name in CMakeLists.txt engine runner; do
+for name in CMakeLists.txt cli engine runner; do
   ln -sfnT -- "$platform/$name" "$project/linux/$name"
 done
 ln -sfnT -- "$platform/flutter/CMakeLists.txt" "$project/linux/flutter/CMakeLists.txt"

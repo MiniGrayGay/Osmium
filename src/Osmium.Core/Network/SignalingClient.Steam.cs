@@ -20,6 +20,7 @@ public sealed partial class SignalingClient
             message.Deserialize<SteamQuery>(JsonOpts) is not { } query ||
             query.Action is not ("list" or "detail") || query.Page is < 1 or > 500 ||
             query.Query is not { Length: <= 80 } || query.Language is not ("zh" or "en") ||
+            (query.Locale != null && !ClientLanguage.Supported.Contains(query.Locale, StringComparer.Ordinal)) ||
             (query.Action == "detail" && !SteamShortcut.IsId(query.AppId))) return;
         string requestId = id.GetString()!;
         string token = _ltoken;

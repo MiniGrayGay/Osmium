@@ -193,7 +193,7 @@ internal static class SteamLibrary
         {
             var entry = await ResolveAsync(query.AppId, ct).ConfigureAwait(false);
             if (entry == null) return SteamLibraryPage.Failure("STEAM_GAME_MISSING");
-            var game = await SteamDetails.LoadAsync(entry, query.Language, ct).ConfigureAwait(false);
+            var game = await SteamDetails.LoadAsync(entry, query.Locale ?? query.Language, ct).ConfigureAwait(false);
             return new([game], 1, 1);
         }
         var text = query.Query.Trim();

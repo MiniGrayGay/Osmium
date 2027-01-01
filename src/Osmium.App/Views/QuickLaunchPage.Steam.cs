@@ -150,7 +150,7 @@ public sealed partial class QuickLaunchPage
             try
             {
                 var data = await App.Engine.QuickLaunch.GetSteamPageAsync(host,
-                    new SteamQuery("detail", game.Id, Language: SteamLanguage), lifetime.Token);
+                    new SteamQuery("detail", game.Id, Language: SteamLanguage, Locale: LocalizationService.ActiveLanguage), lifetime.Token);
                 if (!Valid()) return;
                 if (data.Games is not [var installed] || installed.Id != game.Id)
                 {
@@ -209,7 +209,7 @@ public sealed partial class QuickLaunchPage
         try
         {
             var result = await App.Engine.QuickLaunch.GetSteamPageAsync(entry.DeviceId,
-                new SteamQuery("detail", id, Language: SteamLanguage), read.Token);
+                new SteamQuery("detail", id, Language: SteamLanguage, Locale: LocalizationService.ActiveLanguage), read.Token);
             if (read != _steamDetails) return;
             if (result.Games is not [var game] || game.Id != id)
             {

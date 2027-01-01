@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Osmium.Core.Services;
 
-public sealed record SteamQuery(string Action, string AppId = "", int Page = 1, string Query = "", bool Refresh = false, string Language = "zh");
+public sealed record SteamQuery(string Action, string AppId = "", int Page = 1, string Query = "", bool Refresh = false, string Language = "zh", string? Locale = null);
 
 public sealed record SteamGame(
     string Id, string Name, string Build, long Size, string? Version = null,

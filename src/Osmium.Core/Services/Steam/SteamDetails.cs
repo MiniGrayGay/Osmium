@@ -23,6 +23,22 @@ internal static class SteamDetails
 
     internal static Task<SteamGame> LoadAsync(SteamInstallation install, string language, CancellationToken ct)
     {
+        language = ClientLanguage.Match(language) switch
+        {
+            "zh-CN" => "schinese",
+            "zh-TW" or "zh-HK" => "tchinese",
+            "de-DE" => "german",
+            "es-ES" => "spanish",
+            "es-MX" => "latam",
+            "fr-FR" => "french",
+            "id-ID" => "indonesian",
+            "it-IT" => "italian",
+            "ja-JP" => "japanese",
+            "ko-KR" => "koreana",
+            "pt-BR" => "brazilian",
+            "ru-RU" => "russian",
+            _ => "english"
+        };
         var key = (install.Game.Id, install.Game.Build, language);
         lock (Cache)
         {
@@ -75,8 +91,7 @@ internal static class SteamDetails
         if (!SteamShortcut.IsId(id)) return new();
         try
         {
-            string lang = language == "en" ? "english" : "schinese";
-            var bytes = await Http.GetByteArrayAsync("https://store.steampowered.com/api/appdetails?appids=" + id + "&l=" + lang, ct)
+            var bytes = await Http.GetByteArrayAsync("https://store.steampowered.com/api/appdetails?appids=" + id + "&l=" + language, ct)
                 .ConfigureAwait(false);
             using var doc = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 24 });
             if (!doc.RootElement.TryGetProperty(id, out var app) || !app.GetProperty("success").GetBoolean()) return new();
@@ -169,10 +184,9 @@ internal static class SteamDetails
                     return stem.Length == 40 && stem.All(char.IsAsciiHexDigit);
                 }));
             }
-            string locale = language == "en" ? "english" : "schinese";
             foreach (var kind in new[] { "header", "library_hero" })
             {
-                foreach (var variant in new[] { kind + "_" + locale, kind, kind + "_english", kind + "_schinese" }.Distinct())
+                foreach (var variant in new[] { kind + "_" + language, kind, kind + "_english", kind + "_schinese" }.Distinct())
                 {
                     names.Add(Path.Combine(dir, variant + ".jpg"));
                     names.Add(Path.Combine(cache, id + "_" + variant + ".jpg"));

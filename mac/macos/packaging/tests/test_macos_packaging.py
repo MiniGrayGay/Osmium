@@ -110,6 +110,8 @@ class MacOSPackagingContractTests(unittest.TestCase):
         self.assertIn("requestQrVerifyChallenge", qr_sheet)
         self.assertIn("confirmMobileQrLogin", qr_sheet)
         self.assertIn("qrConfirmCooldown", qr_sheet)
+        self.assertIn("bool _submitting = false;", qr_sheet)
+        self.assertIn("!_resolvedOnServer && !_submitting", qr_sheet)
 
     def test_cli_helper_entitlements_allow_network_and_match_app_keychain_group(self) -> None:
         with CLI_ENTITLEMENTS.open("rb") as stream:

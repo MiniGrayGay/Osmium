@@ -38,6 +38,7 @@ class _QrLoginConfirmSheetState extends ConsumerState<QrLoginConfirmSheet> {
   Timer? _cooldownTimer;
   int _cooldownSec = _minimumCooldownSec;
   bool _resolvedOnServer = false;
+  bool _submitting = false;
 
   @override
   void initState() {
@@ -51,7 +52,7 @@ class _QrLoginConfirmSheetState extends ConsumerState<QrLoginConfirmSheet> {
   void dispose() {
     _cooldownTimer?.cancel();
     final ticket = _ticket;
-    if (ticket != null && !_resolvedOnServer) {
+    if (ticket != null && !_resolvedOnServer && !_submitting) {
       _resolvedOnServer = true;
       unawaited(
         ref.read(accountServiceProvider).confirmMobileQrLogin(
@@ -163,9 +164,11 @@ class _QrLoginConfirmSheetState extends ConsumerState<QrLoginConfirmSheet> {
     final ticket = _ticket;
     if (ticket == null ||
         _cooldownSec > 0 ||
-        _stage != _QrConfirmStage.awaitingConfirm) {
+        _stage != _QrConfirmStage.awaitingConfirm ||
+        _submitting) {
       return;
     }
+    _submitting = true;
     setState(() {
       _stage = _QrConfirmStage.submitting;
       _error = null;
@@ -176,6 +179,7 @@ class _QrLoginConfirmSheetState extends ConsumerState<QrLoginConfirmSheet> {
           approve: true,
         );
     if (!mounted) return;
+    _submitting = false;
     if (result.ok) {
       _resolvedOnServer = true;
       _cooldownTimer?.cancel();
@@ -198,6 +202,7 @@ class _QrLoginConfirmSheetState extends ConsumerState<QrLoginConfirmSheet> {
   }
 
   Future<void> _cancel() async {
+    if (_submitting) return;
     final ticket = _ticket;
     if (ticket != null && !_resolvedOnServer) {
       _resolvedOnServer = true;

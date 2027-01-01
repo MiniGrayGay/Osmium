@@ -61,7 +61,7 @@ class LinuxBrokerHandler {
     final allowed = switch (command) {
       'account' || 'account.whoami' => {'command', 'json'},
       'account.login-key' => {
-        'command', 'login_key', 'code', 'json', 'accept_agreements'
+        'command', 'login_key', 'code', 'json', 'accept_agreements', 'factor'
       },
       'account.login-ticket' => {
         'command', 'ticket', 'state', 'json', 'accept_agreements'
@@ -101,6 +101,7 @@ class LinuxBrokerHandler {
     _account.agreements.setCombinedConsent(true);
     final key = request['login_key']?.toString().trim() ?? '';
     final code = request['code']?.toString().trim() ?? '';
+    final email = request['factor']?.toString() == 'email';
     if (key.isEmpty) return _failure('missing_login_key');
     var result = await _account.loginWithKey(
       loginKey: key,
@@ -112,6 +113,7 @@ class LinuxBrokerHandler {
       result = await _account.verifyTwoFaLogin(
         twoFaToken: result.twoFaToken,
         code: code,
+        email: email,
       );
     }
     if (!result.ok || !_account.isLoggedIn || _account.session == null) {

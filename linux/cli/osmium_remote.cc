@@ -407,7 +407,9 @@ std::string RequestId() {
 void PrintUsage() {
   std::cerr << "Usage: osmium-remote account --json\n"
             << "       osmium-remote account login-key --key-stdin"
-               " [--code-stdin] --accept-agreements --json\n";
+               " [--code-stdin|--email-code-stdin] --accept-agreements --json\n"
+            << "       osmium-remote account login-ticket --ticket-stdin --state-stdin"
+               " --accept-agreements --json\n";
 }
 
 bool IsFailureResponse(const std::string& response) {
@@ -433,31 +435,59 @@ int main(int argc, char** argv) {
 
   bool json = false;
   bool login_key = false;
+  bool login_ticket = false;
   bool key_stdin = false;
   bool code_stdin = false;
+  bool email_code_stdin = false;
+  bool ticket_stdin = false;
+  bool state_stdin = false;
   bool accept_agreements = false;
   for (int i = 2; i < argc; ++i) {
     const std::string option(argv[i]);
     if (option == "--json") json = true;
     else if (option == "login-key") login_key = true;
+    else if (option == "login-ticket") login_ticket = true;
     else if (option == "--key-stdin") key_stdin = true;
     else if (option == "--code-stdin") code_stdin = true;
+    else if (option == "--email-code-stdin") email_code_stdin = true;
+    else if (option == "--ticket-stdin") ticket_stdin = true;
+    else if (option == "--state-stdin") state_stdin = true;
     else if (option == "--accept-agreements") accept_agreements = true;
     else {
       PrintUsage();
       return 2;
     }
   }
-  if (!json || (login_key && (!key_stdin || !accept_agreements)) ||
-      (!login_key && (key_stdin || code_stdin || accept_agreements))) {
+  const bool whoami = !login_key && !login_ticket;
+  if (!json || (login_key && login_ticket) ||
+      (login_key && (!key_stdin || !accept_agreements || (code_stdin && email_code_stdin))) ||
+      (login_ticket && (!ticket_stdin || !state_stdin || !accept_agreements ||
+                        key_stdin || code_stdin || email_code_stdin)) ||
+      (whoami && (key_stdin || code_stdin || email_code_stdin || ticket_stdin ||
+                  state_stdin || accept_agreements))) {
     PrintUsage();
     return 2;
   }
 
   std::string request;
-  if (!login_key) {
+  if (whoami) {
     request = "{\"command\":\"account\",\"json\":true,\"request_id\":\"" +
               RequestId() + "\"}";
+  } else if (login_ticket) {
+    std::string ticket;
+    std::string state;
+    if (!ReadSecretLine(&ticket) || !ReadSecretLine(&state)) {
+      SecureClear(&ticket);
+      SecureClear(&state);
+      std::cerr << "login ticket and state must be provided on stdin\n";
+      return 2;
+    }
+    request = "{\"command\":\"account.login-ticket\",\"ticket\":\"" +
+              JsonEscape(ticket) + "\",\"state\":\"" + JsonEscape(state) +
+              "\",\"json\":true,\"accept_agreements\":true,\"request_id\":\"" +
+              RequestId() + "\"}";
+    SecureClear(&ticket);
+    SecureClear(&state);
   } else {
     std::string key;
     if (!ReadSecretLine(&key)) {
@@ -466,7 +496,7 @@ int main(int argc, char** argv) {
       return 2;
     }
     std::string code;
-    if (code_stdin && !ReadSecretLine(&code)) {
+    if ((code_stdin || email_code_stdin) && !ReadSecretLine(&code)) {
       // A caller may pass --code-stdin for passwordless accounts that never
       // reach two-factor verification. Leave the inline code empty and let
       // the broker report whether a code is actually required.
@@ -474,8 +504,9 @@ int main(int argc, char** argv) {
     }
     request = "{\"command\":\"account.login-key\",\"login_key\":\"" +
               JsonEscape(key) + "\",\"code\":\"" + JsonEscape(code) +
-              "\",\"json\":true,\"accept_agreements\":true,\"request_id\":\"" +
-              RequestId() + "\"}";
+              "\",\"json\":true,\"accept_agreements\":true";
+    if (email_code_stdin) request += ",\"factor\":\"email\"";
+    request += ",\"request_id\":\"" + RequestId() + "\"}";
     SecureClear(&key);
     SecureClear(&code);
   }

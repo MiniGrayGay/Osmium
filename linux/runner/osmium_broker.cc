@@ -295,8 +295,14 @@ bool ValidatePayloadSchema(std::string_view json) {
     return keys.size() == 3 && json_flag;
   }
   if (*command == "account.login-key") {
-    return keys.size() == 6 && json_flag && agreements_flag &&
-        string_keys.contains("login_key") && string_keys.contains("code");
+    if (!(json_flag && agreements_flag &&
+          string_keys.contains("login_key") && string_keys.contains("code"))) {
+      return false;
+    }
+    if (keys.size() == 6) return true;
+    if (keys.size() != 7 || !string_keys.contains("factor")) return false;
+    const auto factor = JsonStringField(json, "factor");
+    return factor && *factor == "email";
   }
   if (*command == "account.login-ticket") {
     return keys.size() == 6 && json_flag && agreements_flag &&

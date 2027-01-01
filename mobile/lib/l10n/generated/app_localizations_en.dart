@@ -59,31 +59,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanUnknownDelay => "Unavailable";
 
   @override
-  String get serverPlanTitle => "Choose a server";
+  String get serverPlanTitle => "Choose a connection";
 
   @override
-  String get serverPlanSubtitle => "Both official servers share your account and devices. Switch anytime in Settings.";
+  String get serverPlanSubtitle => "Both routes use the same account and device list. You can switch in Settings at any time.";
 
   @override
-  String get serverPlanOptimized => "Mainland China & Global";
+  String get serverPlanOptimized => "Mainland China route";
 
   @override
-  String get serverPlanInternational => "International";
+  String get serverPlanInternational => "International route";
 
   @override
-  String get serverPlanOptimizedDetail => "Mainland China CDN with enhanced routes for Hong Kong, Macao and parts of Asia Pacific, excluding Taiwan.";
+  String get serverPlanOptimizedDetail => "Available worldwide, with local CDN acceleration in mainland China and optimized connections for Hong Kong and Macao.";
 
   @override
-  String get serverPlanInternationalDetail => "Optimized for Asia Pacific including Taiwan, the western US and Europe. No mainland China CDN.";
+  String get serverPlanInternationalDetail => "Optimized for Asia Pacific, including Taiwan, as well as the western US and Europe. No local CDN in mainland China.";
 
   @override
-  String get serverPlanSelect => "Select server";
+  String get serverPlanSelect => "Use this route";
 
   @override
   String get serverPlanCurrent => "In use";
 
   @override
-  String get serverPlanChange => "Switch server";
+  String get serverPlanChange => "Switch connection";
 
   @override
   String get serverPlanCustom => "Custom address";
@@ -176,19 +176,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanInvalid => "Unexpected response";
 
   @override
-  String get serverPlanOffline => "Neither server is reachable right now. Try again or save your choice for later.";
+  String get serverPlanOffline => "Neither route is reachable. Check again or save your choice for later.";
 
   @override
   String get serverPlanSplit => "The routes use different network exits. Split routing may account for the difference.";
 
   @override
-  String get serverPlanWarnIntl => "International access";
+  String get serverPlanWarnIntl => "Use the international route?";
 
   @override
-  String get serverPlanWarnIntlBody => "The international server has no mainland China CDN. Connections from mainland China may be slower or less reliable.";
+  String get serverPlanWarnIntlBody => "This route has no local CDN in mainland China. Connections from there may be slower or less reliable.";
 
   @override
-  String get serverPlanWarnProxy => "Network routing";
+  String get serverPlanWarnProxy => "Possible routing detour";
 
   @override
   String get serverPlanWarnProxyBody => "Network requests are leaving through different regions. If you use a rule-based proxy, consider adding api.osmium.org.cn to your direct connection list.";
@@ -197,13 +197,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanWarnSlow => "Connection quality";
 
   @override
-  String get serverPlanWarnSlowBody => "This route is slow or unstable. Sign-in and device list loading may take longer.";
+  String get serverPlanWarnSlowBody => "This connection is slow or unstable. Signing in and loading devices may take longer.";
 
   @override
   String get serverPlanWarnUnavailable => "Connection unavailable";
 
   @override
-  String get serverPlanWarnUnavailableBody => "This server is unavailable. The other server is reachable. You can save this choice and try again later.";
+  String get serverPlanWarnUnavailableBody => "This route is unreachable. You can use the other route or save this choice and try again later.";
 
   @override
   String get serverPlanProceed => "Continue";
@@ -224,7 +224,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanPrivacy => "This page checks the network region with several services. Diagnostic results do not include IP addresses.";
 
   @override
-  String get serverPlanSummary => "Choose an official or custom server";
+  String get serverPlanSummary => "Connections";
 
   @override
   String get serverPlanMs => "ms";

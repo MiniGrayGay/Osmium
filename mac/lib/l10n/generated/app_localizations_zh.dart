@@ -59,31 +59,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serverPlanUnknownDelay => "暂无数据";
 
   @override
-  String get serverPlanTitle => "选择服务器";
+  String get serverPlanTitle => "选择服务线路";
 
   @override
-  String get serverPlanSubtitle => "两个官方入口共享账户和设备，稍后可在设置中切换。";
+  String get serverPlanSubtitle => "两条线路共用同一账号和设备列表，可随时在设置中切换。";
 
   @override
-  String get serverPlanOptimized => "中国大陆兼全球优化";
+  String get serverPlanOptimized => "大陆加速";
 
   @override
-  String get serverPlanInternational => "国际服务器";
+  String get serverPlanInternational => "国际加速";
 
   @override
-  String get serverPlanOptimizedDetail => "提供中国大陆CDN加速，重点优化香港、澳门及部分亚太地区，不含台湾。";
+  String get serverPlanOptimizedDetail => "支持全球访问。中国大陆使用本地CDN加速，香港和澳门的连接也有优化。";
 
   @override
-  String get serverPlanInternationalDetail => "重点优化亚太地区（含台湾）、美国西部和欧洲，不提供中国大陆CDN加速。";
+  String get serverPlanInternationalDetail => "为台湾等亚太地区、美国西部和欧洲优化。中国大陆访问时不使用本地CDN。";
 
   @override
-  String get serverPlanSelect => "选择此服务器";
+  String get serverPlanSelect => "使用此线路";
 
   @override
   String get serverPlanCurrent => "正在使用";
 
   @override
-  String get serverPlanChange => "切换服务器";
+  String get serverPlanChange => "切换线路";
 
   @override
   String get serverPlanCustom => "自定义地址";
@@ -176,19 +176,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serverPlanInvalid => "响应异常";
 
   @override
-  String get serverPlanOffline => "两个入口暂时都无法连接。可重新比较，或先保存选择。";
+  String get serverPlanOffline => "两条线路暂时都无法连接。可以重新比较，也可以先保存选择。";
 
   @override
   String get serverPlanSplit => "各线路的网络出口不同，可能与网络分流有关。";
 
   @override
-  String get serverPlanWarnIntl => "国际服务器访问提醒";
+  String get serverPlanWarnIntl => "仍要使用国际加速吗？";
 
   @override
-  String get serverPlanWarnIntlBody => "国际服务器没有中国大陆CDN加速。在中国大陆网络下，可能出现延迟较高或连接不稳定的情况。";
+  String get serverPlanWarnIntlBody => "这条线路不使用中国大陆的CDN，在大陆访问时可能延迟较高或连接不稳定。";
 
   @override
-  String get serverPlanWarnProxy => "网络分流提示";
+  String get serverPlanWarnProxy => "线路绕行提醒";
 
   @override
   String get serverPlanWarnProxyBody => "网络出口与服务器收到的请求来自不同地区。若您使用规则代理，可将api.osmium.org.cn加入直连列表，减少绕行。";
@@ -197,13 +197,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serverPlanWarnSlow => "线路质量提示";
 
   @override
-  String get serverPlanWarnSlowBody => "此入口响应较慢或连接不稳定，可能影响登录和设备列表加载。";
+  String get serverPlanWarnSlowBody => "这条线路响应较慢或连接不稳定，可能影响登录和设备列表加载。";
 
   @override
   String get serverPlanWarnUnavailable => "暂时无法连接";
 
   @override
-  String get serverPlanWarnUnavailableBody => "此入口暂时无法连接，另一个入口可用。您仍可保存此选择，稍后重试。";
+  String get serverPlanWarnUnavailableBody => "当前无法连接这条线路。另一条线路可用，也可以先保存选择，稍后重试。";
 
   @override
   String get serverPlanProceed => "继续使用";
@@ -224,7 +224,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serverPlanPrivacy => "打开此页时会向多个网络服务查询出口地区。诊断结果不包含IP地址。";
 
   @override
-  String get serverPlanSummary => "选择官方入口或配置自建服务器";
+  String get serverPlanSummary => "服务线路";
 
   @override
   String get serverPlanMs => "毫秒";

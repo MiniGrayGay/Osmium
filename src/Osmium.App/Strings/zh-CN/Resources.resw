@@ -280,15 +280,15 @@
   <data name="ServerPlan_Never" xml:space="preserve"><value>网络诊断只在此页面显示，不会修改代理设置。</value></data>
   <data name="ServerPlan_Closed" xml:space="preserve"><value>关闭</value></data>
   <data name="ServerPlan_UnknownDelay" xml:space="preserve"><value>暂无数据</value></data>
-  <data name="ServerPlan_Title" xml:space="preserve"><value>选择服务器</value></data>
-  <data name="ServerPlan_Subtitle" xml:space="preserve"><value>两个官方入口共享账户和设备，稍后可在设置中切换。</value></data>
-  <data name="ServerPlan_Optimized" xml:space="preserve"><value>中国大陆兼全球优化</value></data>
-  <data name="ServerPlan_International" xml:space="preserve"><value>国际服务器</value></data>
-  <data name="ServerPlan_OptimizedDetail" xml:space="preserve"><value>提供中国大陆CDN加速，重点优化香港、澳门及部分亚太地区，不含台湾。</value></data>
-  <data name="ServerPlan_InternationalDetail" xml:space="preserve"><value>重点优化亚太地区（含台湾）、美国西部和欧洲，不提供中国大陆CDN加速。</value></data>
-  <data name="ServerPlan_Select" xml:space="preserve"><value>选择此服务器</value></data>
+  <data name="ServerPlan_Title" xml:space="preserve"><value>选择服务线路</value></data>
+  <data name="ServerPlan_Subtitle" xml:space="preserve"><value>两条线路共用同一账号和设备列表，可随时在设置中切换。</value></data>
+  <data name="ServerPlan_Optimized" xml:space="preserve"><value>大陆加速</value></data>
+  <data name="ServerPlan_International" xml:space="preserve"><value>国际加速</value></data>
+  <data name="ServerPlan_OptimizedDetail" xml:space="preserve"><value>支持全球访问。中国大陆使用本地CDN加速，香港和澳门的连接也有优化。</value></data>
+  <data name="ServerPlan_InternationalDetail" xml:space="preserve"><value>为台湾等亚太地区、美国西部和欧洲优化。中国大陆访问时不使用本地CDN。</value></data>
+  <data name="ServerPlan_Select" xml:space="preserve"><value>使用此线路</value></data>
   <data name="ServerPlan_Current" xml:space="preserve"><value>正在使用</value></data>
-  <data name="ServerPlan_Change" xml:space="preserve"><value>切换服务器</value></data>
+  <data name="ServerPlan_Change" xml:space="preserve"><value>切换线路</value></data>
   <data name="ServerPlan_Custom" xml:space="preserve"><value>自定义地址</value></data>
   <data name="ServerPlan_CustomTitle" xml:space="preserve"><value>自定义服务器</value></data>
   <data name="ServerPlan_CustomHint" xml:space="preserve"><value>请输入可信服务器的HTTPS地址或域名。切换到自建服务器后需单独登录。</value></data>
@@ -319,23 +319,23 @@
   <data name="ServerPlan_Service" xml:space="preserve"><value>服务暂不可用</value></data>
   <data name="ServerPlan_Network" xml:space="preserve"><value>连接失败</value></data>
   <data name="ServerPlan_Invalid" xml:space="preserve"><value>响应异常</value></data>
-  <data name="ServerPlan_Offline" xml:space="preserve"><value>两个入口暂时都无法连接。可重新比较，或先保存选择。</value></data>
+  <data name="ServerPlan_Offline" xml:space="preserve"><value>两条线路暂时都无法连接。可以重新比较，也可以先保存选择。</value></data>
   <data name="ServerPlan_Split" xml:space="preserve"><value>各线路的网络出口不同，可能与网络分流有关。</value></data>
-  <data name="ServerPlan_WarnIntl" xml:space="preserve"><value>国际服务器访问提醒</value></data>
-  <data name="ServerPlan_WarnIntlBody" xml:space="preserve"><value>国际服务器没有中国大陆CDN加速。在中国大陆网络下，可能出现延迟较高或连接不稳定的情况。</value></data>
-  <data name="ServerPlan_WarnProxy" xml:space="preserve"><value>网络分流提示</value></data>
+  <data name="ServerPlan_WarnIntl" xml:space="preserve"><value>仍要使用国际加速吗？</value></data>
+  <data name="ServerPlan_WarnIntlBody" xml:space="preserve"><value>这条线路不使用中国大陆的CDN，在大陆访问时可能延迟较高或连接不稳定。</value></data>
+  <data name="ServerPlan_WarnProxy" xml:space="preserve"><value>线路绕行提醒</value></data>
   <data name="ServerPlan_WarnProxyBody" xml:space="preserve"><value>网络出口与服务器收到的请求来自不同地区。若您使用规则代理，可将api.osmium.org.cn加入直连列表，减少绕行。</value></data>
   <data name="ServerPlan_WarnSlow" xml:space="preserve"><value>线路质量提示</value></data>
-  <data name="ServerPlan_WarnSlowBody" xml:space="preserve"><value>此入口响应较慢或连接不稳定，可能影响登录和设备列表加载。</value></data>
+  <data name="ServerPlan_WarnSlowBody" xml:space="preserve"><value>这条线路响应较慢或连接不稳定，可能影响登录和设备列表加载。</value></data>
   <data name="ServerPlan_WarnUnavailable" xml:space="preserve"><value>暂时无法连接</value></data>
-  <data name="ServerPlan_WarnUnavailableBody" xml:space="preserve"><value>此入口暂时无法连接，另一个入口可用。您仍可保存此选择，稍后重试。</value></data>
+  <data name="ServerPlan_WarnUnavailableBody" xml:space="preserve"><value>当前无法连接这条线路。另一条线路可用，也可以先保存选择，稍后重试。</value></data>
   <data name="ServerPlan_Proceed" xml:space="preserve"><value>继续使用</value></data>
   <data name="ServerPlan_Back" xml:space="preserve"><value>返回选择</value></data>
   <data name="ServerPlan_Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="ServerPlan_SaveError" xml:space="preserve"><value>未能保存服务器选择，请重试。</value></data>
   <data name="ServerPlan_Busy" xml:space="preserve"><value>请在远控会话结束后切换服务器。</value></data>
   <data name="ServerPlan_Privacy" xml:space="preserve"><value>打开此页时会向多个网络服务查询出口地区。诊断结果不包含IP地址。</value></data>
-  <data name="ServerPlan_Summary" xml:space="preserve"><value>选择官方入口或配置自建服务器</value></data>
+  <data name="ServerPlan_Summary" xml:space="preserve"><value>服务线路</value></data>
   <data name="ServerPlan_Ms" xml:space="preserve"><value>毫秒</value></data>
   <data name="Set_RelayOnly" xml:space="preserve"><value>仅使用云端中继</value></data>
   <data name="Set_ConnectionMode" xml:space="preserve"><value>连接方式</value></data>

@@ -451,22 +451,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessionSignOutHint => "仅对这台电脑生效，注销时会关闭打开的程序。";
 
   @override
-  String get factorEmailSend => '发送邮箱验证码';
+  String get factorEmailSend => "获取邮箱验证码";
 
   @override
   String get factorEmailCode => '邮箱验证码';
 
   @override
-  String get factorEmailSent => '请输入发送至以下邮箱的6位验证码';
+  String get factorEmailSent => "请输入以下邮箱对应的6位验证码";
 
   @override
-  String get factorEmailRetry => '重新发送邮箱验证码';
+  String get factorEmailRetry => "重新获取邮箱验证码";
 
   @override
   String get factorEmailWrong => '邮箱验证码无效或已过期。';
 
   @override
-  String get factorEmailExisting => '使用已收到的邮箱验证码';
+  String get factorEmailExisting => "使用已有的邮箱验证码";
 
   @override
   String get factorPhoneRequest => '确认是你本人登录吗？';
@@ -2646,7 +2646,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get couldnTSend => '发送失败';
 
   @override
-  String get sendCode => '发送验证码';
+  String get sendCode => "获取验证码";
 
   @override
   String get password => '密码';
@@ -2770,7 +2770,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get emailAddress => '邮箱地址';
 
   @override
-  String get resend => '重发';
+  String get resend => "重新获取";
 
   @override
   String get reopen => '重新打开';
@@ -2816,7 +2816,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String codeSentTo(Object email) {
-    return '验证码已发送至 $email';
+    return "请输入$email对应的6位验证码。";
   }
 
   @override
@@ -3271,7 +3271,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get emailCode => '邮箱验证码';
 
   @override
-  String get emailCodeSpamHint => '若未收到验证码邮件，请检查垃圾箱。';
+  String get emailCodeSpamHint => "选择收码验证后，若未收到邮件，请检查垃圾箱。";
 
   @override
   String get signInPassword8128Characters => '登录密码（8-128位）';

@@ -448,22 +448,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get factorPhoneManage => '管理手机确认';
 
   @override
-  String get factorEmailSend => '发送邮箱验证码';
+  String get factorEmailSend => "获取邮箱验证码";
 
   @override
   String get factorEmailCode => '邮箱验证码';
 
   @override
-  String get factorEmailSent => '请输入发送至以下邮箱的6位验证码';
+  String get factorEmailSent => "请输入以下邮箱对应的6位验证码";
 
   @override
-  String get factorEmailRetry => '重新发送邮箱验证码';
+  String get factorEmailRetry => "重新获取邮箱验证码";
 
   @override
   String get factorEmailWrong => '邮箱验证码无效或已过期。';
 
   @override
-  String get factorEmailExisting => '使用已收到的邮箱验证码';
+  String get factorEmailExisting => "使用已有的邮箱验证码";
 
   @override
   String get hardwareKeyLinuxHint => '请连接一把支持FIDO2的安全密钥。按需输入密钥PIN并触摸密钥，内置指纹验证可留空。';
@@ -2327,7 +2327,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get emailVerificationCode => '邮箱验证码';
 
   @override
-  String get emailCodeSpamHint => '若未收到验证码邮件，请检查垃圾箱。';
+  String get emailCodeSpamHint => "选择收码验证后，若未收到邮件，请检查垃圾箱。";
 
   @override
   String get enable2Fa => '开启2FA';
@@ -3865,7 +3865,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get requestingCloudRelay => '正在申请云端中继';
 
   @override
-  String get resend => '重新发送';
+  String get resend => "重新获取";
 
   @override
   String get resetPassword => '找回与重置密码';
@@ -4015,7 +4015,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sendClipboard => '发送剪贴板';
 
   @override
-  String get sendCodeAndContinue => '发送验证码并继续';
+  String get sendCodeAndContinue => "获取验证码并继续";
 
   @override
   String get sendFile => '发送文件';
@@ -4635,7 +4635,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String verificationCodeSentTo(Object email) {
-    return '验证码已发送至$email';
+    return "请输入$email对应的6位验证码。";
   }
 
   @override

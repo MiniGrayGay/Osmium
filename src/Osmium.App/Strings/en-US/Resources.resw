@@ -894,7 +894,7 @@
   <data name="Acc_ConfirmPasswordPlaceholder" xml:space="preserve"><value>Re-enter password</value></data>
   <data name="Acc_RowOtp" xml:space="preserve"><value>Email Verification Code</value></data>
   <data name="Acc_OtpPlaceholder" xml:space="preserve"><value>6-digit verification code</value></data>
-  <data name="Acc_EmailCodeSpamHint" xml:space="preserve"><value>If the email does not arrive, check your spam or junk folder.</value></data>
+  <data name="Acc_EmailCodeSpamHint" xml:space="preserve"><value>If you chose to receive a code and it hasn't arrived, check your spam folder.</value></data>
   <data name="Acc_SendOtpBtn" xml:space="preserve"><value>Send Code</value></data>
   <data name="Acc_RowSubmitAction" xml:space="preserve"><value>Submit</value></data>
   <data name="Acc_SubmitLogin" xml:space="preserve"><value>Sign In Now</value></data>
@@ -929,7 +929,7 @@
   <data name="Acc_HistoryEmpty" xml:space="preserve"><value>No login records in the past year</value></data>
   <data name="Acc_PreviousPage" xml:space="preserve"><value>Previous page</value></data>
   <data name="Acc_NextPage" xml:space="preserve"><value>Next page</value></data>
-  <data name="Acc_OtpSentFmt" xml:space="preserve"><value>Verification code sent to {0}; valid for 10 minutes</value></data>
+  <data name="Acc_OtpSentFmt" xml:space="preserve"><value>Enter the six-digit code for {0}.</value></data>
   <data name="Acc_MsgLoginSuccess" xml:space="preserve"><value>Signed in successfully</value></data>
   <data name="Acc_LoginTicketConfirmTitle" xml:space="preserve"><value>Sign in with login link?</value></data>
   <data name="Acc_LoginTicketConfirmBodyFmt" xml:space="preserve"><value>Sign in to {0} using the login link from your browser?</value></data>
@@ -969,8 +969,8 @@
   <data name="Acc_StepNewPassword" xml:space="preserve"><value>New Password</value></data>
   <data name="Acc_WizardNextBtn" xml:space="preserve"><value>Next</value></data>
   <data name="Acc_WizardBackBtn" xml:space="preserve"><value>Back</value></data>
-  <data name="Acc_WizardSendAndNextBtn" xml:space="preserve"><value>Send Code and Continue</value></data>
-  <data name="Acc_WizardResendBtn" xml:space="preserve"><value>Resend</value></data>
+  <data name="Acc_WizardSendAndNextBtn" xml:space="preserve"><value>Get a code and continue</value></data>
+  <data name="Acc_WizardResendBtn" xml:space="preserve"><value>Get a new code</value></data>
   <data name="Acc_WizardChangeBtn" xml:space="preserve"><value>Change</value></data>
   <data name="Acc_WizardCurrentEmail" xml:space="preserve"><value>Current Email</value></data>
   <data name="Acc_WizardNewEmail" xml:space="preserve"><value>New Email</value></data>
@@ -1003,7 +1003,7 @@
   <data name="Set_DeviceSignOutSelfBodyFmt" xml:space="preserve"><value>Sign out this device {0} from your account?</value></data>
   <data name="Set_DeviceSignOutSuccess" xml:space="preserve"><value>Device signed out successfully</value></data>
   <data name="Acc_WizardHaveOtpBtn" xml:space="preserve"><value>Have a code? Enter directly</value></data>
-  <data name="Acc_OtpSendCooldownFmt" xml:space="preserve"><value>Send Code - {0}s</value></data>
+  <data name="Acc_OtpSendCooldownFmt" xml:space="preserve"><value>Get code - {0}s</value></data>
   <data name="Acc_OtpResendCooldownFmt" xml:space="preserve"><value>Resend - {0}s</value></data>
   <data name="Acc_ModeLoginDesc" xml:space="preserve"><value>Sign in with your existing email and password</value></data>
   <data name="Acc_ModeRegisterDesc" xml:space="preserve"><value>Create a new Osmium account with email verification</value></data>
@@ -1299,9 +1299,9 @@
   <data name="Acc_ProfileIncompleteNoPasswordDesc" xml:space="preserve"><value>Set a password to use remote power controls and edit your profile.</value></data>
   <data name="Acc_RowSetPassword" xml:space="preserve"><value>Login Password</value></data>
   <data name="Acc_SetPasswordBtn" xml:space="preserve"><value>Set Password</value></data>
-  <data name="Acc_SetPasswordNeedEmailDesc" xml:space="preserve"><value>Link an email address first to receive a verification code</value></data>
+  <data name="Acc_SetPasswordNeedEmailDesc" xml:space="preserve"><value>Link an email address first.</value></data>
   <data name="Acc_SetPasswordReadyDesc" xml:space="preserve"><value>Create a login password to protect your account and devices</value></data>
-  <data name="Acc_SetPasswordStep0Hint" xml:space="preserve"><value>A 6-digit verification code will be sent to your linked email to verify your identity before setting a password.</value></data>
+  <data name="Acc_SetPasswordStep0Hint" xml:space="preserve"><value>Verify your email address to set your password.</value></data>
   <data name="Acc_MsgPasswordSetSuccess" xml:space="preserve"><value>Login password set. Your account security setup is complete.</value></data>
   <data name="Acc_ErrProfileIncomplete" xml:space="preserve"><value>Please link an email address and set a login password first</value></data>
   <data name="Acc_ErrEmailRequired" xml:space="preserve"><value>Please link an email address first</value></data>
@@ -1443,7 +1443,7 @@
   <data name="Acc_LoginKeyNameLabel" xml:space="preserve"><value>Key Name</value></data>
   <data name="Acc_LoginKeyNamePlaceholder" xml:space="preserve"><value>e.g. Work PC, Backup Key</value></data>
   <data name="Acc_LoginKeyDefaultName" xml:space="preserve"><value>Login Key</value></data>
-  <data name="Acc_LoginKeySendOtpDescFmt" xml:space="preserve"><value>Creating a login key requires a 6-digit code sent to your email ({0}).</value></data>
+  <data name="Acc_LoginKeySendOtpDescFmt" xml:space="preserve"><value>Verify your email address ({0}) before creating a sign-in key.</value></data>
   <data name="Acc_LoginKeyMetaUsedFmt" xml:space="preserve"><value>Created {0} - Last used {1}</value></data>
   <data name="Acc_LoginKeyMetaUnusedFmt" xml:space="preserve"><value>Created {0} - Never used</value></data>
   <data name="Acc_LoginKeyCreatedTitle" xml:space="preserve"><value>Login Key Created</value></data>
@@ -2017,10 +2017,10 @@
   <data name="FastUpdate_LaunchInstaller" xml:space="preserve"><value>Starting the installer</value></data>
   <data name="FastUpdate_InstallerInvalid" xml:space="preserve"><value>The installer does not match the published release. Download it again or contact the administrator.</value></data>
   <data name="FastUpdate_InstallerPermission" xml:space="preserve"><value>The installer was not started. Try again and approve the system prompt.</value></data>
-  <data name="Acc_FactorEmailSend" xml:space="preserve"><value>Send an email code</value></data>
-  <data name="Acc_FactorEmailResend" xml:space="preserve"><value>Resend email code</value></data>
-  <data name="Acc_FactorEmailExisting" xml:space="preserve"><value>Use the code sent by email</value></data>
-  <data name="Acc_FactorEmailSent" xml:space="preserve"><value>Enter the 6-digit code sent to {0}.</value></data>
+  <data name="Acc_FactorEmailSend" xml:space="preserve"><value>Get an email code</value></data>
+  <data name="Acc_FactorEmailResend" xml:space="preserve"><value>Get a new email code</value></data>
+  <data name="Acc_FactorEmailExisting" xml:space="preserve"><value>Use an existing email code</value></data>
+  <data name="Acc_FactorEmailSent" xml:space="preserve"><value>Enter the six-digit code for {0}.</value></data>
   <data name="Set_SessionClipboard" xml:space="preserve"><value>Allow clipboard sharing in remote sessions</value></data>
   <data name="Set_SessionClipboardDesc" xml:space="preserve"><value>Allow clipboard sharing when controlling another device or being controlled. Turning this off stops text, image and file sharing via the clipboard without changing device preferences or standalone file transfer.</value></data>
   <data name="Session_ClipboardDisabledBySettings" xml:space="preserve"><value>Clipboard sharing is disabled in settings</value></data>

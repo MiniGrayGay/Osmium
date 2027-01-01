@@ -451,22 +451,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionSignOutHint => "Applies only to this computer. Signing out closes open apps.";
 
   @override
-  String get factorEmailSend => 'Send an email code';
+  String get factorEmailSend => "Get an email code";
 
   @override
   String get factorEmailCode => 'Email code';
 
   @override
-  String get factorEmailSent => 'Enter the 6-digit code sent to';
+  String get factorEmailSent => "Enter the six-digit code for";
 
   @override
-  String get factorEmailRetry => 'Resend email code';
+  String get factorEmailRetry => "Get a new email code";
 
   @override
   String get factorEmailWrong => 'The email code is incorrect or has expired.';
 
   @override
-  String get factorEmailExisting => 'Use the code sent by email';
+  String get factorEmailExisting => "Use an existing email code";
 
   @override
   String get factorPhoneRequest => 'Are you signing in?';
@@ -2697,7 +2697,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couldnTSend => 'Couldn\'t send';
 
   @override
-  String get sendCode => 'Send code';
+  String get sendCode => "Get code";
 
   @override
   String get password => 'Password';
@@ -2828,7 +2828,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emailAddress => 'Email address';
 
   @override
-  String get resend => 'Resend';
+  String get resend => "Get new code";
 
   @override
   String get reopen => 'Reopen';
@@ -2875,7 +2875,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String codeSentTo(Object email) {
-    return 'Code sent to $email';
+    return "Enter the six-digit code for $email.";
   }
 
   @override
@@ -3344,7 +3344,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emailCodeSpamHint =>
-      'If the email does not arrive, check your spam or junk folder.';
+      "If you chose to receive a code and it hasn't arrived, check your spam folder.";
 
   @override
   String get signInPassword8128Characters =>

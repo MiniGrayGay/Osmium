@@ -448,22 +448,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get factorPhoneManage => 'Manage phone approval';
 
   @override
-  String get factorEmailSend => 'Send an email code';
+  String get factorEmailSend => "Get an email code";
 
   @override
   String get factorEmailCode => 'Email code';
 
   @override
-  String get factorEmailSent => 'Enter the 6-digit code sent to';
+  String get factorEmailSent => "Enter the six-digit code for";
 
   @override
-  String get factorEmailRetry => 'Resend email code';
+  String get factorEmailRetry => "Get a new email code";
 
   @override
   String get factorEmailWrong => 'The email code is incorrect or has expired.';
 
   @override
-  String get factorEmailExisting => 'Use the code sent by email';
+  String get factorEmailExisting => "Use an existing email code";
 
   @override
   String get hardwareKeyLinuxHint => 'Connect one FIDO2 key. Enter its PIN if required, then touch it. Leave blank for on-key biometric verification.';
@@ -2396,7 +2396,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emailCodeSpamHint =>
-      'If the email does not arrive, check your spam or junk folder.';
+      "If you chose to receive a code and it hasn't arrived, check your spam folder.";
 
   @override
   String get enable2Fa => 'Enable 2FA';
@@ -4061,7 +4061,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get requestingCloudRelay => 'Requesting cloud relay';
 
   @override
-  String get resend => 'Resend';
+  String get resend => "Get a new code";
 
   @override
   String get resetPassword => 'Reset Password';
@@ -4225,7 +4225,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendClipboard => 'Send clipboard';
 
   @override
-  String get sendCodeAndContinue => 'Send Code and Continue';
+  String get sendCodeAndContinue => "Get a code and continue";
 
   @override
   String get sendFile => 'Send file';
@@ -4908,7 +4908,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String verificationCodeSentTo(Object email) {
-    return 'Code sent to $email';
+    return "Enter the six-digit code for $email.";
   }
 
   @override

@@ -144,7 +144,14 @@ public sealed partial class CloudCaptchaWindow : Window
             CaptchaWebView.CoreWebView2.Settings.AreDevToolsEnabled = false;
             CaptchaWebView.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = false;
             CaptchaWebView.CoreWebView2.NavigationStarting += OnNavigationStarting;
-            CaptchaWebView.CoreWebView2.NavigationCompleted += (_, _) => LoadingRing.IsActive = false;
+            CaptchaWebView.CoreWebView2.NavigationCompleted += (sender, args) =>
+            {
+                LoadingRing.IsActive = false;
+                if (!_finished && args.IsSuccess && Uri.TryCreate(sender.Source, UriKind.Absolute, out var uri) &&
+                    uri.AbsolutePath.StartsWith(_captchaUri.AbsolutePath + "/", StringComparison.Ordinal) &&
+                    Uri.Compare(uri, _captchaUri, UriComponents.SchemeAndServer, UriFormat.SafeUnescaped, StringComparison.OrdinalIgnoreCase) == 0)
+                    StatusTextBlock.Text = LocalizationService.GetString("Acc_CaptchaHint");
+            };
             CaptchaWebView.Source = _captchaUri;
         }
         catch

@@ -894,7 +894,7 @@
   <data name="Acc_ConfirmPasswordPlaceholder" xml:space="preserve"><value>请再次输入密码</value></data>
   <data name="Acc_RowOtp" xml:space="preserve"><value>邮箱验证码</value></data>
   <data name="Acc_OtpPlaceholder" xml:space="preserve"><value>6位数字验证码</value></data>
-  <data name="Acc_EmailCodeSpamHint" xml:space="preserve"><value>若未收到验证码邮件，请检查垃圾箱。</value></data>
+  <data name="Acc_EmailCodeSpamHint" xml:space="preserve"><value>选择收码验证后，若未收到邮件，请检查垃圾箱。</value></data>
   <data name="Acc_SendOtpBtn" xml:space="preserve"><value>获取验证码</value></data>
   <data name="Acc_RowSubmitAction" xml:space="preserve"><value>执行认证</value></data>
   <data name="Acc_SubmitLogin" xml:space="preserve"><value>立即登录</value></data>
@@ -929,7 +929,7 @@
   <data name="Acc_DeleteAccountBtn" xml:space="preserve"><value>注销账户</value></data>
   <data name="Acc_RemoveDeviceBtn" xml:space="preserve"><value>移除设备</value></data>
   <data name="Acc_HistoryEmpty" xml:space="preserve"><value>最近1年内暂无登录记录</value></data>
-  <data name="Acc_OtpSentFmt" xml:space="preserve"><value>验证码已发送至{0}，10分钟内有效</value></data>
+  <data name="Acc_OtpSentFmt" xml:space="preserve"><value>请输入{0}对应的6位验证码。</value></data>
   <data name="Acc_MsgLoginSuccess" xml:space="preserve"><value>账户登录成功</value></data>
   <data name="Acc_LoginTicketConfirmTitle" xml:space="preserve"><value>使用登录链接登录？</value></data>
   <data name="Acc_LoginTicketConfirmBodyFmt" xml:space="preserve"><value>使用浏览器中的登录链接登录 {0}？</value></data>
@@ -969,8 +969,8 @@
   <data name="Acc_StepNewPassword" xml:space="preserve"><value>设置新密码</value></data>
   <data name="Acc_WizardNextBtn" xml:space="preserve"><value>下一步</value></data>
   <data name="Acc_WizardBackBtn" xml:space="preserve"><value>上一步</value></data>
-  <data name="Acc_WizardSendAndNextBtn" xml:space="preserve"><value>发送验证码并继续</value></data>
-  <data name="Acc_WizardResendBtn" xml:space="preserve"><value>重新发送</value></data>
+  <data name="Acc_WizardSendAndNextBtn" xml:space="preserve"><value>获取验证码并继续</value></data>
+  <data name="Acc_WizardResendBtn" xml:space="preserve"><value>重新获取</value></data>
   <data name="Acc_WizardChangeBtn" xml:space="preserve"><value>修改</value></data>
   <data name="Acc_WizardCurrentEmail" xml:space="preserve"><value>当前邮箱</value></data>
   <data name="Acc_WizardNewEmail" xml:space="preserve"><value>目标邮箱</value></data>
@@ -1003,7 +1003,7 @@
   <data name="Set_DeviceSignOutSelfBodyFmt" xml:space="preserve"><value>确定要退出当前设备{0}的登录状态吗？</value></data>
   <data name="Set_DeviceSignOutSuccess" xml:space="preserve"><value>已成功退出该设备</value></data>
   <data name="Acc_WizardHaveOtpBtn" xml:space="preserve"><value>已有验证码？直接输入</value></data>
-  <data name="Acc_OtpSendCooldownFmt" xml:space="preserve"><value>发送验证码 - {0}s</value></data>
+  <data name="Acc_OtpSendCooldownFmt" xml:space="preserve"><value>获取验证码 - {0}s</value></data>
   <data name="Acc_OtpResendCooldownFmt" xml:space="preserve"><value>重新发送 - {0}s</value></data>
   <data name="Acc_ModeLoginDesc" xml:space="preserve"><value>使用已有邮箱和密码登录Osmium账户</value></data>
   <data name="Acc_ModeRegisterDesc" xml:space="preserve"><value>通过邮箱验证创建新的Osmium账户</value></data>
@@ -1299,9 +1299,9 @@
   <data name="Acc_ProfileIncompleteNoPasswordDesc" xml:space="preserve"><value>设置登录密码后，即可远程开关机和修改个人资料。</value></data>
   <data name="Acc_RowSetPassword" xml:space="preserve"><value>登录密码</value></data>
   <data name="Acc_SetPasswordBtn" xml:space="preserve"><value>设置密码</value></data>
-  <data name="Acc_SetPasswordNeedEmailDesc" xml:space="preserve"><value>请先绑定邮箱以接收验证码</value></data>
+  <data name="Acc_SetPasswordNeedEmailDesc" xml:space="preserve"><value>请先绑定邮箱。</value></data>
   <data name="Acc_SetPasswordReadyDesc" xml:space="preserve"><value>设置账号登录密码以保障账号与设备安全</value></data>
-  <data name="Acc_SetPasswordStep0Hint" xml:space="preserve"><value>将向您的绑定邮箱发送6位验证码，验证通过后即可设置登录密码。</value></data>
+  <data name="Acc_SetPasswordStep0Hint" xml:space="preserve"><value>验证绑定邮箱后，即可设置登录密码。</value></data>
   <data name="Acc_MsgPasswordSetSuccess" xml:space="preserve"><value>登录密码已设置，账号安全信息已完善</value></data>
   <data name="Acc_ErrProfileIncomplete" xml:space="preserve"><value>请先绑定邮箱并设置登录密码后再进行此操作</value></data>
   <data name="Acc_ErrEmailRequired" xml:space="preserve"><value>请先绑定邮箱</value></data>
@@ -1443,7 +1443,7 @@
   <data name="Acc_LoginKeyNameLabel" xml:space="preserve"><value>密钥备注名称</value></data>
   <data name="Acc_LoginKeyNamePlaceholder" xml:space="preserve"><value>例如：常用电脑、备用密钥</value></data>
   <data name="Acc_LoginKeyDefaultName" xml:space="preserve"><value>登录密钥</value></data>
-  <data name="Acc_LoginKeySendOtpDescFmt" xml:space="preserve"><value>创建登录密钥需验证绑定邮箱（{0}）收到的6位验证码</value></data>
+  <data name="Acc_LoginKeySendOtpDescFmt" xml:space="preserve"><value>创建登录密钥前，请验证绑定邮箱（{0}）。</value></data>
   <data name="Acc_LoginKeyMetaUsedFmt" xml:space="preserve"><value>创建于{0} - 最近使用{1}</value></data>
   <data name="Acc_LoginKeyMetaUnusedFmt" xml:space="preserve"><value>创建于{0} - 尚未使用</value></data>
   <data name="Acc_LoginKeyCreatedTitle" xml:space="preserve"><value>登录密钥已创建</value></data>
@@ -2017,10 +2017,10 @@
   <data name="FastUpdate_LaunchInstaller" xml:space="preserve"><value>正在启动安装程序</value></data>
   <data name="FastUpdate_InstallerInvalid" xml:space="preserve"><value>安装包与发布信息不符，已停止更新。请重新下载或联系管理员。</value></data>
   <data name="FastUpdate_InstallerPermission" xml:space="preserve"><value>未启动安装程序。请重试并在系统提示时确认。</value></data>
-  <data name="Acc_FactorEmailSend" xml:space="preserve"><value>发送邮箱验证码</value></data>
-  <data name="Acc_FactorEmailResend" xml:space="preserve"><value>重新发送邮箱验证码</value></data>
-  <data name="Acc_FactorEmailExisting" xml:space="preserve"><value>使用已收到的邮箱验证码</value></data>
-  <data name="Acc_FactorEmailSent" xml:space="preserve"><value>请输入发送至{0}的6位验证码。</value></data>
+  <data name="Acc_FactorEmailSend" xml:space="preserve"><value>获取邮箱验证码</value></data>
+  <data name="Acc_FactorEmailResend" xml:space="preserve"><value>重新获取邮箱验证码</value></data>
+  <data name="Acc_FactorEmailExisting" xml:space="preserve"><value>使用已有的邮箱验证码</value></data>
+  <data name="Acc_FactorEmailSent" xml:space="preserve"><value>请输入{0}对应的6位验证码。</value></data>
   <data name="Set_SessionClipboard" xml:space="preserve"><value>允许远控共享剪贴板</value></data>
   <data name="Set_SessionClipboardDesc" xml:space="preserve"><value>控制本机作为主控端和被控端时的剪贴板共享。关闭后停止同步文字、图片和文件粘贴，保留各设备偏好。独立文件传输不受影响。</value></data>
   <data name="Session_ClipboardDisabledBySettings" xml:space="preserve"><value>剪贴板共享已在全局设置中关闭</value></data>

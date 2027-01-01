@@ -378,6 +378,24 @@ void main() {
       expect(pending?.single.createdAtMs, first.createdAtMs);
     });
 
+    test('consumed ticket stays rejected after the state parameter changes', () async {
+      final storage = EphemeralSecureStorageService();
+      final ticket = LoginTicket(
+        'ticket-replay',
+        state: 'state-one',
+        createdAtMs: DateTime.now().millisecondsSinceEpoch,
+      );
+      expect(await storage.enqueueLoginTicket(ticket), isTrue);
+      expect(await storage.beginLoginTicket(ticket), isTrue);
+      expect(await storage.completeLoginTicket(ticket, consumed: true), isTrue);
+      final replayed = LoginTicket(
+        'ticket-replay',
+        state: 'state-two',
+        createdAtMs: DateTime.now().millisecondsSinceEpoch,
+      );
+      expect(await storage.enqueueLoginTicket(replayed), isFalse);
+    });
+
     test('pending ticket survives a cold-start load until consumed', () async {
       final storage = EphemeralSecureStorageService();
       final ticket = LoginTicket(

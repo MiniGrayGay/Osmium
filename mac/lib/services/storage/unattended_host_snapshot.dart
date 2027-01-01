@@ -396,9 +396,16 @@ class EphemeralSecureStorageService extends SecureStorageService {
     );
   }
 
+  bool _isConsumed(LoginTicket ticket) =>
+      _consumedTickets.containsKey(ticket.ticket) ||
+      _consumedTickets.containsKey(_identity(ticket));
+
   @override
   Future<List<LoginTicket>?> loadPendingLoginTickets() async {
-    _pendingTickets.removeWhere((ticket) => _expired(ticket));
+    _pruneConsumed();
+    _pendingTickets.removeWhere(
+      (ticket) => _expired(ticket) || _isConsumed(ticket),
+    );
     return List.unmodifiable(_pendingTickets);
   }
 
@@ -430,7 +437,7 @@ class EphemeralSecureStorageService extends SecureStorageService {
             state: value.state,
             createdAtMs: existing.createdAtMs,
           );
-    if (_expired(queued) || _consumedTickets.containsKey(_identity(queued))) return false;
+    if (_expired(queued) || _isConsumed(queued)) return false;
     _pendingTickets.removeWhere((item) => _same(item, queued));
     _pendingTickets.insert(0, queued);
     if (_pendingTickets.length > _maxPendingTickets) {
@@ -444,7 +451,7 @@ class EphemeralSecureStorageService extends SecureStorageService {
     _pruneConsumed();
     final identity = _identity(ticket);
     if (_expired(ticket) || !_inFlightTickets.add(identity)) return false;
-    if (_consumedTickets.containsKey(identity)) {
+    if (_isConsumed(ticket)) {
       _inFlightTickets.remove(identity);
       return false;
     }
@@ -460,7 +467,7 @@ class EphemeralSecureStorageService extends SecureStorageService {
     final identity = _identity(ticket);
     _inFlightTickets.remove(identity);
     if (!consumed) return true;
-    _consumedTickets[identity] = DateTime.now().millisecondsSinceEpoch;
+    _consumedTickets[ticket.ticket] = DateTime.now().millisecondsSinceEpoch;
     _pendingTickets.removeWhere((item) => _same(item, ticket));
     return true;
   }

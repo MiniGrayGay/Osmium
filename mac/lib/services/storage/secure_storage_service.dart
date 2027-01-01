@@ -72,12 +72,24 @@ class SecureStorageService {
   static String _identity(LoginTicket ticket) => '${ticket.ticket}\u0000${ticket.state}';
   static bool _sameTicket(LoginTicket a, LoginTicket b) => _identity(a) == _identity(b);
 
+  /// Serializes every ticket queue read, cleanup, and write against the same
+  /// tail so keychain read-modify-write operations cannot lose updates.
+  Future<T> _serializeTicket<T>(Future<T> Function() operation) {
+    final result = _ticketTail.then<T>((_) => operation());
+    _ticketTail = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
   static bool _expired(LoginTicket ticket) {
     final created = ticket.createdAtMs;
     if (created <= 0) return true;
     final age = DateTime.now().millisecondsSinceEpoch - created;
     return age > _loginTicketTtl.inMilliseconds || age < -60000;
   }
+
+  bool _isConsumed(LoginTicket ticket) =>
+      _consumedLoginTickets.containsKey(ticket.ticket) ||
+      _consumedLoginTickets.containsKey(_identity(ticket));
 
   static String encodePendingLoginTickets(Iterable<LoginTicket> tickets) =>
       jsonEncode([
@@ -95,8 +107,16 @@ class SecureStorageService {
           {'ticket': entry.key, 'consumed_at': entry.value},
       ]);
 
-  Future<List<LoginTicket>?> loadPendingLoginTickets() async {
+  Future<List<LoginTicket>?> loadPendingLoginTickets() =>
+      _serializeTicket(_loadPendingLoginTicketsUnlocked);
+
+  Future<List<LoginTicket>?> _loadPendingLoginTicketsUnlocked() async {
     try {
+      final consumed = await _loadConsumedLoginTicketsUnlocked();
+      if (consumed == null) return null;
+      _consumedLoginTickets
+        ..clear()
+        ..addAll(consumed);
       final raw = await _storage.read(key: _kPendingLoginTicketsKey);
       if (raw == null || raw.isEmpty) return <LoginTicket>[];
       final decoded = jsonDecode(raw);
@@ -126,7 +146,9 @@ class SecureStorageService {
           state: parsed.state,
           createdAtMs: created,
         );
-        if (_expired(value) || result.any((other) => _sameTicket(other, value))) {
+        if (_expired(value) ||
+            _isConsumed(value) ||
+            result.any((other) => _sameTicket(other, value))) {
           changed = true;
           continue;
         }
@@ -151,7 +173,7 @@ class SecureStorageService {
     }
   }
 
-  Future<Map<String, int>?> _loadConsumedLoginTickets() async {
+  Future<Map<String, int>?> _loadConsumedLoginTicketsUnlocked() async {
     try {
       final raw = await _storage.read(key: _kConsumedLoginTicketsKey);
       if (raw == null || raw.isEmpty) return <String, int>{};
@@ -192,41 +214,37 @@ class SecureStorageService {
     );
     if (parsed == null) return false;
     final parsedTicket = parsed;
-    final operation = _ticketTail.then<bool>((_) async {
-      final consumed = await _loadConsumedLoginTickets();
-      if (consumed == null) return false;
-      _consumedLoginTickets
-        ..clear()
-        ..addAll(consumed);
-      await _persistConsumedLoginTickets();
-      if (_consumedLoginTickets.containsKey(_identity(parsedTicket))) {
-        return false;
-      }
-      final current = await loadPendingLoginTickets();
-      if (current == null) return false;
-      final existing = current
-          .where((item) => _sameTicket(item, parsedTicket))
-          .firstOrNull;
-      final value = LoginTicket(
-        parsedTicket.ticket,
-        state: parsedTicket.state,
-        // Preserve the first-seen timestamp when the same raw URL is replayed.
-        createdAtMs: existing?.createdAtMs ?? created,
-      );
-      if (_expired(value)) return false;
-      final next = <LoginTicket>[
-        value,
-        ...current.where((item) => !_sameTicket(item, value)),
-      ].take(_maxPendingLoginTickets).toList(growable: false);
-      await _storage.write(
-        key: _kPendingLoginTicketsKey,
-        value: encodePendingLoginTickets(next),
-      );
-      return true;
-    });
-    _ticketTail = operation.then<void>((_) {}, onError: (_) {});
     try {
-      return await operation;
+      return await _serializeTicket<bool>(() async {
+        final consumed = await _loadConsumedLoginTicketsUnlocked();
+        if (consumed == null) return false;
+        _consumedLoginTickets
+          ..clear()
+          ..addAll(consumed);
+        await _persistConsumedLoginTickets();
+        if (_isConsumed(parsedTicket)) return false;
+        final current = await _loadPendingLoginTicketsUnlocked();
+        if (current == null) return false;
+        final existing = current
+            .where((item) => _sameTicket(item, parsedTicket))
+            .firstOrNull;
+        final value = LoginTicket(
+          parsedTicket.ticket,
+          state: parsedTicket.state,
+          // Preserve the first-seen timestamp when the same raw URL is replayed.
+          createdAtMs: existing?.createdAtMs ?? created,
+        );
+        if (_expired(value)) return false;
+        final next = <LoginTicket>[
+          value,
+          ...current.where((item) => !_sameTicket(item, value)),
+        ].take(_maxPendingLoginTickets).toList(growable: false);
+        await _storage.write(
+          key: _kPendingLoginTicketsKey,
+          value: encodePendingLoginTickets(next),
+        );
+        return true;
+      });
     } catch (_) {
       return null;
     }
@@ -239,22 +257,20 @@ class SecureStorageService {
     }
     // Claim before keychain I/O to make duplicate deep-link delivery atomic.
     _inFlightLoginTickets.add(identity);
-    final operation = _ticketTail.then<bool?>((_) async {
-      final consumed = await _loadConsumedLoginTickets();
-      if (consumed == null) return null;
-      _consumedLoginTickets
-        ..clear()
-        ..addAll(consumed);
-      try {
-        await _persistConsumedLoginTickets();
-      } catch (_) {
-        return null;
-      }
-      return _consumedLoginTickets.containsKey(identity) ? false : true;
-    });
-    _ticketTail = operation.then<void>((_) {}, onError: (_) {});
     try {
-      final result = await operation;
+      final result = await _serializeTicket<bool?>(() async {
+        final consumed = await _loadConsumedLoginTicketsUnlocked();
+        if (consumed == null) return null;
+        _consumedLoginTickets
+          ..clear()
+          ..addAll(consumed);
+        try {
+          await _persistConsumedLoginTickets();
+        } catch (_) {
+          return null;
+        }
+        return _isConsumed(ticket) ? false : true;
+      });
       if (result != true) _inFlightLoginTickets.remove(identity);
       return result;
     } catch (_) {
@@ -270,38 +286,38 @@ class SecureStorageService {
     final identity = _identity(ticket);
     _inFlightLoginTickets.remove(identity);
     if (!consumed) return true;
-    final operation = _ticketTail.then<bool>((_) async {
-      final previous = await _loadConsumedLoginTickets();
-      if (previous == null) return false;
-      _consumedLoginTickets
-        ..clear()
-        ..addAll(previous)
-        ..[identity] = DateTime.now().millisecondsSinceEpoch;
-      try {
-        await _persistConsumedLoginTickets();
-      } catch (_) {
-        return false;
-      }
-      final current = await loadPendingLoginTickets();
-      if (current == null) return false;
-      final next = current.where((item) => !_sameTicket(item, ticket)).toList();
-      try {
-        if (next.isEmpty) {
-          await _storage.delete(key: _kPendingLoginTicketsKey);
-        } else {
-          await _storage.write(
-            key: _kPendingLoginTicketsKey,
-            value: encodePendingLoginTickets(next),
-          );
-        }
-      } catch (_) {
-        return false;
-      }
-      return true;
-    });
-    _ticketTail = operation.then<void>((_) {}, onError: (_) {});
     try {
-      return await operation;
+      return await _serializeTicket<bool>(() async {
+        final previous = await _loadConsumedLoginTicketsUnlocked();
+        if (previous == null) return false;
+        _consumedLoginTickets
+          ..clear()
+          ..addAll(previous)
+          ..[ticket.ticket] = DateTime.now().millisecondsSinceEpoch;
+        try {
+          await _persistConsumedLoginTickets();
+        } catch (_) {
+          return false;
+        }
+        final current = await _loadPendingLoginTicketsUnlocked();
+        if (current == null) return false;
+        final next = current
+            .where((item) => !_sameTicket(item, ticket) && !_isConsumed(item))
+            .toList(growable: false);
+        try {
+          if (next.isEmpty) {
+            await _storage.delete(key: _kPendingLoginTicketsKey);
+          } else {
+            await _storage.write(
+              key: _kPendingLoginTicketsKey,
+              value: encodePendingLoginTickets(next),
+            );
+          }
+        } catch (_) {
+          return false;
+        }
+        return true;
+      });
     } catch (_) {
       return false;
     }

@@ -46,7 +46,7 @@ public static class Program
     }
 
     [STAThread]
-    private static async Task Main(string[] args)
+    private static void Main(string[] args)
     {
         if (string.Equals(Path.GetFileName(Environment.ProcessPath), "Osmium-cli.exe", StringComparison.OrdinalIgnoreCase))
         {
@@ -156,7 +156,7 @@ public static class Program
             if (!mainInstance.IsCurrent)
             {
                 var activationArgs = AppInstance.GetCurrent().GetActivatedEventArgs();
-                await mainInstance.RedirectActivationToAsync(activationArgs).AsTask().ConfigureAwait(false);
+                mainInstance.RedirectActivationToAsync(activationArgs).AsTask().GetAwaiter().GetResult();
                 return;
             }
 

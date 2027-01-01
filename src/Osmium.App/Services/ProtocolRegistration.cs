@@ -24,6 +24,33 @@ internal static class ProtocolRegistration
         return false;
     }
 
+    private static string ExpectedCommand(string executable) => $"\"{executable}\" \"%1\"";
+
+    internal static bool IsRegisteredForCurrentUser()
+    {
+        string? executable = Environment.ProcessPath;
+        if (string.IsNullOrWhiteSpace(executable) || !File.Exists(executable)) return false;
+        try
+        {
+            using var command = Registry.CurrentUser.OpenSubKey(ProtocolKey + @"\shell\open\command");
+            return string.Equals(command?.GetValue(null) as string, ExpectedCommand(executable),
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    internal static void EnsureRegisteredForCurrentUser()
+    {
+        if (!IsRegisteredForCurrentUser()) RegisterForCurrentUser();
+    }
+
     internal static bool RegisterForCurrentUser()
     {
         string? executable = Environment.ProcessPath;
@@ -45,7 +72,7 @@ internal static class ProtocolRegistration
             using (var command = protocol.CreateSubKey(@"shell\open\command"))
             {
                 if (command == null) return false;
-                command.SetValue(null, $"\"{executable}\" \"%1\"", RegistryValueKind.String);
+                command.SetValue(null, ExpectedCommand(executable), RegistryValueKind.String);
             }
 
             return true;

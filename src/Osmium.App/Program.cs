@@ -112,6 +112,7 @@ public static class Program
 
         interactive = true;
         WaitForPreviousProcessExit(args);
+        ProtocolRegistration.EnsureRegisteredForCurrentUser();
 
         var argumentProtocolUri = FindProtocolUri(args);
         InitialProtocolUri = argumentProtocolUri ?? ProtocolActivationHandoff.Peek()?.Uri;

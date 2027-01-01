@@ -20,7 +20,7 @@
 #define AppId         "{{D84B93F2-6C1E-4A95-8B27-5E3C1094F6A2}"
 #define MinimumWindowsBuild 17763
 #if TargetArch == "arm64"
-  #define PayloadExcludes ",drivers\\usbip2_ude\\*"
+  #define PayloadExcludes ",drivers\usbip2_ude\*"
 #else
   #define PayloadExcludes ""
 #endif
@@ -106,6 +106,7 @@ chs.InstallingDrivers=正在部署虚拟外设与手柄驱动，请稍候...
 chs.InstallingService=正在注册系统辅助服务，请稍候...
 chs.UpdateBusy=无法锁定安装目录。请等待正在进行的Osmium更新结束后重试。
 chs.ServiceBusy=未能停止Osmium后台服务。请稍后重试，或重新启动电脑后再安装。
+chs.BackupFailed=????????????????????????? Osmium ????
 chs.RecoveryPending=上次Osmium更新尚未恢复。请先运行原安装目录中的updater\Osmium.Updater.exe，待恢复完成后再重试安装。
 
 en.DownloadingWebView2=Retrieving prerequisite (Microsoft Edge WebView2 Runtime)...
@@ -118,6 +119,7 @@ en.InstallingDrivers=Deploying virtual USB and gamepad drivers, please wait...
 en.InstallingService=Registering Osmium system service, please wait...
 en.UpdateBusy=Setup could not lock the installation folder. Wait for any Osmium update to finish and try again.
 en.ServiceBusy=The Osmium background service could not be stopped. Retry in a moment or restart Windows before installing.
+en.BackupFailed=Setup could not back up the existing installation directory. Close Osmium and retry.
 en.RecoveryPending=An interrupted Osmium update needs recovery. Run updater\Osmium.Updater.exe in the existing installation folder, wait for recovery to finish, then retry Setup.
 
 chs.TaskDesktopShortcut=创建桌面快捷方式
@@ -167,15 +169,6 @@ Name: "{autodesktop}\{#AppName}";    Filename: "{app}\{#AppExe}"; WorkingDir: "{
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; \
     ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\{#AppExe}"" --startup"; \
     Flags: uninsdeletevalue; Tasks: autostart
-Root: HKCU; Subkey: "Software\Classes\osmium"; \
-    ValueType: string; ValueData: "URL:Osmium Protocol"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\osmium"; \
-    ValueType: string; ValueName: "URL Protocol"; ValueData: ""; Flags: uninsdeletevalue
-Root: HKCU; Subkey: "Software\Classes\osmium\DefaultIcon"; \
-    ValueType: string; ValueData: "{app}\{#AppExe},0"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\osmium\shell\open\command"; \
-    ValueType: string; ValueData: """{app}\{#AppExe}"" ""%1"""; Flags: uninsdeletekey
-
 [Run]
 Filename: "{app}\{#AppExe}"; Parameters: "--register-protocol"; Flags: runhidden waituntilterminated runasoriginaluser
 Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Description: "{cm:LaunchOsmium}"; Flags: nowait postinstall skipifsilent runasoriginaluser
@@ -226,9 +219,15 @@ var
   GServiceWasRunning: Boolean;
   GServiceInstallAttempted: Boolean;
   GDriversInstallAttempted: Boolean;
+  GVddWasPresent: Boolean;
+  GUsbIpWasPresent: Boolean;
+  GInstallStarted: Boolean;
+  GInstallCompleted: Boolean;
   GInstallFailure: Boolean;
   GRollbackStarted: Boolean;
   GRollbackFailed: Boolean;
+  GBackupDir: string;
+  GBackupCreated: Boolean;
 
 function GetWindowsArchitectureName: string;
 begin
@@ -492,6 +491,59 @@ begin
   end;
 end;
 
+function DriverDevicePresent(HardwareId: string): Boolean;
+begin
+  Result := RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Enum\' + HardwareId) or
+            RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Enum\' + HardwareId + '\0000');
+end;
+
+function RunRobocopy(Source, Dest: string; Mirror: Boolean): Boolean;
+var
+  Args, Mode: string;
+  ResultCode: Integer;
+begin
+  if Mirror then Mode := '/MIR' else Mode := '/E';
+  Args := '"' + Source + '" "' + Dest + '" ' + Mode +
+    ' /COPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /XJ /XF .osmium-update.lock .osmium-inno.lock';
+  Result := Exec(ExpandConstant('{sysnative}\robocopy.exe'), Args, '', SW_HIDE,
+      ewWaitUntilTerminated, ResultCode) and ((ResultCode and 8) = 0);
+end;
+
+procedure DeleteInstallBackup;
+begin
+  if GBackupDir <> '' then
+    if DirExists(GBackupDir) then
+      DelTree(GBackupDir, True, True, True);
+  GBackupCreated := False;
+end;
+
+function BackupExistingInstallation: Boolean;
+begin
+  Result := True;
+  if not GInstallHadExistingApp then Exit;
+  GBackupDir := ExpandConstant('{app}') + '.osmium-rollback';
+  if not DelTree(GBackupDir, True, True, True) and DirExists(GBackupDir) then
+  begin
+    Result := False;
+    Exit;
+  end;
+  if not RunRobocopy(ExpandConstant('{app}'), GBackupDir, False) then
+  begin
+    DeleteInstallBackup;
+    Result := False;
+    Exit;
+  end;
+  GBackupCreated := True;
+end;
+
+function RestoreInstallBackup: Boolean;
+begin
+  Result := False;
+  if not GBackupCreated then Exit;
+  Result := DirExists(GBackupDir) and
+    RunRobocopy(GBackupDir, ExpandConstant('{app}'), True);
+end;
+
 procedure ReleaseInstallLock;
 begin
   if InnoLock <> 0 then
@@ -511,7 +563,10 @@ procedure RollbackInstallation; forward;
 
 procedure DeinitializeSetup;
 begin
-  if GInstallFailure then RollbackInstallation;
+  if GInstallFailure or (GInstallStarted and not GInstallCompleted) then
+    RollbackInstallation
+  else
+    DeleteInstallBackup;
   ReleaseInstallLock;
 end;
 
@@ -563,21 +618,45 @@ begin
   GRollbackStarted := True;
   Success := True;
 
-  // Remove components that this failed transaction may have partially added.
-  if GDriversInstallAttempted and
-     (not ExecRequiredComponent('--uninstall-drivers', ResultCode)) then
-    Success := False;
+  ReleaseInstallLock;
+
+  // Remove only driver components this transaction added. Preexisting drivers
+  // must remain intact when an upgrade fails.
+  if GDriversInstallAttempted then
+  begin
+    if (not GVddWasPresent) and
+       (not ExecRequiredComponent('--uninstall-vdd', ResultCode)) then
+      Success := False;
+    if (not GUsbIpWasPresent) and
+       FileExists(ExpandConstant('{app}\drivers\usbip2_ude\usbip2_ude.inf')) and
+       (not ExecRequiredComponent('--uninstall-usbip', ResultCode)) then
+      Success := False;
+  end;
   if GServiceInstallAttempted and (not GServiceWasPresent) and
      (not ExecRequiredComponent('--uninstall-service', ResultCode)) then
     Success := False;
 
+  if GInstallHadExistingApp then
+  begin
+    if GBackupCreated then
+    begin
+      if RestoreInstallBackup then
+        DeleteInstallBackup
+      else
+        Success := False;
+    end
+    else
+      Success := False;
+  end
+  else if DirExists(ExpandConstant('{app}')) then
+  begin
+    // A fresh install has no previous files to preserve, so remove the partial
+    // payload after uninstalling any components created above.
+    if not DelTree(ExpandConstant('{app}'), True, True, True) then Success := False;
+  end;
+
   if GServiceWasPresent and GServiceWasRunning and (not RestoreOsmiumService) then
     Success := False;
-
-  // A fresh install has no previous files to preserve, so remove the partial
-  // payload.  Upgrades keep the existing directory and service configuration.
-  if not GInstallHadExistingApp then
-    if not DelTree(ExpandConstant('{app}'), True, True, True) then Success := False;
 
   GRollbackFailed := not Success;
   if GRollbackFailed then
@@ -663,6 +742,17 @@ begin
     Result := CustomMessage('ServiceBusy');
     Exit;
   end;
+
+  GVddWasPresent := DriverDevicePresent('ROOT\OSMIUM\VDD');
+  GUsbIpWasPresent := DriverDevicePresent('ROOT\USBIP_WIN2\UDE');
+  if not BackupExistingInstallation then
+  begin
+    if GServiceWasPresent and GServiceWasRunning then RestoreOsmiumService;
+    ReleaseInstallLock;
+    Result := CustomMessage('BackupFailed');
+    Exit;
+  end;
+  GInstallStarted := True;
 end;
 
 procedure ApplyCustomFontToControl(C: TControl);
@@ -725,7 +815,10 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
+  begin
+    GInstallCompleted := True;
     ReleaseInstallLock;
+  end;
   if (CurStep = ssPostInstall) and GAutoStartTaskInitialized and (not IsTaskSelected('autostart')) then
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#AppName}');
 end;

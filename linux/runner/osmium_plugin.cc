@@ -272,7 +272,8 @@ std::optional<std::string> NormalizeDeepLink(const char* uri) {
   g_strfreev(parts);
   g_autofree gchar* lower_host = g_ascii_strdown(host, -1);
   std::string normalized = lower_host ? lower_host : "";
-  normalized += g_uri_get_path(parsed.get()) ? g_uri_get_path(parsed.get()) : "/";
+  const auto* path = g_uri_get_path(parsed.get());
+  normalized += path && *path ? path : "/";
   for (const auto& [key, value] : params) {
     normalized.push_back('\n');
     normalized += key;
@@ -295,7 +296,13 @@ bool RememberDeepLink(const char* uri) {
     else ++it;
   }
   if (consumed_deep_links.contains(digest)) return false;
-  if (consumed_deep_links.size() >= 4096) return false;
+  if (consumed_deep_links.size() >= 4096) {
+    auto oldest = consumed_deep_links.begin();
+    for (auto it = consumed_deep_links.begin(); it != consumed_deep_links.end(); ++it) {
+      if (it->second < oldest->second) oldest = it;
+    }
+    if (oldest != consumed_deep_links.end()) consumed_deep_links.erase(oldest);
+  }
   const auto expiry = now + 10 * G_TIME_SPAN_MINUTE;
   const auto path = DeepLinkSeenPath();
   if (path.empty()) return false;

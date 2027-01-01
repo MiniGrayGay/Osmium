@@ -59,6 +59,7 @@ bool RemoveStaleSocket(const std::string& path) {
   // existing socket belongs to a running instance and must be preserved.
   GError* error = nullptr;
   auto* client = g_socket_client_new();
+  g_socket_client_set_timeout(client, 1);
   auto* address = g_unix_socket_address_new(path.c_str());
   auto* connection = g_socket_client_connect(client,
                                              G_SOCKET_CONNECTABLE(address),
@@ -297,6 +298,10 @@ bool ValidatePayloadSchema(std::string_view json) {
     return keys.size() == 6 && json_flag && agreements_flag &&
         string_keys.contains("login_key") && string_keys.contains("code");
   }
+  if (*command == "account.login-ticket") {
+    return keys.size() == 6 && json_flag && agreements_flag &&
+        string_keys.contains("ticket") && string_keys.contains("state");
+  }
   return false;
 }
 
@@ -373,6 +378,11 @@ struct OsmiumBroker::ReadState {
   GInputStream* input = nullptr;
   std::string line;
   std::array<gchar, 4096> buffer{};
+
+  ~ReadState() {
+    std::fill(line.begin(), line.end(), '\0');
+    std::fill(buffer.begin(), buffer.end(), static_cast<gchar>(0));
+  }
 };
 
 struct OsmiumBroker::FlutterRequest {
@@ -443,7 +453,8 @@ bool OsmiumBroker::WriteAuthFile() {
   if (auth_path_.empty()) return false;
   struct stat info {};
   if (lstat(auth_path_.c_str(), &info) == 0) {
-    if (!IsValidAuthFile(auth_path_) || unlink(auth_path_.c_str()) != 0) {
+    if (info.st_uid != getuid() || S_ISDIR(info.st_mode) ||
+        unlink(auth_path_.c_str()) != 0) {
       return false;
     }
   } else if (errno != ENOENT) {
@@ -556,7 +567,13 @@ void OsmiumBroker::SetFlutterReady() {
   if (!flutter_channel_) return;
   auto pending = std::move(pending_);
   pending_.clear();
-  for (auto* client : pending) Dispatch(client);
+  for (auto* client : pending) {
+    if (const auto request_id = JsonStringField(client->request, "request_id");
+        request_id && !request_id->empty()) {
+      in_flight_requests_.erase(*request_id);
+    }
+    Dispatch(client);
+  }
 }
 
 void OsmiumBroker::ClearFlutterChannel() {
@@ -715,6 +732,7 @@ void OsmiumBroker::Dispatch(Client* client) {
     return;
   }
   g_autoptr(FlValue) value = fl_value_new_string(flutter_payload->c_str());
+  SecureClearString(&*flutter_payload);
   auto* pending = new FlutterRequest{
       lifetime_, G_SOCKET_CONNECTION(g_object_ref(client->connection)),
       request_id.value_or("")};

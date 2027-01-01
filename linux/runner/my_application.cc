@@ -208,7 +208,7 @@ static void my_application_activate(GApplication* application) {
 static bool is_osmium_uri(const gchar* value) {
   if (!value || !*value) return false;
   g_autofree gchar* scheme = g_uri_parse_scheme(value);
-  return g_ascii_strcasecmp(scheme, "osmium") == 0;
+  return scheme != nullptr && g_ascii_strcasecmp(scheme, "osmium") == 0;
 }
 
 static char** copy_dart_arguments(gchar** arguments) {

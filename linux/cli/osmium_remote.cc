@@ -213,8 +213,10 @@ std::optional<std::string> SendRequest(const std::string& path,
     close(fd);
     return std::nullopt;
   }
-  const std::string framed = request + "\n";
-  if (!WriteAll(fd, framed, deadline)) {
+  std::string framed = request + "\n";
+  const bool wrote = WriteAll(fd, framed, deadline);
+  SecureClear(&framed);
+  if (!wrote) {
     close(fd);
     return std::nullopt;
   }
@@ -288,10 +290,18 @@ bool ReadSecretLine(std::string* value) {
 }
 
 std::string DirectoryOf(const char* argv0) {
+  char resolved[4096]{};
+  const auto length = readlink("/proc/self/exe", resolved, sizeof(resolved) - 1);
+  if (length > 0) {
+    resolved[length] = '\0';
+    const std::string executable(resolved);
+    const auto slash = executable.find_last_of('/');
+    if (slash != std::string::npos) return executable.substr(0, slash);
+  }
   if (!argv0 || !*argv0) return {};
   const std::string executable(argv0);
   const auto slash = executable.find_last_of('/');
-  return slash == std::string::npos ? "." : executable.substr(0, slash);
+  return slash == std::string::npos ? std::string{} : executable.substr(0, slash);
 }
 
 std::optional<std::string> FindGuiExecutable(const char* argv0) {
@@ -327,10 +337,11 @@ bool StartGui(const char* argv0) {
 }
 
 bool OpenUri(const char* argv0, const char* uri) {
-  const std::string payload = "{\"command\":\"open\",\"uri\":\"" +
-                              JsonEscape(uri) + "\",\"request_id\":\"" +
-                              RequestId() + "\"}";
+  std::string payload = "{\"command\":\"open\",\"uri\":\"" +
+                        JsonEscape(uri) + "\",\"request_id\":\"" +
+                        RequestId() + "\"}";
   const auto response = RequestWithColdStart(argv0, payload);
+  SecureClear(&payload);
   return response && response->find("\"ok\":true") != std::string::npos;
 }
 
@@ -339,11 +350,14 @@ std::optional<std::string> RequestWithColdStart(const char* argv0,
   const auto path = RuntimeSocketPath();
   if (!path) return std::nullopt;
   const auto send_once = [&]() -> std::optional<std::string> {
-    const auto token = ReadAuthToken(*path);
+    auto token = ReadAuthToken(*path);
     if (!token) return std::nullopt;
-    const auto request = "{\"auth\":\"" + *token + "\",\"payload\":" +
-                         payload + "}";
-    return SendRequest(*path, request, kBrokerWaitMs);
+    std::string request = "{\"auth\":\"" + *token + "\",\"payload\":" +
+                          payload + "}";
+    SecureClear(&*token);
+    const auto response = SendRequest(*path, request, kBrokerWaitMs);
+    SecureClear(&request);
+    return response;
   };
   if (ProtectedSocket(*path)) {
     if (auto response = send_once()) return response;
@@ -453,10 +467,10 @@ int main(int argc, char** argv) {
     }
     std::string code;
     if (code_stdin && !ReadSecretLine(&code)) {
-      SecureClear(&key);
-      SecureClear(&code);
-      std::cerr << "verification code must be provided on stdin\n";
-      return 2;
+      // A caller may pass --code-stdin for passwordless accounts that never
+      // reach two-factor verification. Leave the inline code empty and let
+      // the broker report whether a code is actually required.
+      code.clear();
     }
     request = "{\"command\":\"account.login-key\",\"login_key\":\"" +
               JsonEscape(key) + "\",\"code\":\"" + JsonEscape(code) +

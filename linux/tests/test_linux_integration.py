@@ -25,6 +25,8 @@ class LinuxDesktopContractTests(unittest.TestCase):
         self.assertIn("my_application_command_line", runner)
         self.assertIn("my_application_open", runner)
         self.assertIn("QueueOsmiumDeepLink", runner)
+        self.assertIn("scheme != nullptr", runner)
+        self.assertNotIn('return g_ascii_strcasecmp(scheme, "osmium") == 0;', runner)
 
     def test_deep_link_channel_has_cold_start_and_stream_paths(self) -> None:
         plugin = (ROOT / "linux" / "runner" / "osmium_plugin.cc").read_text(encoding="utf-8")
@@ -59,6 +61,10 @@ class LinuxBrokerContractTests(unittest.TestCase):
         self.assertIn("30 * G_TIME_SPAN_SECOND", broker)
         self.assertIn("SecureClearString", broker)
         self.assertIn("g_object_unref(connection)", broker)
+        self.assertIn("in_flight_requests_.erase(*request_id)", broker)
+        self.assertIn('*command == "account.login-ticket"', broker)
+        self.assertIn("g_socket_client_set_timeout(client, 1)", broker)
+        self.assertIn("~ReadState()", broker)
         self.assertIn('"--key-stdin"', cli)
         self.assertIn('"--code-stdin"', cli)
         self.assertIn('"--accept-agreements"', cli)
@@ -68,8 +74,11 @@ class LinuxBrokerContractTests(unittest.TestCase):
         self.assertIn("kMaximumSecretBytes", cli)
         self.assertIn("SecureClear(&key)", cli)
         self.assertIn("SecureClear(&code)", cli)
+        self.assertIn("SecureClear(&framed)", cli)
+        self.assertIn('readlink("/proc/self/exe"', cli)
         self.assertIn("RemoveStaleSocket", cli)
         self.assertIn("unlink(path.c_str())", cli)
+        self.assertNotIn('slash == std::string::npos ? "."', cli)
         self.assertNotIn("std::getline(std::cin", cli)
         self.assertNotIn('execl(executable->c_str(), executable->c_str(), uri', cli)
 
@@ -89,6 +98,8 @@ class LinuxBrokerContractTests(unittest.TestCase):
         self.assertIn("rewrite", plugin)
         self.assertIn('params.size() != 9', plugin)
         self.assertIn("consumed_deep_links", plugin)
+        self.assertIn('const auto* path = g_uri_get_path(parsed.get());', plugin)
+        self.assertIn("consumed_deep_links.erase(oldest)", plugin)
         self.assertIn("std::strlen(uri) > 2048", plugin)
 
     def test_package_installs_cli_and_refreshes_desktop_databases(self) -> None:

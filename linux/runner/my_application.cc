@@ -279,7 +279,7 @@ static void my_application_startup(GApplication* application) {
   auto* self = MY_APPLICATION(application);
   // Start before the Flutter view is created so CLI requests can wait through
   // the cold-start window without carrying credentials in argv.
-  self->broker = new OsmiumBroker(application);
+  self->broker = new OsmiumBroker();
   if (!self->broker->Start()) {
     delete self->broker;
     self->broker = nullptr;

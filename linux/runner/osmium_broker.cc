@@ -1,5 +1,6 @@
 #include "osmium_broker.h"
 
+#include <gio/gunixsocketaddress.h>
 #include <sys/stat.h>
 #include <sys/un.h>
 #include <sys/types.h>
@@ -402,8 +403,8 @@ struct OsmiumBroker::FlutterRequest {
   }
 };
 
-OsmiumBroker::OsmiumBroker(GApplication* application)
-    : application_(application), socket_path_(RuntimeSocketPath()),
+OsmiumBroker::OsmiumBroker()
+    : socket_path_(RuntimeSocketPath()),
       lifetime_(std::make_shared<Lifetime>()) {
   lifetime_->broker = this;
 }

@@ -116,7 +116,7 @@ class MacOSPackagingContractTests(unittest.TestCase):
         self.assertTrue(entitlements["com.apple.security.network.client"])
         self.assertNotIn("com.apple.security.inherit", entitlements)
         workflow = WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("--identifier com.osmium.osmiumMac.cli --entitlements macos/Runner/CLI.entitlements --sign -", workflow)
+        self.assertNotIn("--identifier com.osmium.osmiumMac.cli --entitlements macos/Runner/CLI.entitlements --sign -", workflow)
         self.assertIn('appstore_cli_entitlements="$RUNNER_TEMP/cli-appstore.entitlements"', workflow)
         self.assertIn('cp macos/Runner/CLI.entitlements "$appstore_cli_entitlements"', workflow)
         self.assertIn("com.apple.security.keychain-access-groups:0 string $app_id", workflow)
@@ -132,6 +132,12 @@ class MacOSPackagingContractTests(unittest.TestCase):
         self.assertEqual(cli_configs.count("MACOSX_DEPLOYMENT_TARGET = 13.0;"), 3)
         self.assertEqual(cli_configs.count("PRODUCT_BUNDLE_IDENTIFIER = com.osmium.osmiumMac.cli;"), 3)
         self.assertEqual(cli_configs.count('OTHER_CODE_SIGN_FLAGS = "-i com.osmium.osmiumMac.cli";'), 3)
+        self.assertNotIn("CODE_SIGNING_ALLOWED = NO;", cli_configs)
+        self.assertIn("8A0C1A0A6A4B4D3A9E1A000D /* Embed CLI */", project)
+        self.assertIn("8A0C1A0A6A4B4D3A9E1A000F /* PBXTargetDependency */", project)
+        self.assertIn("remoteInfo = OsmiumCLI;", project)
+        self.assertIn("8A0C1A0A6A4B4D3A9E1A000C /* osmium-cli in Embed CLI */", project)
+        self.assertIn("CodeSignOnCopy", project)
 
     def test_pkg_contains_cli_and_path_launcher(self) -> None:
         pkg = PKG.read_text(encoding="utf-8")
@@ -175,8 +181,8 @@ class MacOSPackagingContractTests(unittest.TestCase):
 
     def test_workflow_builds_cli_before_signing_dmg_and_pkg(self) -> None:
         workflow = WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn("Build and embed macOS CLI", workflow)
-        self.assertIn("-target OsmiumCLI", workflow)
+        self.assertIn("Verify embedded macOS CLI", workflow)
+        self.assertNotIn("-target OsmiumCLI", workflow)
         self.assertIn('test -x "$app/Contents/MacOS/osmium-cli"', workflow)
         self.assertIn('lipo "$app/Contents/MacOS/osmium-cli" -verify_arch arm64 x86_64', workflow)
         self.assertIn('codesign --force --identifier com.osmium.osmiumMac.cli --options runtime --timestamp --sign "$identity" "$target_app/Contents/MacOS/osmium-cli"', workflow)

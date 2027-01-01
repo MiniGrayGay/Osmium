@@ -22,6 +22,7 @@
 
 /* Begin PBXBuildFile section */
 		8A0C1A0A6A4B4D3A9E1A0001 /* OsmiumCLI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A0C1A0A6A4B4D3A9E1A0002 /* OsmiumCLI.swift */; };
+		8A0C1A0A6A4B4D3A9E1A000C /* osmium-cli in Embed CLI */ = {isa = PBXBuildFile; fileRef = 8A0C1A0A6A4B4D3A9E1A0003 /* osmium-cli */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		21894DD520AF4BCB94EDF324 /* OsmiumNativePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21894DD420AF4BCB94EDF324 /* OsmiumNativePlugin.swift */; };
 		21894DD620AF4BCB94EDF324 /* OsmiumDeepLinkRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21894DD720AF4BCB94EDF324 /* OsmiumDeepLinkRouter.swift */; };
 		331C80D8294CF71000263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C80D7294CF71000263BE5 /* RunnerTests.swift */; };
@@ -65,6 +66,13 @@
 			remoteGlobalIDString = 582C7A90D9CA7DC849B64541;
 			remoteInfo = ClipboardFileProvider;
 		};
+		8A0C1A0A6A4B4D3A9E1A000E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 33CC10E52044A3C60003C045 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8A0C1A0A6A4B4D3A9E1A0007;
+			remoteInfo = OsmiumCLI;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -87,6 +95,17 @@
 				C419653AD0971E8BC6DFD927 /* ClipboardFileProvider.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8A0C1A0A6A4B4D3A9E1A000D /* Embed CLI */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 6;
+			files = (
+				8A0C1A0A6A4B4D3A9E1A000C /* osmium-cli in Embed CLI */,
+			);
+			name = "Embed CLI";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -323,12 +342,14 @@
 				33CC110E2044A8840003C045 /* Bundle Framework */,
 				3399D490228B24CF009A79C7 /* ShellScript */,
 				EF05BA41F39463B312F2D969 /* Embed App Extensions */,
+				8A0C1A0A6A4B4D3A9E1A000D /* Embed CLI */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				33CC11202044C79F0003C045 /* PBXTargetDependency */,
 				A3BF544EE2058D6A193E1612 /* PBXTargetDependency */,
+				8A0C1A0A6A4B4D3A9E1A000F /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -541,6 +562,11 @@
 			name = ClipboardFileProvider;
 			target = 582C7A90D9CA7DC849B64541 /* ClipboardFileProvider */;
 			targetProxy = B3E87D651194C37A9FA88711 /* PBXContainerItemProxy */;
+		};
+		8A0C1A0A6A4B4D3A9E1A000F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8A0C1A0A6A4B4D3A9E1A0007 /* OsmiumCLI */;
+			targetProxy = 8A0C1A0A6A4B4D3A9E1A000E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -899,7 +925,6 @@
 		8A0C1A0A6A4B4D3A9E1A0008 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGNING_ALLOWED = NO;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				OTHER_CODE_SIGN_FLAGS = "-i com.osmium.osmiumMac.cli";
 				PRODUCT_BUNDLE_IDENTIFIER = com.osmium.osmiumMac.cli;
@@ -912,7 +937,6 @@
 		8A0C1A0A6A4B4D3A9E1A0009 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGNING_ALLOWED = NO;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				OTHER_CODE_SIGN_FLAGS = "-i com.osmium.osmiumMac.cli";
 				PRODUCT_BUNDLE_IDENTIFIER = com.osmium.osmiumMac.cli;
@@ -926,7 +950,6 @@
 		8A0C1A0A6A4B4D3A9E1A000A /* Profile */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGNING_ALLOWED = NO;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				OTHER_CODE_SIGN_FLAGS = "-i com.osmium.osmiumMac.cli";
 				PRODUCT_BUNDLE_IDENTIFIER = com.osmium.osmiumMac.cli;

@@ -72,18 +72,12 @@ jobs:
       - name: Build Release app
         run: flutter build macos --release --dart-define="OSMIUM_GIT_HASH=$GITHUB_SHA" --no-pub
 
-      - name: Build and embed macOS CLI
+      - name: Verify embedded macOS CLI
         run: |
-          cli_derived="$RUNNER_TEMP/osmium-cli-derived"
-          xcodebuild -project macos/Runner.xcodeproj -target OsmiumCLI -configuration Release \
-            -derivedDataPath "$cli_derived" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO
-          cli="$cli_derived/Build/Products/Release/osmium-cli"
           app="build/macos/Build/Products/Release/Osmium.app"
-          test -x "$cli"
-          install -m 755 "$cli" "$app/Contents/MacOS/osmium-cli"
-          # Sign the embedded helper before the app-level verification. The
-          # distribution signing step below replaces this ad-hoc signature.
-          codesign --force --identifier com.osmium.osmiumMac.cli --entitlements macos/Runner/CLI.entitlements --sign - "$app/Contents/MacOS/osmium-cli"
+          test -x "$app/Contents/MacOS/osmium-cli"
+          lipo "$app/Contents/MacOS/osmium-cli" -verify_arch arm64 x86_64
+          codesign --verify --strict "$app/Contents/MacOS/osmium-cli"
 
       - name: Verify built universal app
         run: |

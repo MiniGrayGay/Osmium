@@ -134,7 +134,7 @@
   <data name="Host_RowInput" xml:space="preserve"><value>允许远端键鼠与手柄操作</value></data>
   <data name="Host_RowCursor" xml:space="preserve"><value>采集本地鼠标指针</value></data>
   <data name="Host_RowWakeDisplayOnConnect" xml:space="preserve"><value>远程连入时自动唤醒显示器</value></data>
-  <data name="Host_RowWakeDisplayOnConnectDesc" xml:space="preserve"><value>当物理显示器处于息屏待机状态时，在建立远控会话时自动点亮屏幕并在会话期间保持常亮</value></data>
+  <data name="Host_RowWakeDisplayOnConnectDesc" xml:space="preserve"><value>远控开始时唤醒显示器，连接期间保持屏幕常亮。</value></data>
   <data name="Host_RowDisableEnergySaver" xml:space="preserve"><value>被控时关闭Windows省电模式</value></data>
   <data name="Host_RowDisableEnergySaverDesc" xml:space="preserve"><value>建立被控会话时关闭省电模式，断开后恢复原设置</value></data>
   <data name="Host_AllowPrivacyScreen" xml:space="preserve"><value>允许远程开启隐私屏</value></data>
@@ -214,7 +214,7 @@
   <data name="Session_WeakNetworkNotice" xml:space="preserve"><value>网络连接质量不佳，音视频可能卡顿，操作可能延迟</value></data>
   <data name="Session_BandwidthDropNotice" xml:space="preserve"><value>带宽可能不足，画面已丢帧。&#xA;建议在“控制中心 - 画质”中调低视频码率。</value></data>
   <data name="Session_AutomaticRelayFallback" xml:space="preserve"><value>会话中自动切换中转</value></data>
-  <data name="Session_AutomaticRelayFallbackDesc" xml:space="preserve"><value>自动模式下，公网直连持续高延迟、丢包或断流时可切换中转。局域网和手动选路不受影响。</value></data>
+  <data name="Session_AutomaticRelayFallbackDesc" xml:space="preserve"><value>自动选路时，如果公网直连持续延迟过高、丢包或断流，将切换到中转。局域网和手动指定的线路保持不变。</value></data>
   <data name="Session_UseRelay" xml:space="preserve"><value>使用中转</value></data>
   <data name="Session_RelaySwitching" xml:space="preserve"><value>正在连接中转</value></data>
   <data name="Session_RelaySwitched" xml:space="preserve"><value>已使用中转</value></data>
@@ -248,9 +248,9 @@
   <data name="Set_DecHw" xml:space="preserve"><value>强制硬件解码</value></data>
   <data name="Set_DecSw" xml:space="preserve"><value>强制软件解码</value></data>
   <data name="Set_EncodeGpu" xml:space="preserve"><value>编码GPU</value></data>
-  <data name="Set_EncodeGpuDesc" xml:space="preserve"><value>指定作为被控端时的硬件编码显卡，不可用或不满足规范时自动回退</value></data>
+  <data name="Set_EncodeGpuDesc" xml:space="preserve"><value>选择这台电脑被远控时用于编码的显卡。所选显卡不可用时自动切换。</value></data>
   <data name="Set_DecodeGpu" xml:space="preserve"><value>解码GPU</value></data>
-  <data name="Set_DecodeGpuDesc" xml:space="preserve"><value>指定作为控制端时的硬件解码与渲染显卡，不可用或不满足规范时自动回退</value></data>
+  <data name="Set_DecodeGpuDesc" xml:space="preserve"><value>选择远控其他设备时用于解码和显示画面的显卡。所选显卡不可用时自动切换。</value></data>
   <data name="Set_GpuAuto" xml:space="preserve"><value>自动（推荐）</value></data>
   <data name="Set_GpuNoHwEncodeSuffix" xml:space="preserve"><value>（不支持硬编，自动回退）</value></data>
   <data name="Set_GpuNoHwDecodeSuffix" xml:space="preserve"><value>（不支持硬解，自动回退）</value></data>
@@ -262,22 +262,21 @@
   <data name="Set_PerfOverlay" xml:space="preserve"><value>默认显示性能监控悬浮窗</value></data>
   <data name="Set_BypassProxy" xml:space="preserve"><value>绕过本地代理</value></data>
   <data name="Set_SignalingServer" xml:space="preserve"><value>服务器地址</value></data>
-  <data name="Set_SignalingServerDesc" xml:space="preserve"><value>选择官方入口或配置自建服务器</value></data>
+  <data name="Set_SignalingServerDesc" xml:space="preserve"><value>切换官方线路或连接自建服务器</value></data>
   <data name="ServerPlan_Cert" xml:space="preserve"><value>证书不受信任</value></data>
   <data name="ServerPlan_HostMismatch" xml:space="preserve"><value>证书域名不匹配</value></data>
-  <data name="ServerPlan_CertHelp" xml:space="preserve"><value>SSL证书校验失败（错误码-5）。校园网、单位网络或公共WiFi的网关可能替换了证书。请先完成网络认证，检查系统时间和代理设置，或换用可信网络。</value></data>
-  <data name="ServerPlan_MismatchHelp" xml:space="preserve"><value>证书与服务器域名不匹配（错误码-5）。校园网登录页或安全网关可能影响连接。请先完成网络认证，检查DNS和代理设置，或换用可信网络。</value></data>
-  <data name="ServerPlan_PortalHelp" xml:space="preserve"><value>当前网络可能需要先登录。请在系统网络设置中完成认证后重试。</value></data>
-  <data name="ServerPlan_NetworkHelp" xml:space="preserve"><value>无法连接当前服务器，可重试或选择其他入口。</value></data>
+  <data name="ServerPlan_CertHelp" xml:space="preserve"><value>无法验证服务器证书（错误码-5）。校园网、单位网络或公共WiFi可能更换了证书。请先登录网络，检查系统时间和代理设置，或换用可信网络。</value></data>
+  <data name="ServerPlan_MismatchHelp" xml:space="preserve"><value>服务器证书与域名不符（错误码-5）。校园网等网络的登录页可能拦截了连接。请先登录网络，检查DNS和代理设置，或换用可信网络。</value></data>
+  <data name="ServerPlan_PortalHelp" xml:space="preserve"><value>请先在系统网络设置中登录当前网络，再重试。</value></data>
+  <data name="ServerPlan_NetworkHelp" xml:space="preserve"><value>无法连接服务器。请重试或切换线路。</value></data>
   <data name="ServerPlan_TryAgain" xml:space="preserve"><value>重试</value></data>
-  <data name="ServerPlan_Restricted" xml:space="preserve"><value>网络访问提醒</value></data>
-  <data name="ServerPlan_RestrictedBody" xml:space="preserve"><value>当前网络下，国际线路可能受限。请先完成网络认证，必要时联系网络管理员。继续使用仍须通过安全校验。</value></data>
-  <data name="ServerPlan_Unsafe" xml:space="preserve"><value>暂时无法确认连接安全，请检查系统时间、网络登录和证书设置，或换用可信网络。</value></data>
-  <data name="ServerPlan_Verify" xml:space="preserve"><value>服务响应验证失败</value></data>
-  <data name="ServerPlan_RegionMismatch" xml:space="preserve"><value>IPv4与IPv6的出口地区不同。</value></data>
+  <data name="ServerPlan_Restricted" xml:space="preserve"><value>当前网络可能受限</value></data>
+  <data name="ServerPlan_RestrictedBody" xml:space="preserve"><value>当前网络可能无法使用国际加速。请先登录网络，或向网络管理员咨询。</value></data>
+  <data name="ServerPlan_Unsafe" xml:space="preserve"><value>无法确认连接是否安全。请检查系统时间和证书设置，或换用可信网络。</value></data>
+  <data name="ServerPlan_Verify" xml:space="preserve"><value>无法验证服务器响应</value></data>
+  <data name="ServerPlan_RegionMismatch" xml:space="preserve"><value>IPv4和IPv6的网络出口位于不同地区。</value></data>
   <data name="ServerPlan_Limited" xml:space="preserve"><value>受限网络模式</value></data>
   <data name="ServerPlan_Rules" xml:space="preserve"><value>复制直连域名</value></data>
-  <data name="ServerPlan_Never" xml:space="preserve"><value>网络诊断只在此页面显示，不会修改代理设置。</value></data>
   <data name="ServerPlan_Closed" xml:space="preserve"><value>关闭</value></data>
   <data name="ServerPlan_UnknownDelay" xml:space="preserve"><value>暂无数据</value></data>
   <data name="NetworkTest_Percent" xml:space="preserve"><value>{0}%</value></data>
@@ -294,9 +293,9 @@
   <data name="NetworkTest_CollapseAll" xml:space="preserve"><value>全部收起</value></data>
   <data name="NetworkTest_Expand" xml:space="preserve"><value>展开日志</value></data>
   <data name="NetworkTest_Collapse" xml:space="preserve"><value>收起日志</value></data>
-  <data name="NetworkTest_Problems" xml:space="preserve"><value>部分项目需要检查</value></data>
-  <data name="NetworkTest_Help" xml:space="preserve"><value>展开异常项目可查看详细日志。请检查网络连接、网络认证或代理设置后重试。</value></data>
-  <data name="NetworkTest_RelayHelp" xml:space="preserve"><value>部分中转节点未稳定响应。展开节点可查看测试日志。当前远控线路不受影响。</value></data>
+  <data name="NetworkTest_Problems" xml:space="preserve"><value>部分项目存在异常</value></data>
+  <data name="NetworkTest_Help" xml:space="preserve"><value>请展开未通过的项目查看详情，检查网络或代理设置后重试。</value></data>
+  <data name="NetworkTest_RelayHelp" xml:space="preserve"><value>部分中转节点连接不稳定。展开节点可查看详情。</value></data>
   <data name="NetworkTest_Access" xml:space="preserve"><value>网络访问与权限</value></data>
   <data name="NetworkTest_Signal" xml:space="preserve"><value>信号强度</value></data>
   <data name="NetworkTest_Dns" xml:space="preserve"><value>DNS解析</value></data>
@@ -307,8 +306,8 @@
   <data name="NetworkTest_InternationalHealth" xml:space="preserve"><value>国际加速 - 服务状态</value></data>
   <data name="NetworkTest_Relays" xml:space="preserve"><value>候选中转节点</value></data>
   <data name="NetworkTest_AllRelays" xml:space="preserve"><value>全球中转节点</value></data>
-  <data name="NetworkTest_RunGlobal" xml:space="preserve"><value>测试全球全部节点</value></data>
-  <data name="NetworkTest_RunCandidates" xml:space="preserve"><value>仅测候选节点</value></data>
+  <data name="NetworkTest_RunGlobal" xml:space="preserve"><value>测试全球节点</value></data>
+  <data name="NetworkTest_RunCandidates" xml:space="preserve"><value>仅测试候选节点</value></data>
   <data name="NetworkTest_Candidate" xml:space="preserve"><value>候选</value></data>
   <data name="NetworkTest_Stop" xml:space="preserve"><value>停止测试</value></data>
   <data name="NetworkTest_Stopped" xml:space="preserve"><value>已停止</value></data>
@@ -325,13 +324,13 @@
   <data name="NetworkTest_Certificate" xml:space="preserve"><value>证书异常 (-5)</value></data>
   <data name="NetworkTest_Available" xml:space="preserve"><value>可用</value></data>
   <data name="NetworkTest_Unavailable" xml:space="preserve"><value>不可用</value></data>
-  <data name="NetworkTest_NoReport" xml:space="preserve"><value>未收到报告</value></data>
+  <data name="NetworkTest_NoReport" xml:space="preserve"><value>未收到状态</value></data>
   <data name="NetworkTest_Running" xml:space="preserve"><value>测试中</value></data>
-  <data name="NetworkTest_Disconnected" xml:space="preserve"><value>主站未连接</value></data>
+  <data name="NetworkTest_Disconnected" xml:space="preserve"><value>未连接服务器</value></data>
   <data name="NetworkTest_Login" xml:space="preserve"><value>请先登录</value></data>
   <data name="NetworkTest_Busy" xml:space="preserve"><value>请稍后重试</value></data>
   <data name="NetworkTest_Timeout" xml:space="preserve"><value>超时</value></data>
-  <data name="NetworkTest_NoNodes" xml:space="preserve"><value>暂无可测节点</value></data>
+  <data name="NetworkTest_NoNodes" xml:space="preserve"><value>暂无可测试的节点</value></data>
   <data name="NetworkTest_NodeOffline" xml:space="preserve"><value>离线</value></data>
   <data name="NetworkTest_Ineligible" xml:space="preserve"><value>暂不可测</value></data>
   <data name="NetworkTest_Paused" xml:space="preserve"><value>已暂停</value></data>
@@ -339,22 +338,22 @@
   <data name="NetworkTest_Dbm" xml:space="preserve"><value>dBm</value></data>
   <data name="NetworkTest_Bars" xml:space="preserve"><value>格</value></data>
   <data name="NetworkTest_Reachable" xml:space="preserve"><value>可达</value></data>
-  <data name="NetworkTest_LoginHelp" xml:space="preserve"><value>登录账号后可测试全球中转节点。</value></data>
-  <data name="NetworkTest_DisconnectedHelp" xml:space="preserve"><value>主站连接尚未建立，暂时无法获取候选节点。连上主站后可重新诊断。</value></data>
+  <data name="NetworkTest_LoginHelp" xml:space="preserve"><value>请先登录，再测试全球节点。</value></data>
+  <data name="NetworkTest_DisconnectedHelp" xml:space="preserve"><value>无法获取中转节点。请在连接服务器后重试。</value></data>
   <data name="NetworkTest_TestingLog" xml:space="preserve"><value>Waiting for results...</value></data>
   <data name="ServerPlan_Title" xml:space="preserve"><value>选择服务线路</value></data>
-  <data name="ServerPlan_Subtitle" xml:space="preserve"><value>两条线路共用同一账号和设备列表，可随时在设置中切换。</value></data>
+  <data name="ServerPlan_Subtitle" xml:space="preserve"><value>两条线路共用同一个账号和设备列表，可在设置中切换。</value></data>
   <data name="ServerPlan_Optimized" xml:space="preserve"><value>大陆加速</value></data>
   <data name="ServerPlan_International" xml:space="preserve"><value>国际加速</value></data>
-  <data name="ServerPlan_OptimizedDetail" xml:space="preserve"><value>支持全球访问。中国大陆使用本地CDN加速，香港和澳门的连接也有优化。</value></data>
-  <data name="ServerPlan_InternationalDetail" xml:space="preserve"><value>为台湾等亚太地区、美国西部和欧洲优化。中国大陆访问时不使用本地CDN。</value></data>
+  <data name="ServerPlan_OptimizedDetail" xml:space="preserve"><value>全球可用，针对中国大陆、香港和澳门优化。</value></data>
+  <data name="ServerPlan_InternationalDetail" xml:space="preserve"><value>针对台湾等亚太地区、美国西部和欧洲优化。</value></data>
   <data name="ServerPlan_Select" xml:space="preserve"><value>使用此线路</value></data>
   <data name="ServerPlan_Current" xml:space="preserve"><value>正在使用</value></data>
   <data name="ServerPlan_Change" xml:space="preserve"><value>切换线路</value></data>
   <data name="ServerPlan_Custom" xml:space="preserve"><value>自定义地址</value></data>
   <data name="ServerPlan_CustomTitle" xml:space="preserve"><value>自定义服务器</value></data>
-  <data name="ServerPlan_CustomHint" xml:space="preserve"><value>请输入可信服务器的HTTPS地址或域名。切换到自建服务器后需单独登录。</value></data>
-  <data name="ServerPlan_InvalidAddress" xml:space="preserve"><value>请输入有效的HTTPS服务器地址。</value></data>
+  <data name="ServerPlan_CustomHint" xml:space="preserve"><value>请输入可信服务器的域名或HTTPS地址。使用自建服务器需单独登录。</value></data>
+  <data name="ServerPlan_InvalidAddress" xml:space="preserve"><value>请输入有效的域名或HTTPS地址。</value></data>
   <data name="ServerPlan_Response" xml:space="preserve"><value>API响应</value></data>
   <data name="ServerPlan_Checking" xml:space="preserve"><value>正在比较线路</value></data>
   <data name="ServerPlan_CheckingShort" xml:space="preserve"><value>连接中</value></data>
@@ -365,9 +364,8 @@
   <data name="ServerPlan_Copied" xml:space="preserve"><value>已复制</value></data>
   <data name="ServerPlan_Samples" xml:space="preserve"><value>成功请求</value></data>
   <data name="ServerPlan_First" xml:space="preserve"><value>首次响应</value></data>
-  <data name="ServerPlan_Local" xml:space="preserve"><value>网络出口参考</value></data>
-  <data name="ServerPlan_Votes" xml:space="preserve"><value>有效来源</value></data>
-  <data name="ServerPlan_Gateway" xml:space="preserve"><value>服务器出口识别</value></data>
+  <data name="ServerPlan_Local" xml:space="preserve"><value>当前网络地区</value></data>
+  <data name="ServerPlan_Gateway" xml:space="preserve"><value>线路出口地区</value></data>
   <data name="ServerPlan_Mainland" xml:space="preserve"><value>中国大陆</value></data>
   <data name="ServerPlan_HongKongMacau" xml:space="preserve"><value>香港或澳门</value></data>
   <data name="ServerPlan_Taiwan" xml:space="preserve"><value>台湾</value></data>
@@ -381,22 +379,21 @@
   <data name="ServerPlan_Service" xml:space="preserve"><value>服务暂不可用</value></data>
   <data name="ServerPlan_Network" xml:space="preserve"><value>连接失败</value></data>
   <data name="ServerPlan_Invalid" xml:space="preserve"><value>响应异常</value></data>
-  <data name="ServerPlan_Offline" xml:space="preserve"><value>两条线路暂时都无法连接。可以重新比较，也可以先保存选择。</value></data>
-  <data name="ServerPlan_Split" xml:space="preserve"><value>各线路的网络出口不同，可能与网络分流有关。</value></data>
+  <data name="ServerPlan_Offline" xml:space="preserve"><value>两条线路都无法连接。可以重试，也可以先保存选择。</value></data>
+  <data name="ServerPlan_Split" xml:space="preserve"><value>两条线路的出口地区不同，可能与代理分流有关。</value></data>
   <data name="ServerPlan_WarnIntl" xml:space="preserve"><value>仍要使用国际加速吗？</value></data>
-  <data name="ServerPlan_WarnIntlBody" xml:space="preserve"><value>这条线路不使用中国大陆的CDN，在大陆访问时可能延迟较高或连接不稳定。</value></data>
-  <data name="ServerPlan_WarnProxy" xml:space="preserve"><value>线路绕行提醒</value></data>
-  <data name="ServerPlan_WarnProxyBody" xml:space="preserve"><value>网络出口与服务器收到的请求来自不同地区。若您使用规则代理，可将api.osmium.org.cn加入直连列表，减少绕行。</value></data>
-  <data name="ServerPlan_WarnSlow" xml:space="preserve"><value>线路质量提示</value></data>
-  <data name="ServerPlan_WarnSlowBody" xml:space="preserve"><value>这条线路响应较慢或连接不稳定，可能影响登录和设备列表加载。</value></data>
+  <data name="ServerPlan_WarnIntlBody" xml:space="preserve"><value>在中国大陆使用国际加速时，登录可能较慢，连接也可能不稳定。</value></data>
+  <data name="ServerPlan_WarnProxy" xml:space="preserve"><value>连接可能绕行</value></data>
+  <data name="ServerPlan_WarnProxyBody" xml:space="preserve"><value>这条线路可能经境外绕行。如果你使用了分流代理，请将api.osmium.org.cn设为直连后重试。</value></data>
+  <data name="ServerPlan_WarnSlow" xml:space="preserve"><value>这条线路响应较慢</value></data>
+  <data name="ServerPlan_WarnSlowBody" xml:space="preserve"><value>登录或加载设备列表可能需要更长时间。</value></data>
   <data name="ServerPlan_WarnUnavailable" xml:space="preserve"><value>暂时无法连接</value></data>
-  <data name="ServerPlan_WarnUnavailableBody" xml:space="preserve"><value>当前无法连接这条线路。另一条线路可用，也可以先保存选择，稍后重试。</value></data>
+  <data name="ServerPlan_WarnUnavailableBody" xml:space="preserve"><value>可切换线路，也可以先保存选择，稍后重试。</value></data>
   <data name="ServerPlan_Proceed" xml:space="preserve"><value>继续使用</value></data>
   <data name="ServerPlan_Back" xml:space="preserve"><value>返回选择</value></data>
   <data name="ServerPlan_Cancel" xml:space="preserve"><value>取消</value></data>
-  <data name="ServerPlan_SaveError" xml:space="preserve"><value>未能保存服务器选择，请重试。</value></data>
-  <data name="ServerPlan_Busy" xml:space="preserve"><value>请在远控会话结束后切换服务器。</value></data>
-  <data name="ServerPlan_Privacy" xml:space="preserve"><value>打开此页时会向多个网络服务查询出口地区。诊断结果不包含IP地址。</value></data>
+  <data name="ServerPlan_SaveError" xml:space="preserve"><value>无法保存线路设置，请重试。</value></data>
+  <data name="ServerPlan_Busy" xml:space="preserve"><value>请先结束远控，再切换线路。</value></data>
   <data name="ServerPlan_Summary" xml:space="preserve"><value>服务线路</value></data>
   <data name="ServerPlan_Ms" xml:space="preserve"><value>毫秒</value></data>
   <data name="Set_RelayOnly" xml:space="preserve"><value>仅使用云端中继</value></data>
@@ -441,11 +438,11 @@
   <data name="Set_ServerUrl" xml:space="preserve"><value>服务器地址</value></data>
   <data name="Set_SaveReconnect" xml:space="preserve"><value>保存并重连</value></data>
   <data name="Set_AutoConnect" xml:space="preserve"><value>启动时自动连接服务端</value></data>
-  <data name="Set_UdpPort" xml:space="preserve"><value>STUN端口覆盖</value></data>
-  <data name="Set_UdpPortDesc" xml:space="preserve"><value>0为自动使用信令服务端下发的STUN端口</value></data>
+  <data name="Set_UdpPort" xml:space="preserve"><value>STUN端口</value></data>
+  <data name="Set_UdpPortDesc" xml:space="preserve"><value>设为0时使用服务器提供的端口。</value></data>
   <data name="Set_Mtu" xml:space="preserve"><value>UDP分片大小</value></data>
   <data name="Set_EnableEncryption" xml:space="preserve"><value>加密传输</value></data>
-  <data name="Set_EnableEncryptionDesc" xml:space="preserve"><value>支持强制加密的主服务会自动启用AES-256-GCM。其他主服务需双方设置一致。</value></data>
+  <data name="Set_EnableEncryptionDesc" xml:space="preserve"><value>服务器要求加密时，连接始终使用AES-256-GCM。其他情况下，两台设备的设置须一致。</value></data>
   <data name="Set_DisableEncryptionWarnTitle" xml:space="preserve"><value>关闭加密传输警告</value></data>
   <data name="Set_DisableEncryptionWarnBody" xml:space="preserve"><value>警告：关闭加密传输后，远程画面、音频以及键盘鼠标输入数据将以明文形式在网络中传输，可能被中间人窃听或篡改。仅建议在完全可信的局域网环境中使用，且被控端与主控端均需关闭加密后才能建立连接。确定要关闭加密传输吗？</value></data>
   <data name="Set_DisableEncryptionConfirm" xml:space="preserve"><value>确认关闭</value></data>
@@ -549,7 +546,7 @@
   <data name="Gamepad_PresetXboxBtn" xml:space="preserve"><value>恢复默认布局</value></data>
   <data name="Gamepad_QuickSettingsTitle" xml:space="preserve"><value>手柄控制行为</value></data>
   <data name="Gamepad_AdvancedRawLabel" xml:space="preserve"><value>映射配置预览</value></data>
-  <data name="Gamepad_NoPadTip" xml:space="preserve"><value>当前未检测到手柄，连接手柄后点击刷新即可测试或自定义映射</value></data>
+  <data name="Gamepad_NoPadTip" xml:space="preserve"><value>连接手柄后点击刷新，即可测试或自定义按键映射。</value></data>
   <data name="Gamepad_BoundFmt" xml:space="preserve"><value>已将 [{0}] 绑定到{1}</value></data>
   <data name="Gamepad_ClearedFmt" xml:space="preserve"><value>已清除 [{0}] 的绑定</value></data>
   <data name="Gamepad_ResetDialogTitle" xml:space="preserve"><value>恢复默认布局</value></data>
@@ -597,10 +594,10 @@
   <data name="Host_RowAllowDriverMgmt" xml:space="preserve"><value>允许远控端远程安装 / 卸载驱动</value></data>
   <data name="Host_RowAllowDriverMgmtDesc" xml:space="preserve"><value>开启远控后允许主控端为本机部署或清理虚拟外设驱动</value></data>
   <data name="Host_RowAllowVirtualKeyboard" xml:space="preserve"><value>允许使用虚拟键鼠驱动</value></data>
-  <data name="Host_RowAllowVirtualKeyboardDesc" xml:space="preserve"><value>新会话默认使用Windows用户态输入。开启此项后，主控端可以在控制菜单中手动切换至HIDMaestro或USBIP-WIN2。</value></data>
+  <data name="Host_RowAllowVirtualKeyboardDesc" xml:space="preserve"><value>远控默认使用标准模式。开启后，对方可在控制菜单中切换到HIDMaestro或USBIP-WIN2。</value></data>
   <data name="Host_HidMaestro" xml:space="preserve"><value>启用HIDMaestro</value></data>
   <data name="Host_HidMaestroDesc" xml:space="preserve"><value>允许控制端使用本机的HIDMaestro虚拟键鼠。关闭后不再使用，保留已安装的驱动和证书。</value></data>
-  <data name="Host_HidMaestroPlatform" xml:space="preserve"><value>仅支持x64版Windows，当前设备可使用USBIP-WIN2或用户态输入。</value></data>
+  <data name="Host_HidMaestroPlatform" xml:space="preserve"><value>HIDMaestro仅支持x64版Windows。请使用标准模式或USBIP-WIN2。</value></data>
   <data name="Host_HidMaestroAdmin" xml:space="preserve"><value>使用HIDMaestro时需以管理员身份运行被控端Osmium。</value></data>
   <data name="Host_HidMaestroMissing" xml:space="preserve"><value>开启后安装HIDMaestro并将其签名证书加入本机受信任的根证书颁发机构和受信任的发布者。</value></data>
   <data name="Host_HidMaestroUninstallConfirm" xml:space="preserve"><value>卸载本机的HIDMaestro驱动及其虚拟设备？其他使用此驱动的应用可能受影响。Osmium下次启动时不会自动重装，USBIP-WIN2将保留。</value></data>
@@ -609,16 +606,16 @@
   <data name="InputSetup_HidNotice" xml:space="preserve"><value>正在安装{0}。HIDMaestro会将本机签名证书加入Windows受信任的根证书颁发机构和受信任的发布者。</value></data>
   <data name="InputSetup_UsbNotice" xml:space="preserve"><value>正在安装{0}，请按照Windows提示授权。</value></data>
   <data name="InputSetup_Completed" xml:space="preserve"><value>虚拟键鼠驱动安装完成</value></data>
-  <data name="InputSetup_Ready" xml:space="preserve"><value>{0}已安装。远控默认使用用户态输入，可在控制菜单中切换。</value></data>
+  <data name="InputSetup_Ready" xml:space="preserve"><value>{0}已安装。要从标准模式切换到此驱动，请打开控制菜单。</value></data>
   <data name="InputSetup_Incomplete" xml:space="preserve"><value>虚拟键鼠驱动未全部安装</value></data>
   <data name="InputSetup_Cancelled" xml:space="preserve"><value>已取消安装{0}。需要时可在“采集与安全”中手动安装。</value></data>
   <data name="InputSetup_Partial" xml:space="preserve"><value>部分驱动已安装，{0}安装失败。可在“采集与安全”中重试。</value></data>
-  <data name="InputSetup_Failed" xml:space="preserve"><value>{0}安装失败，仍可使用用户态输入。可在“采集与安全”中重试。</value></data>
+  <data name="InputSetup_Failed" xml:space="preserve"><value>{0}安装失败。仍可使用标准模式，也可在“采集与安全”中重试。</value></data>
   <data name="InputSetup_Removed" xml:space="preserve"><value>已卸载{0}，下次启动时不会自动重装。</value></data>
   <data name="InputSetup_Restart" xml:space="preserve"><value>重启Windows后将完成{0}的卸载。</value></data>
   <data name="InputSetup_RemoveFailed" xml:space="preserve"><value>未能卸载{0}。请关闭正在使用该驱动的应用后重试。</value></data>
-  <data name="Host_RowRequireDriverConfirm" xml:space="preserve"><value>远程驱动管理前需本机弹窗确认</value></data>
-  <data name="Host_RowRequireDriverConfirmDesc" xml:space="preserve"><value>开启后，每次远端请求安装或卸载驱动时均需本机人工点击允许</value></data>
+  <data name="Host_RowRequireDriverConfirm" xml:space="preserve"><value>远程管理驱动需确认</value></data>
+  <data name="Host_RowRequireDriverConfirmDesc" xml:space="preserve"><value>每次远程安装或卸载驱动前，都要在这台电脑上确认。</value></data>
   <data name="Dialog_DriverConfirmTitle" xml:space="preserve"><value>远程驱动管理安全确认</value></data>
   <data name="Dialog_DriverActionInstall" xml:space="preserve"><value>安装</value></data>
   <data name="Dialog_DriverActionUninstall" xml:space="preserve"><value>卸载</value></data>
@@ -684,7 +681,7 @@
   <data name="Session_MicStopCapture" xml:space="preserve"><value>停止本机采集</value></data>
   <data name="Session_MicRefresh" xml:space="preserve"><value>刷新设备</value></data>
   <data name="Session_MicRefreshing" xml:space="preserve"><value>正在刷新设备</value></data>
-  <data name="Session_MicRefreshed" xml:space="preserve"><value>检测到{0}个录音设备</value></data>
+  <data name="Session_MicRefreshed" xml:space="preserve"><value>可用录音设备共{0}个</value></data>
   <data name="Session_MicRetry" xml:space="preserve"><value>重试上次操作</value></data>
   <data name="Session_MicPrivacy" xml:space="preserve"><value>麦克风隐私设置</value></data>
   <data name="Session_MicSoundSettings" xml:space="preserve"><value>Windows声音设置</value></data>
@@ -734,7 +731,7 @@
   <data name="Session_ScreenLocked" xml:space="preserve"><value>当前已锁屏</value></data>
   <data name="Session_LockPin" xml:space="preserve"><value>锁屏PIN自动解锁</value></data>
   <data name="Session_SignOutAfter" xml:space="preserve"><value>远控结束后注销系统账户</value></data>
-  <data name="Session_SignOutConfirm" xml:space="preserve"><value>本次和以后每次远控这台电脑结束时，将请求退出被控电脑的系统账户，打开的程序会关闭。请先保存工作。你可以随时关闭此开关。</value></data>
+  <data name="Session_SignOutConfirm" xml:space="preserve"><value>从本次起，每次结束远控时都会尝试注销这台电脑的系统账号。打开的程序将关闭，未保存的内容可能丢失。是否开启？</value></data>
   <data name="Session_SignOutUnavailable" xml:space="preserve"><value>远控结束后注销系统账户（当前连接不支持）</value></data>
   <data name="Session_SignOutPending" xml:space="preserve"><value>正在等待被控电脑确认，请稍后再断开。</value></data>
   <data name="Session_LockPinHint" xml:space="preserve"><value>仅在本机加密保存这台电脑的Windows Hello数字PIN。下次连接时，若电脑已锁屏且选中PIN登录，将自动填写一次。</value></data>
@@ -744,7 +741,7 @@
   <data name="Session_LockPinSave" xml:space="preserve"><value>保存并启用</value></data>
   <data name="Session_LockPinDelete" xml:space="preserve"><value>删除</value></data>
   <data name="Session_LockPinManual" xml:space="preserve"><value>未能确认自动解锁，请手动登录并检查PIN设置。</value></data>
-  <data name="Session_LockPinNotReady" xml:space="preserve"><value>未检测到PIN登录框。请确认被控端已启用系统输入服务并选择PIN登录。</value></data>
+  <data name="Session_LockPinNotReady" xml:space="preserve"><value>请在被控电脑上选择PIN登录，并确认系统输入服务已启用。</value></data>
   <data name="Session_LockPinStorageError" xml:space="preserve"><value>无法访问本机加密存储，请检查PIN设置。</value></data>
   <data name="Session_LockPinSaved" xml:space="preserve"><value>PIN已加密保存在本机，下次连接时生效。</value></data>
   <data name="Session_LockPinRemoved" xml:space="preserve"><value>已删除本机保存的PIN。</value></data>
@@ -872,9 +869,9 @@
   <data name="Acc_CaptchaWindowTitle" xml:space="preserve"><value>安全验证</value></data>
   <data name="Acc_CaptchaHint" xml:space="preserve"><value>请完成下方验证以继续</value></data>
   <data name="Acc_CaptchaOpenBrowser" xml:space="preserve"><value>在浏览器打开</value></data>
-  <data name="Acc_CaptchaLoadError" xml:space="preserve"><value>内嵌验证视图加载失败，请点击在浏览器打开完成验证</value></data>
-  <data name="Acc_CaptchaSubmitting" xml:space="preserve"><value>已收到验证结果，正在提交校验...</value></data>
-  <data name="Acc_CaptchaBrowserOpened" xml:space="preserve"><value>已在默认浏览器打开验证页面，完成后将自动同步状态</value></data>
+  <data name="Acc_CaptchaLoadError" xml:space="preserve"><value>验证页面加载失败。请在浏览器中打开并完成验证。</value></data>
+  <data name="Acc_CaptchaSubmitting" xml:space="preserve"><value>正在验证...</value></data>
+  <data name="Acc_CaptchaBrowserOpened" xml:space="preserve"><value>请在浏览器中完成验证，完成后即可返回。</value></data>
   <data name="Acc_PageTitle" xml:space="preserve"><value>账户与安全</value></data>
   <data name="Acc_DefaultUser" xml:space="preserve"><value>远控用户</value></data>
   <data name="Acc_RowAuthMode" xml:space="preserve"><value>操作类型</value></data>
@@ -1017,7 +1014,7 @@
   <data name="Host_AlertConnectedTitle" xml:space="preserve"><value>远程控制已连接</value></data>
   <data name="Host_AlertConnectedBodyFmt" xml:space="preserve"><value>{0}正在远程控制本计算机</value></data>
   <data name="Host_CleanupDeferredTitle" xml:space="preserve"><value>远程会话已结束</value></data>
-  <data name="Host_CleanupDeferredBody" xml:space="preserve"><value>上次会话的部分资源仍在后台释放。现在可以重新连接，无需重启Osmium。</value></data>
+  <data name="Host_CleanupDeferredBody" xml:space="preserve"><value>现在可以重新连接。</value></data>
   <data name="Session_ClipboardTransferTitle" xml:space="preserve"><value>剪贴板</value></data>
   <data name="Session_SharedClipboardHeader" xml:space="preserve"><value>共享剪贴板</value></data>
   <data name="Session_FileTransferHeader" xml:space="preserve"><value>剪贴板文件粘贴</value></data>
@@ -1073,7 +1070,7 @@
   <data name="Set_FileDirHostToCtrl" xml:space="preserve"><value>仅被控端 → 主控端</value></data>
   <data name="Set_FileTransferMaxSize" xml:space="preserve"><value>单次文件传输大小上限</value></data>
   <data name="Set_FileTransferClearCache" xml:space="preserve"><value>清理文件传输临时缓存</value></data>
-  <data name="Set_FileTransferClearCacheDesc" xml:space="preserve"><value>清理复制粘贴文件时在临时目录中缓存的历史中转文件</value></data>
+  <data name="Set_FileTransferClearCacheDesc" xml:space="preserve"><value>删除复制粘贴文件时留下的临时副本。</value></data>
   <data name="Set_ClearCacheBtn" xml:space="preserve"><value>立即清理</value></data>
   <data name="Set_FileTransferCacheClearedFmt" xml:space="preserve"><value>已清理文件传输临时缓存，释放{0} MB</value></data>
   <data name="Set_FileTransferCacheEmpty" xml:space="preserve"><value>当前没有需要清理的文件传输缓存</value></data>
@@ -1092,7 +1089,7 @@
   <data name="Host_RowAllowFileTransferDesc" xml:space="preserve"><value>允许远控连接期间发送、接收和粘贴文件。</value></data>
   <data name="Host_SecAlerts" xml:space="preserve"><value>被控端连接提醒</value></data>
   <data name="Host_RowNotifyOnConnect" xml:space="preserve"><value>被远控连接时发送Windows系统通知</value></data>
-  <data name="Host_RowNotifyOnConnectDesc" xml:space="preserve"><value>当有远程设备连接控制本机时，在屏幕右下角弹出Windows默认通知提醒</value></data>
+  <data name="Host_RowNotifyOnConnectDesc" xml:space="preserve"><value>有人远控这台电脑时显示Windows通知。</value></data>
   <data name="Host_RowFlashTaskbarOnConnect" xml:space="preserve"><value>被控时在任务栏显示红色提醒</value></data>
   <data name="Host_RowFlashTaskbarOnConnectDesc" xml:space="preserve"><value>本机被远控时，Osmium 主窗口的任务栏按钮会显示红色条。激活主窗口或断开连接后清除。</value></data>
   <data name="Conn_BlockedWhileHost" xml:space="preserve"><value>当前本机正在被远程控制，无法同时远控其他设备</value></data>
@@ -1179,7 +1176,7 @@
   <data name="Session_MenuMouse" xml:space="preserve"><value>鼠标与操控</value></data>
   <data name="Session_MenuKeyboard" xml:space="preserve"><value>键盘</value></data>
   <data name="Session_InputBackend" xml:space="preserve"><value>键鼠输入方式</value></data>
-  <data name="Session_InputSystem" xml:space="preserve"><value>用户态输入（Windows）</value></data>
+  <data name="Session_InputSystem" xml:space="preserve"><value>标准模式（Windows）</value></data>
   <data name="Session_HidMaestro" xml:space="preserve"><value>HIDMaestro</value></data>
   <data name="Session_UsbIp" xml:space="preserve"><value>USBIP-WIN2</value></data>
   <data name="Session_HidMaestroDisabled" xml:space="preserve"><value>{0}（被控端未启用或权限不足）</value></data>
@@ -1204,7 +1201,7 @@
   <data name="Session_CopyDebugInfo" xml:space="preserve"><value>复制诊断信息</value></data>
   <data name="Session_SwitchedDisplayFmt" xml:space="preserve"><value>已切换至显示器{0}</value></data>
   <data name="Session_PrimaryDisplayTag" xml:space="preserve"><value>主</value></data>
-  <data name="Session_NoDisplays" xml:space="preserve"><value>未检测到显示器</value></data>
+  <data name="Session_NoDisplays" xml:space="preserve"><value>没有可用的显示器</value></data>
   <data name="Acc_ModeQrLogin" xml:space="preserve"><value>扫码登录</value></data>
   <data name="Acc_ModeQrLoginDesc" xml:space="preserve"><value>使用手机端Osmium扫描二维码安全登录</value></data>
   <data name="Acc_QrWaitingScan" xml:space="preserve"><value>请使用手机端Osmium扫码</value></data>
@@ -1228,7 +1225,7 @@
   <data name="Host_ConfigureWolFailed" xml:space="preserve"><value>未能完成自动配置，可能未授予管理员权限或网卡驱动不支持。您也可以在设备管理器中手动为网卡开启“魔术数据包唤醒”。</value></data>
   <data name="Host_WolStatusReady" xml:space="preserve"><value>网卡唤醒已就绪</value></data>
   <data name="Host_WolStatusNeedsConfig" xml:space="preserve"><value>网卡唤醒待配置</value></data>
-  <data name="Host_WolNoNicFound" xml:space="preserve"><value>未检测到可用物理网卡</value></data>
+  <data name="Host_WolNoNicFound" xml:space="preserve"><value>没有可用的物理网卡</value></data>
   <data name="Power_DockLabel" xml:space="preserve"><value>远程电源</value></data>
   <data name="Power_ActionWake" xml:space="preserve"><value>远程开机</value></data>
   <data name="Power_ActionRestart" xml:space="preserve"><value>远程重启</value></data>
@@ -1261,7 +1258,7 @@
   <data name="Host_RestoreWolConfirm" xml:space="preserve"><value>需要管理员权限将网卡唤醒及Windows快速启动设置恢复至配置前的原始状态，并关闭远程开关机功能。</value></data>
   <data name="Host_RestoreWolSuccess" xml:space="preserve"><value>已卸载远程开关机相关系统配置，网卡唤醒与Windows快速启动设置已恢复如初。</value></data>
   <data name="Host_RestoreWolFailed" xml:space="preserve"><value>未能完成全部系统设置恢复（可能未授予管理员权限）。请重试以管理员身份执行恢复。</value></data>
-  <data name="Host_DisablePowerRestorePrompt" xml:space="preserve"><value>检测到本机曾配置过Windows网卡唤醒与快速启动设置，是否立即将其全部恢复至配置前原始状态？</value></data>
+  <data name="Host_DisablePowerRestorePrompt" xml:space="preserve"><value>是否将这台电脑的网卡唤醒和Windows快速启动设置恢复到更改前的状态？</value></data>
   <data name="Host_DisablePowerKeepWolBtn" xml:space="preserve"><value>仅关闭开关</value></data>
   <data name="Acc_WaitHoursMinsFmt" xml:space="preserve"><value>{0}小时{1}分钟</value></data>
   <data name="Acc_WaitHoursFmt" xml:space="preserve"><value>{0}小时</value></data>
@@ -1294,8 +1291,8 @@
   <data name="Acc_BindEmailHeader" xml:space="preserve"><value>邮箱地址</value></data>
   <data name="Acc_MsgEmailAddedNeedPwd" xml:space="preserve"><value>邮箱绑定成功，请继续设置登录密码</value></data>
   <data name="Acc_ProfileIncompleteTitle" xml:space="preserve"><value>请完善账号安全信息</value></data>
-  <data name="Acc_ProfileIncompleteNoEmailDesc" xml:space="preserve"><value>为了保障账号安全，请先绑定邮箱并设置登录密码。完成后即可使用远程开关机及修改个人资料。</value></data>
-  <data name="Acc_ProfileIncompleteNoPasswordDesc" xml:space="preserve"><value>为了保障账号安全，请先设置登录密码。设置完成后即可使用远程开关机及修改个人资料。</value></data>
+  <data name="Acc_ProfileIncompleteNoEmailDesc" xml:space="preserve"><value>绑定邮箱并设置登录密码后，即可远程开关机和修改个人资料。</value></data>
+  <data name="Acc_ProfileIncompleteNoPasswordDesc" xml:space="preserve"><value>设置登录密码后，即可远程开关机和修改个人资料。</value></data>
   <data name="Acc_RowSetPassword" xml:space="preserve"><value>登录密码</value></data>
   <data name="Acc_SetPasswordBtn" xml:space="preserve"><value>设置密码</value></data>
   <data name="Acc_SetPasswordNeedEmailDesc" xml:space="preserve"><value>请先绑定邮箱以接收验证码</value></data>
@@ -1333,7 +1330,7 @@
   <data name="Tab_RemotePower" xml:space="preserve"><value>远程开关机</value></data>
   <data name="Power_SecLocalTitle" xml:space="preserve"><value>本机远程开关机</value></data>
   <data name="Power_SecEnvTitle" xml:space="preserve"><value>网卡与唤醒环境</value></data>
-  <data name="Power_ProfileWarningDesc" xml:space="preserve"><value>为了保障设备安全，请先绑定邮箱并设置登录密码，完成后即可开启本机远程开关机功能。</value></data>
+  <data name="Power_ProfileWarningDesc" xml:space="preserve"><value>请先绑定邮箱并设置登录密码，再开启远程开关机。</value></data>
   <data name="Power_RowWolConfigTitle" xml:space="preserve"><value>Windows网卡唤醒配置</value></data>
   <data name="Power_RowNicInfoTitle" xml:space="preserve"><value>已识别物理网卡</value></data>
   <data name="Power_RowBiosTipTitle" xml:space="preserve"><value>远程开机使用说明</value></data>
@@ -1382,7 +1379,7 @@
   <data name="QL_BrowseBtn" xml:space="preserve"><value>打开</value></data>
   <data name="QL_ValidateBtn" xml:space="preserve"><value>校验目录</value></data>
   <data name="QL_SelectExeCandidateLabel" xml:space="preserve"><value>该目录包含多个可执行程序，请选择要启动的程序</value></data>
-  <data name="QL_MultiExeFoundFmt" xml:space="preserve"><value>在该目录中检测到{0}个可执行程序，请在下方选择其中一个以读取图标</value></data>
+  <data name="QL_MultiExeFoundFmt" xml:space="preserve"><value>此文件夹中有{0}个程序。请选择要使用其图标的程序。</value></data>
   <data name="QL_ValidatingPath" xml:space="preserve"><value>正在校验目录并读取程序图标…</value></data>
   <data name="QL_ValidateSuccess" xml:space="preserve"><value>校验通过，已自动读取程序图标</value></data>
   <data name="QL_AppNameLabel" xml:space="preserve"><value>显示名称</value></data>
@@ -1401,7 +1398,7 @@
   <data name="QL_ErrHostBusy" xml:space="preserve"><value>目标计算机当前正在进行其他远程会话，请稍后再试</value></data>
   <data name="QL_ErrDirNotFound" xml:space="preserve"><value>目标计算机上不存在该目录，请检查路径是否正确</value></data>
   <data name="QL_ErrBinaryNotFound" xml:space="preserve"><value>目标目录中未找到有效的可执行二进制文件</value></data>
-  <data name="QL_ErrExitedEarly" xml:space="preserve"><value>程序启动后已提前退出，未检测到前台窗口</value></data>
+  <data name="QL_ErrExitedEarly" xml:space="preserve"><value>程序在窗口打开前已退出。</value></data>
   <data name="QL_ErrForegroundTimeout" xml:space="preserve"><value>等待程序窗口抵达前台超时，请检查目标计算机状态</value></data>
   <data name="QL_ErrAccessDenied" xml:space="preserve"><value>无权访问目标计算机上的该目录</value></data>
   <data name="QL_ErrLimitExceeded" xml:space="preserve"><value>已达到快速启动程序数量上限（最多100个）</value></data>
@@ -1597,7 +1594,7 @@
   <data name="Host_RowPopupWindowOnConnect" xml:space="preserve"><value>被远控连接时弹出软件窗口</value></data>
   <data name="Host_RowPopupWindowOnConnectDesc" xml:space="preserve"><value>开启后，每次被远程连接时自动从托盘或后台弹出并显示Osmium主窗口</value></data>
   <data name="Host_RowPopupWindowOnlyNonSameAccount" xml:space="preserve"><value>同账户远程不弹出</value></data>
-  <data name="Host_RowPopupWindowOnlyNonSameAccountDesc" xml:space="preserve"><value>开启后，登录同一账号的设备远程连接时不弹出窗口，仅其他非同账户用户连接时自动弹出软件窗口</value></data>
+  <data name="Host_RowPopupWindowOnlyNonSameAccountDesc" xml:space="preserve"><value>仅在其他账号连接时自动打开Osmium窗口。</value></data>
   <data name="Acc_ClientUpdateRequiredTitle" xml:space="preserve"><value>登录前需要更新Osmium</value></data>
   <data name="Acc_OpenReleasesBtn" xml:space="preserve"><value>打开下载页</value></data>
   <data name="Nav_PortMapping" xml:space="preserve"><value>端口映射</value></data>
@@ -1985,14 +1982,14 @@
   <data name="Feedback_Upload" xml:space="preserve"><value>上传并继续</value></data>
   <data name="Feedback_Latest" xml:space="preserve"><value>一键上传最近一次日志</value></data>
   <data name="Feedback_Local" xml:space="preserve"><value>本地远控日志（最多6条，合计10MB）</value></data>
-  <data name="Feedback_Hint" xml:space="preserve"><value>选中会话的完整日志会一并上传，仅移除公网IP，保留内网IP。仅你和管理员可见，可在反馈页预览后附到新帖或原帖。</value></data>
+  <data name="Feedback_Hint" xml:space="preserve"><value>继续后将上传所选会话的完整日志，仅你和管理员可见。日志会隐藏公网IP，保留内网IP和其他内容。你可以在反馈页预览日志，再附到新帖或已有帖子。</value></data>
   <data name="Feedback_SizeExceeded" xml:space="preserve"><value>所选日志合计超过10MB，请减少选择后重试。</value></data>
   <data name="Feedback_Legacy" xml:space="preserve"><value>早期日志，账户未核实</value></data>
   <data name="Feedback_Host" xml:space="preserve"><value>被控端</value></data>
   <data name="Feedback_Controller" xml:space="preserve"><value>主控端</value></data>
   <data name="Feedback_Empty" xml:space="preserve"><value>本机还没有可用的远控日志，可直接填写反馈。</value></data>
-  <data name="Feedback_Manual" xml:space="preserve"><value>请在应用内反馈页使用Osmium账户登录。若要附上本地日志，需先在客户端登录官方服务。</value></data>
-  <data name="Feedback_OpenFailed" xml:space="preserve"><value>无法打开反馈页面，请重试。也可以在应用内手动登录，不附带日志。</value></data>
+  <data name="Feedback_Manual" xml:space="preserve"><value>可在反馈页登录Osmium账号。如需附上本地日志，请先在应用中登录官方服务器。</value></data>
+  <data name="Feedback_OpenFailed" xml:space="preserve"><value>无法打开反馈页。请重试，或手动登录后提交不含日志的反馈。</value></data>
   <data name="Feedback_Web" xml:space="preserve"><value>手动登录</value></data>
   <data name="Feedback_ReadFailed" xml:space="preserve"><value>无法读取本地日志。你仍可以直接填写反馈。</value></data>
   <data name="Feedback_RecordFmt" xml:space="preserve"><value>{0} - {1} - {2}</value></data>
@@ -2002,7 +1999,7 @@
   <data name="About_CloudProviderAliyun" xml:space="preserve"><value>Aliyun提供</value></data>
   <data name="Acc_DeviceKeyLogin" xml:space="preserve"><value>使用硬件密钥</value></data>
   <data name="Acc_DeviceKeyAdd" xml:space="preserve"><value>添加硬件密钥</value></data>
-  <data name="Acc_DeviceKeyAbout" xml:space="preserve"><value>通过Windows Hello或安全密钥验证。Osmium仅保存公钥。已开启两步验证时，登录仍需完成第二步。</value></data>
+  <data name="Acc_DeviceKeyAbout" xml:space="preserve"><value>使用Windows Hello或安全密钥登录。若已开启两步验证，还需完成第二步。</value></data>
   <data name="Acc_DeviceKeyLabel" xml:space="preserve"><value>硬件密钥</value></data>
   <data name="Acc_DeviceKeyCancelled" xml:space="preserve"><value>已取消系统验证，或没有找到可用的密钥。</value></data>
   <data name="Acc_DeviceKeyFailed" xml:space="preserve"><value>无法使用此密钥，请检查Windows Hello或安全密钥设置。</value></data>
@@ -2086,7 +2083,7 @@
   <data name="Steam_Saved" xml:space="preserve"><value>已保存</value></data>
   <data name="Steam_Account" xml:space="preserve"><value>登录或切换Steam账号</value></data>
   <data name="Steam_Switch" xml:space="preserve"><value>选择账号并启动</value></data>
-  <data name="Steam_Guest" xml:space="preserve"><value>会先在目标电脑打开Steam账户选择器，需要时重启空闲的Steam。临时登录请只使用可信电脑，在Steam中选择添加账号，取消记住我，再用Steam手机应用扫码。结束前请在Steam里退出此账号，断开远控不会注销Steam。</value></data>
+  <data name="Steam_Guest" xml:space="preserve"><value>将在目标电脑上打开Steam账号选择器，必要时会重启空闲的Steam。仅在可信电脑上临时登录。选择“添加账号”，取消勾选“记住我”，再用Steam手机应用扫码。断开远控不会退出Steam账号，请在结束前手动退出。</value></data>
   <data name="Ink_Mode" xml:space="preserve"><value>标注</value></data>
   <data name="Ink_Pencil" xml:space="preserve"><value>铅笔</value></data>
   <data name="Ink_Watercolor" xml:space="preserve"><value>水彩笔</value></data>
@@ -2137,7 +2134,7 @@
   <data name="Term_Timeout" xml:space="preserve"><value>等待确认超时，请重试。</value></data>
   <data name="Term_Old" xml:space="preserve"><value>对方版本仅支持单次终端连接。关闭窗口将结束这个终端。</value></data>
   <data name="Term_IdleTime" xml:space="preserve"><value>终端闲置时长</value></data>
-  <data name="Term_IdleInfo" xml:space="preserve"><value>断开后自动结束终端的等待时间。可设为1至10080分钟，默认1440分钟。</value></data>
+  <data name="Term_IdleInfo" xml:space="preserve"><value>断开后，终端闲置多久自动关闭？可设为1至10080分钟，默认1440分钟。</value></data>
   <data name="Term_Minutes" xml:space="preserve"><value>分钟</value></data>
   <data name="Term_Hours" xml:space="preserve"><value>小时</value></data>
   <data name="Term_Seconds" xml:space="preserve"><value>秒</value></data>
@@ -2162,7 +2159,7 @@
   <data name="Term_Expired" xml:space="preserve"><value>此终端已结束，请刷新列表。</value></data>
   <data name="Term_DefaultInfo" xml:space="preserve"><value>优先使用PowerShell，不可用时使用cmd。</value></data>
   <data name="Term_Quick" xml:space="preserve"><value>常用按键</value></data>
-  <data name="Term_Auth" xml:space="preserve"><value>允许在本次加密远控中管理终端。断开后进程保留至闲置超时，只有身份已核实的同账号连接可免重复确认。</value></data>
+  <data name="Term_Auth" xml:space="preserve"><value>允许对方管理这台电脑的终端吗？断开后，终端会继续运行，直到闲置超时。只有通过身份验证的同账号设备再次连接时才可免确认。</value></data>
   <data name="Term_LocalInfo" xml:space="preserve"><value>管理当前电脑保留的终端。主动终止会结束其中运行的任务。</value></data>
   <data name="Term_More" xml:space="preserve"><value>更多操作</value></data>
   <data name="Term_Ctrl" xml:space="preserve"><value>Ctrl</value></data>
@@ -2175,7 +2172,7 @@
   <data name="Term_Switch" xml:space="preserve"><value>切换终端</value></data>
   <data name="Term_TooLong" xml:space="preserve"><value>粘贴内容超过128KiB，请分段粘贴。</value></data>
   <data name="Term_Session" xml:space="preserve"><value>终端会话</value></data>
-  <data name="Term_LocalOnly" xml:space="preserve"><value>仅在本机操作可管理被控终端。</value></data>
+  <data name="Term_LocalOnly" xml:space="preserve"><value>请在这台电脑上管理终端。</value></data>
   <data name="Term_Admin" xml:space="preserve"><value>申请管理员权限</value></data>
   <data name="Term_AdminHost" xml:space="preserve"><value>在当前终端申请管理员权限</value></data>
   <data name="Term_AdminPrompt" xml:space="preserve"><value>主控端请求在当前终端使用管理员权限。只在信任对方时允许。仍须通过系统授权，输入exit可返回普通终端。</value></data>

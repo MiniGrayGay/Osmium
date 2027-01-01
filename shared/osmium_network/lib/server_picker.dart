@@ -22,7 +22,6 @@ enum ServerText {
   regionMismatch,
   limited,
   rules,
-  never,
   closed,
   unknownDelay,
   title,
@@ -49,7 +48,6 @@ enum ServerText {
   samples,
   first,
   local,
-  votes,
   gateway,
   mainland,
   hongKongMacau,
@@ -79,7 +77,6 @@ enum ServerText {
   cancel,
   saveError,
   busy,
-  privacy,
   summary,
   ms,
 }
@@ -376,9 +373,8 @@ class _ServerPickerState extends State<ServerPicker> with WidgetsBindingObserver
       : _reason(value.failure);
 
   List<String> _report(ServerComparison result) {
-    final sources = result.localVotes.where((r) => r != NetworkRegion.unknown).length;
     return [
-      '${t(ServerText.local)}  ${_region(result.local)}  -  ${t(ServerText.votes)}  $sources/${result.localVotes.length}',
+      '${t(ServerText.local)}  ${_region(result.local)}',
       for (final route in [result.optimized, result.international]) ...[
         Uri.parse(route.origin).host,
         '${t(ServerText.gateway)}  ${_region(route.region)}',
@@ -392,7 +388,6 @@ class _ServerPickerState extends State<ServerPicker> with WidgetsBindingObserver
           '${Uri.parse(endpoint).host}  ${t(ServerText.regionMismatch)}',
       if (result.split) t(ServerText.split),
       if (result.routedAbroad) t(ServerText.warnProxyBody),
-      t(ServerText.privacy),
     ];
   }
 

@@ -14,43 +14,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanHostMismatch => "Certificate hostname mismatch";
 
   @override
-  String get serverPlanCertHelp => "SSL certificate verification failed (code -5). A campus, workplace or public Wi-Fi gateway may have replaced the certificate. Sign in to the network, check your clock and proxy settings, or try a trusted network.";
+  String get serverPlanCertHelp => "The server certificate could not be verified (code -5). A campus, workplace or public Wi-Fi network may have replaced it. Sign in to the network, check the clock and proxy settings, or switch to a trusted network.";
 
   @override
-  String get serverPlanMismatchHelp => "The certificate does not match the server name (code -5). A campus sign-in page or gateway may be interfering. Sign in to the network, check DNS and proxy settings, or try a trusted network.";
+  String get serverPlanMismatchHelp => "The certificate does not match the server name (code -5). A network sign-in page, such as one on campus Wi-Fi, may be intercepting the connection. Sign in to the network, check DNS and proxy settings, or switch to a trusted network.";
 
   @override
-  String get serverPlanPortalHelp => "This network may require sign-in. Complete it in system network settings, then try again.";
+  String get serverPlanPortalHelp => "Sign in to this network in your system settings, then try again.";
 
   @override
-  String get serverPlanNetworkHelp => "Cannot reach the current server. Try again or choose another server.";
+  String get serverPlanNetworkHelp => "Cannot connect to the server. Try again or switch routes.";
 
   @override
   String get serverPlanTryAgain => "Retry";
 
   @override
-  String get serverPlanRestricted => "Network access";
+  String get serverPlanRestricted => "This network may restrict access";
 
   @override
-  String get serverPlanRestrictedBody => "International routes may be restricted on this network. Complete network sign-in or contact the network administrator. Security checks still apply if you continue.";
+  String get serverPlanRestrictedBody => "The international route may be unavailable on this network. Sign in to the network or contact your network administrator.";
 
   @override
-  String get serverPlanUnsafe => "Unable to verify the connection. Check the system clock, network sign-in and certificate settings, or try a trusted network.";
+  String get serverPlanUnsafe => "Cannot verify this connection. Check your clock and certificate settings, or switch to a trusted network.";
 
   @override
-  String get serverPlanVerify => "Unexpected service response";
+  String get serverPlanVerify => "Could not verify the server response";
 
   @override
-  String get serverPlanRegionMismatch => "IPv4 and IPv6 use different network regions.";
+  String get serverPlanRegionMismatch => "IPv4 and IPv6 connect through different regions.";
 
   @override
   String get serverPlanLimited => "Restricted network mode";
 
   @override
-  String get serverPlanRules => "Copy direct routing domain";
-
-  @override
-  String get serverPlanNever => "Diagnostics stay on this page. Your proxy settings will not change.";
+  String get serverPlanRules => "Copy domain for direct access";
 
   @override
   String get serverPlanClosed => "Close";
@@ -101,10 +98,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkTestProblems => "Some checks need attention";
 
   @override
-  String get networkTestHelp => "Expand the affected checks for details. Check your connection, network sign-in or proxy settings and try again.";
+  String get networkTestHelp => "Expand the failed checks for details. Check your network or proxy settings and try again.";
 
   @override
-  String get networkTestRelayHelp => "Some relays did not respond consistently. Expand a relay for details. Your current remote session is unchanged.";
+  String get networkTestRelayHelp => "Some relays did not respond consistently. Expand a relay for details.";
 
   @override
   String get networkTestAccess => "Network access";
@@ -137,7 +134,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkTestAllRelays => "Worldwide relays";
 
   @override
-  String get networkTestRunGlobal => "Test all relays worldwide";
+  String get networkTestRunGlobal => "Test all relays";
 
   @override
   String get networkTestRunCandidates => "Test candidates only";
@@ -191,7 +188,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkTestUnavailable => "Unavailable";
 
   @override
-  String get networkTestNoReport => "No report";
+  String get networkTestNoReport => "No status received";
 
   @override
   String get networkTestRunning => "Testing";
@@ -209,7 +206,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkTestTimeout => "Timed out";
 
   @override
-  String get networkTestNoNodes => "No eligible relays";
+  String get networkTestNoNodes => "No relays available to test";
 
   @override
   String get networkTestNodeOffline => "Offline";
@@ -233,10 +230,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get networkTestReachable => "reachable";
 
   @override
-  String get networkTestLoginHelp => "Sign in to test all relays worldwide.";
+  String get networkTestLoginHelp => "Sign in to test all relays.";
 
   @override
-  String get networkTestDisconnectedHelp => "The relay list requires an active connection to the main server. Reconnect and run diagnostics again.";
+  String get networkTestDisconnectedHelp => "Could not load the relays. Reconnect to the server and try again.";
 
   @override
   String get networkTestTestingLog => "Waiting for results...";
@@ -245,7 +242,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanTitle => "Choose a connection";
 
   @override
-  String get serverPlanSubtitle => "Both routes use the same account and device list. You can switch in Settings at any time.";
+  String get serverPlanSubtitle => "Both routes use the same account and device list. You can switch in Settings.";
 
   @override
   String get serverPlanOptimized => "Mainland China route";
@@ -254,10 +251,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanInternational => "International route";
 
   @override
-  String get serverPlanOptimizedDetail => "Available worldwide, with local CDN acceleration in mainland China and optimized connections for Hong Kong and Macao.";
+  String get serverPlanOptimizedDetail => "Available worldwide, optimized for mainland China, Hong Kong and Macao.";
 
   @override
-  String get serverPlanInternationalDetail => "Optimized for Asia Pacific, including Taiwan, as well as the western US and Europe. No local CDN in mainland China.";
+  String get serverPlanInternationalDetail => "Optimized for Taiwan and other parts of Asia Pacific, the western US, and Europe.";
 
   @override
   String get serverPlanSelect => "Use this route";
@@ -275,10 +272,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanCustomTitle => "Custom server";
 
   @override
-  String get serverPlanCustomHint => "Enter a trusted HTTPS address or domain. A separate sign-in is required for private servers.";
+  String get serverPlanCustomHint => "Enter a trusted domain or HTTPS address. Self-hosted servers require a separate sign-in.";
 
   @override
-  String get serverPlanInvalidAddress => "Enter a valid HTTPS server address.";
+  String get serverPlanInvalidAddress => "Enter a valid domain or HTTPS address.";
 
   @override
   String get serverPlanResponse => "API latency";
@@ -311,13 +308,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanFirst => "First response";
 
   @override
-  String get serverPlanLocal => "Network region estimate";
+  String get serverPlanLocal => "Network region";
 
   @override
-  String get serverPlanVotes => "Responding sources";
-
-  @override
-  String get serverPlanGateway => "Region seen by the server";
+  String get serverPlanGateway => "Route region";
 
   @override
   String get serverPlanMainland => "Mainland China";
@@ -359,34 +353,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanInvalid => "Unexpected response";
 
   @override
-  String get serverPlanOffline => "Neither route is reachable. Check again or save your choice for later.";
+  String get serverPlanOffline => "Neither route is reachable. Try again or save your choice for later.";
 
   @override
-  String get serverPlanSplit => "The routes use different network exits. Split routing may account for the difference.";
+  String get serverPlanSplit => "The routes connect through different regions. Check your proxy rules if this is unexpected.";
 
   @override
   String get serverPlanWarnIntl => "Use the international route?";
 
   @override
-  String get serverPlanWarnIntlBody => "This route has no local CDN in mainland China. Connections from there may be slower or less reliable.";
+  String get serverPlanWarnIntlBody => "In mainland China, this route may cause slow sign-in or an unstable connection.";
 
   @override
-  String get serverPlanWarnProxy => "Possible routing detour";
+  String get serverPlanWarnProxy => "Possible proxy detour";
 
   @override
-  String get serverPlanWarnProxyBody => "Network requests are leaving through different regions. If you use a rule-based proxy, consider adding api.osmium.org.cn to your direct connection list.";
+  String get serverPlanWarnProxyBody => "This route may be going through another region. If you use proxy rules, set api.osmium.org.cn to connect directly and try again.";
 
   @override
-  String get serverPlanWarnSlow => "Connection quality";
+  String get serverPlanWarnSlow => "Slow connection";
 
   @override
-  String get serverPlanWarnSlowBody => "This connection is slow or unstable. Signing in and loading devices may take longer.";
+  String get serverPlanWarnSlowBody => "Signing in and loading your devices may take longer.";
 
   @override
   String get serverPlanWarnUnavailable => "Connection unavailable";
 
   @override
-  String get serverPlanWarnUnavailableBody => "This route is unreachable. You can use the other route or save this choice and try again later.";
+  String get serverPlanWarnUnavailableBody => "Switch routes, or save your choice and try again later.";
 
   @override
   String get serverPlanProceed => "Continue";
@@ -398,13 +392,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanCancel => "Cancel";
 
   @override
-  String get serverPlanSaveError => "Could not save your server choice. Try again.";
+  String get serverPlanSaveError => "Could not save your route. Try again.";
 
   @override
-  String get serverPlanBusy => "End the remote session before switching servers.";
-
-  @override
-  String get serverPlanPrivacy => "This page checks the network region with several services. Diagnostic results do not include IP addresses.";
+  String get serverPlanBusy => "End the remote session before switching routes.";
 
   @override
   String get serverPlanSummary => "Connections";
@@ -418,7 +409,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sessionSignOut => "Sign out after control ends";
 
   @override
-  String get sessionSignOutConfirm => "This will request a system sign-out and close apps when this and future control sessions on this computer end. Save your work first. You can turn this off at any time.";
+  String get sessionSignOutConfirm => "Starting with this session, Osmium will request sign-out whenever a remote session on this computer ends. Open apps will close and unsaved work may be lost. Turn this on?";
 
   @override
   String get sessionSignOutUnavailable => "Sign-out unavailable on this connection";
@@ -496,7 +487,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get hardwareKeyLabel => 'Key name';
 
   @override
-  String get hardwareKeyCreateHelp => 'Verify your password, then follow the system prompt. The private key stays in the secure hardware.';
+  String get hardwareKeyCreateHelp => "Enter your password and follow the system prompts to create a key on this device.";
 
   @override
   String get hardwareKeyNoLocal => 'No hardware key is saved here. Sign in another way and add one in Account and security.';
@@ -628,7 +619,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termIdleTime => 'Terminal idle timeout';
 
   @override
-  String get termIdleInfo => 'End detached terminals after 1 to 10080 minutes. The default is 1440 minutes.';
+  String get termIdleInfo => "Set how long a disconnected terminal can stay idle before closing. Choose 1 to 10,080 minutes. The default is 1,440 minutes.";
 
   @override
   String get termMinutes => ' min';
@@ -703,7 +694,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termQuick => 'Quick keys';
 
   @override
-  String get termAuth => "Allow terminal management during this encrypted session. Detached processes remain until the idle timeout. Only verified same-account connections skip repeated approval.";
+  String get termAuth => "Allow the other device to manage terminals on this computer? Terminals keep running after disconnection until the idle timeout. Only a verified device on the same account can reconnect without another prompt.";
 
   @override
   String get termLocalInfo => 'Manage terminals kept on this computer. Terminating a session ends its running tasks.';
@@ -742,7 +733,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get termSession => 'Session';
 
   @override
-  String get termLocalOnly => 'Host terminals can only be managed locally.';
+  String get termLocalOnly => "Manage terminals directly on this computer.";
 
   @override
   String get inkMode => 'Annotate';
@@ -814,7 +805,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get steamSwitch => 'Choose account and launch';
 
   @override
-  String get steamGuest => 'This opens the Steam account chooser on the target PC and may restart an idle Steam client. Only use a trusted PC. For a temporary login, add an account, turn off Remember me and scan the QR code with Steam Mobile. Sign out in Steam before leaving. Disconnecting does not sign you out.';
+  String get steamGuest => "The Steam account picker will open on the target computer. Steam may restart if idle. Only sign in on a trusted computer. Select Add Account, clear Remember me and scan the code with the Steam mobile app. Sign out of Steam before disconnecting. Ending the session does not sign you out.";
 
   @override
   String get steamLibrary => 'Steam library';
@@ -1114,7 +1105,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedbackLocal => 'Local session logs (up to 6, 10 MB total)';
 
   @override
-  String get feedbackHint => 'Selected logs are uploaded in full with public IP addresses removed. Local addresses are preserved. Only you and administrators can view the logs. Preview them before attaching them to a new or existing report.';
+  String get feedbackHint => "Continuing uploads the full logs for the selected sessions. Public IP addresses are removed. Local IP addresses and other content remain. Only you and administrators can view the logs. Preview them on the feedback page before attaching them to a new or existing post.";
 
   @override
   String get feedbackSizeExceeded => 'Selected logs exceed 10 MB. Choose fewer or smaller logs and try again.';
@@ -1132,10 +1123,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedbackEmpty => 'No local session logs yet. You can still submit a report.';
 
   @override
-  String get feedbackManual => 'Sign in to Osmium inside the feedback page in this app. To attach local logs, sign in to the official service in the app first.';
+  String get feedbackManual => "Sign in with your Osmium account on the feedback page. To attach local logs, sign in to an official server in the app first.";
 
   @override
-  String get feedbackOpenFailed => 'Could not open feedback. Try again or sign in manually inside the app without logs.';
+  String get feedbackOpenFailed => "Could not open the feedback page. Try again or sign in manually to submit feedback without logs.";
 
   @override
   String get feedbackWeb => 'Sign in manually';
@@ -1962,7 +1953,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get couldNotLoadHistory => 'Could not load history.';
 
   @override
-  String get couldNotLoadTheNativeEngine => 'Could not load the native engine.';
+  String get couldNotLoadTheNativeEngine => "Could not load the remote control components. Restart Osmium and try again.";
 
   @override
   String get couldNotOpenBrowser => 'Could not open browser.';
@@ -2448,7 +2439,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get encryptionScopeHint =>
-      'Applies to the main service when encryption is optional. Other sessions remain encrypted.';
+      "Connections stay encrypted when the server requires it, even if this option is off.";
 
   @override
   String get engineIsnTReady => 'Engine isn\'t ready';
@@ -2558,7 +2549,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get failedToInitializeTheVideoCanvas =>
-      'Failed to initialize the video canvas';
+      "Cannot display the remote screen. Reconnect and try again.";
 
   @override
   String get failedToStartTheDecoder => 'Failed to start the decoder';
@@ -2591,7 +2582,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get fileProviderSettingsHint =>
-      'Enable Osmium File Provider in Login Items & Extensions for Finder progress.';
+      "Enable the Osmium File Provider in Login Items & Extensions to see transfer progress in Finder.";
 
   @override
   String get fileReadyToPaste => 'File ready to paste';
@@ -3084,7 +3075,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get launchExitedEarly =>
-      'The program exited before its window reached the foreground.';
+      "The app closed before a window opened.";
 
   @override
   String get launchLocally => 'Launch Locally';
@@ -3466,7 +3457,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noAppsAddedYet => 'No apps added yet';
 
   @override
-  String get noControllerDetected => 'No controller detected';
+  String get noControllerDetected => "No controller connected";
 
   @override
   String get noDisplaysAvailable => 'No displays available';
@@ -3499,7 +3490,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notConnectedToSignalingYetTryAgainShortly =>
-      'Not connected to signaling yet. Try again shortly.';
+      "Cannot connect to the server right now. Try again shortly.";
 
   @override
   String get notGranted => 'Not granted';
@@ -4117,7 +4108,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reuseHostPermissions =>
-      'Reuse system permissions when remote control starts again';
+      "Use existing permissions when enabling remote control again";
 
   @override
   String get reverseControlPrompt =>
@@ -4207,7 +4198,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get secureAccountHint =>
-      'To protect your devices, bind an email and set a sign-in password under Me first. Remote power is available right after.';
+      "Link an email and set a password in your profile to use remote power controls.";
 
   @override
   String get securityCheckCancelled => 'Security check cancelled';
@@ -4438,25 +4429,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signalingDisconnectedPleaseTryAgain =>
-      'Signaling disconnected. Please try again.';
+      "Disconnected from the server. Try again.";
 
   @override
   String get signalingIsnTAvailableTryAgainShortly =>
-      'Signaling isn\'t available. Try again shortly.';
+      "Cannot connect to the server right now. Try again shortly.";
 
   @override
   String get signalingServer => 'Signaling server';
 
   @override
-  String get signalingServerDisconnected => 'Signaling server disconnected';
+  String get signalingServerDisconnected => "Not connected to the server";
 
   @override
   String get signalingUnavailable =>
-      'Not connected to signaling. Check your network and try again.';
+      "Cannot connect to the server. Check your network and try again.";
 
   @override
   String get signalingUnavailableTryAgain =>
-      'Signaling unavailable. Try again.';
+      "Cannot connect to the server. Try again.";
 
   @override
   String get signedInAccountDevices => 'Signed-In Account Devices';
@@ -5483,7 +5474,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockPinSavedHint =>
-      'A Windows lock screen PIN is encrypted and saved for this device and will be filled automatically when the lock screen is detected.';
+      "The Windows PIN for this device is saved in encrypted form and will be filled in on the lock screen.";
 
   @override
   String get lockPinEmptyHint =>

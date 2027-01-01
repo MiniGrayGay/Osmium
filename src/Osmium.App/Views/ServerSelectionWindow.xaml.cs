@@ -70,7 +70,6 @@ public sealed partial class ServerSelectionWindow : Window
         Limited.Content = T("Limited");
         CopyButton.Content = T("Copy");
         RulesButton.Content = T("Rules");
-        Privacy.Text = T("Privacy") + Environment.NewLine + T("Never");
         string? current = initial ? null : OfficialServers.Official(settings.SignalingServerUrl);
         OptimizedCard.Configure(OfficialServers.Optimized, current == OfficialServers.Optimized, Choose);
         InternationalCard.Configure(OfficialServers.International, current == OfficialServers.International, Choose);

@@ -141,7 +141,7 @@ public sealed partial class SignalingClient
         var tested = seen.Count - skipped;
         var reachable = passed + partial;
         var summary = context + $"Listed={seen.Count}, tested={tested}, verified={passed}, intermittent={partial}, " +
-            $"failed={tested - reachable}, skipped={skipped}. No routing data submitted.";
+            $"failed={tested - reachable}, skipped={skipped}.";
         if (tested == 0) return new(test, NetworkVerdict.Skipped, "NoNodes", summary);
         return new(test, passed == tested ? NetworkVerdict.Passed :
             reachable > 0 ? NetworkVerdict.Partial : NetworkVerdict.Failed, "Reachable", summary, reachable, tested);

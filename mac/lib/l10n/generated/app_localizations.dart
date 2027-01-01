@@ -77,7 +77,6 @@ abstract class AppLocalizations {
   String get serverPlanRegionMismatch;
   String get serverPlanLimited;
   String get serverPlanRules;
-  String get serverPlanNever;
   String get serverPlanClosed;
   String get serverPlanUnknownDelay;
 
@@ -167,7 +166,6 @@ abstract class AppLocalizations {
   String get serverPlanSamples;
   String get serverPlanFirst;
   String get serverPlanLocal;
-  String get serverPlanVotes;
   String get serverPlanGateway;
   String get serverPlanMainland;
   String get serverPlanHongKongMacau;
@@ -197,7 +195,6 @@ abstract class AppLocalizations {
   String get serverPlanCancel;
   String get serverPlanSaveError;
   String get serverPlanBusy;
-  String get serverPlanPrivacy;
   String get serverPlanSummary;
   String get serverPlanMs;
 

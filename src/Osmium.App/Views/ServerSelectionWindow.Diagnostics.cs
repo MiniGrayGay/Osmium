@@ -62,8 +62,7 @@ public sealed partial class ServerSelectionWindow
             return;
         }
         var lines = new StringBuilder();
-        int valid = result.LocalVotes.Count(v => v != ServerRegion.Unknown);
-        lines.AppendLine($"{T("Local")}  {T(result.Local.ToString())}  -  {T("Votes")}  {valid}/{result.LocalVotes.Count}");
+        lines.AppendLine($"{T("Local")}  {T(result.Local.ToString())}");
         foreach (var item in new[] { result.Optimized, result.International })
         {
             lines.AppendLine().AppendLine(new Uri(item.Origin).Host);

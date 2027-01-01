@@ -195,7 +195,7 @@ class RelayDiagnostics {
     final reachable = passed + partial;
     final summary =
         '${context}Listed=${seen.length}, tested=$tested, verified=$passed, intermittent=$partial, '
-        'failed=${tested - reachable}, skipped=$skipped. No routing data submitted.';
+        'failed=${tested - reachable}, skipped=$skipped.';
     if (tested == 0) return DiagnosticReport(NetworkVerdict.skipped, 'NoNodes', summary);
     final verdict = passed == tested
         ? NetworkVerdict.passed

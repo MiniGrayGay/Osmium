@@ -51,8 +51,6 @@
                     <StackPanel Spacing="12">
                         <CheckBox x:Name="Limited" Click="Limited_Click" />
                         <TextBlock x:Name="DiagnosticsText" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
-                        <TextBlock x:Name="Privacy" TextWrapping="Wrap" FontSize="13"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Name="CopyButton" Click="Copy_Click" />
                             <Button x:Name="RulesButton" Click="Rules_Click" />

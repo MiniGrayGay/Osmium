@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="InstallTitle" xml:space="preserve"><value>要安裝Osmium嗎？</value></data>
+  <data name="PublisherLine" xml:space="preserve"><value>發行者：Osmium</value></data>
+  <data name="VersionLine" xml:space="preserve"><value>版本：{0}</value></data>
+  <data name="InstallOptions" xml:space="preserve"><value>安裝選項</value></data>
+  <data name="InstallFolder" xml:space="preserve"><value>安裝位置</value></data>
+  <data name="BrowseFolder" xml:space="preserve"><value>瀏覽</value></data>
+  <data name="LaunchAfter" xml:space="preserve"><value>完成後啟動</value></data>
+  <data name="DesktopShortcut" xml:space="preserve"><value>建立桌面捷徑</value></data>
+  <data name="StartMenuShortcut" xml:space="preserve"><value>新增至開始功能表</value></data>
+  <data name="InstallDrivers" xml:space="preserve"><value>安裝虛擬周邊裝置與遊戲控制器驅動程式</value></data>
+  <data name="AutoStart" xml:space="preserve"><value>開機時自動啟動</value></data>
+  <data name="Install" xml:space="preserve"><value>安裝</value></data>
+  <data name="SaveOptions" xml:space="preserve"><value>完成</value></data>
+  <data name="InvalidPath" xml:space="preserve"><value>請選擇本機磁碟上的資料夾，不能使用磁碟根目錄。</value></data>
+  <data name="FolderError" xml:space="preserve"><value>無法開啟資料夾選擇器，請直接輸入安裝路徑。</value></data>
+  <data name="Product" xml:space="preserve"><value>Osmium</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>要解除安裝Osmium嗎？</value></data>
+  <data name="RemoveNotice" xml:space="preserve"><value>將移除Osmium、背景服務和相關驅動程式。</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Remove" xml:space="preserve"><value>解除安裝</value></data>
+  <data name="Finish" xml:space="preserve"><value>完成</value></data>
+  <data name="Installing" xml:space="preserve"><value>正在安裝Osmium</value></data>
+  <data name="Removing" xml:space="preserve"><value>正在解除安裝Osmium</value></data>
+  <data name="Preparing" xml:space="preserve"><value>正在準備安裝</value></data>
+  <data name="WebView" xml:space="preserve"><value>正在準備WebView2執行階段</value></data>
+  <data name="Backup" xml:space="preserve"><value>正在備份原有版本</value></data>
+  <data name="InstallingFile" xml:space="preserve"><value>正在安裝{0}</value></data>
+  <data name="FilePercent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="OverallPercent" xml:space="preserve"><value>總進度{0}%</value></data>
+  <data name="EstimatingTime" xml:space="preserve"><value>正在估算剩餘時間</value></data>
+  <data name="SecondsLeft" xml:space="preserve"><value>約剩{0}秒</value></data>
+  <data name="MinutesLeft" xml:space="preserve"><value>約剩{0}分{1:00}秒</value></data>
+  <data name="HoursLeft" xml:space="preserve"><value>約剩{0}小時{1}分</value></data>
+  <data name="Service" xml:space="preserve"><value>正在註冊背景服務</value></data>
+  <data name="Drivers" xml:space="preserve"><value>正在安裝驅動程式</value></data>
+  <data name="RollingBack" xml:space="preserve"><value>正在還原原有版本</value></data>
+  <data name="Unregister" xml:space="preserve"><value>正在移除背景服務與驅動程式</value></data>
+  <data name="RemovingFiles" xml:space="preserve"><value>正在移除應用程式檔案</value></data>
+  <data name="Installed" xml:space="preserve"><value>已安裝Osmium</value></data>
+  <data name="Removed" xml:space="preserve"><value>已解除安裝Osmium</value></data>
+  <data name="RemovedDetail" xml:space="preserve"><value>已從此電腦移除應用程式。</value></data>
+  <data name="RemoveFailed" xml:space="preserve"><value>未完成解除安裝</value></data>
+  <data name="InstallFailed" xml:space="preserve"><value>安裝未完成</value></data>
+  <data name="Restart" xml:space="preserve"><value>請重新啟動電腦以完成變更。</value></data>
+  <data name="WebViewWarning" xml:space="preserve"><value>部分頁面需要WebView2，請安裝Microsoft Edge WebView2執行階段。</value></data>
+  <data name="Busy" xml:space="preserve"><value>請關閉Osmium，等其他更新完成後再試。</value></data>
+  <data name="RollbackFailed" xml:space="preserve"><value>無法完整還原原有版本。請保留備份並檢查安裝目錄與系統服務。</value></data>
+  <data name="Recovery" xml:space="preserve"><value>請先執行原安裝目錄中的updater\Osmium.Updater.exe，復原上次更新。</value></data>
+  <data name="DriverFailed" xml:space="preserve"><value>驅動程式安裝失敗，請重新啟動電腦再試，或取消勾選驅動程式選項。</value></data>
+  <data name="ServiceFailed" xml:space="preserve"><value>背景服務安裝失敗，請重新啟動電腦後再試。</value></data>
+  <data name="BackupFailed" xml:space="preserve"><value>無法備份原有版本，請檢查可用空間與安裝目錄權限。</value></data>
+  <data name="RemoveRetry" xml:space="preserve"><value>請關閉Osmium，再次嘗試解除安裝。</value></data>
+  <data name="InstallRetry" xml:space="preserve"><value>請檢查安裝路徑與可用空間，再重新執行安裝程式。</value></data>
+  <data name="NotEmpty" xml:space="preserve"><value>此資料夾已有其他檔案。請選擇空白資料夾或原有的Osmium安裝目錄。</value></data>
+  <data name="FolderUnavailable" xml:space="preserve"><value>無法存取此資料夾。請檢查權限或選擇其他位置。</value></data>
+</root>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="InstallTitle" xml:space="preserve"><value>Osmium इंस्टॉल करें?</value></data>
+  <data name="PublisherLine" xml:space="preserve"><value>प्रकाशक: Osmium</value></data>
+  <data name="VersionLine" xml:space="preserve"><value>वर्शन: {0}</value></data>
+  <data name="InstallOptions" xml:space="preserve"><value>इंस्टॉलेशन के विकल्प</value></data>
+  <data name="InstallFolder" xml:space="preserve"><value>इंस्टॉलेशन की जगह</value></data>
+  <data name="BrowseFolder" xml:space="preserve"><value>ब्राउज़ करें</value></data>
+  <data name="LaunchAfter" xml:space="preserve"><value>इंस्टॉलेशन के बाद खोलें</value></data>
+  <data name="DesktopShortcut" xml:space="preserve"><value>डेस्कटॉप शॉर्टकट बनाएँ</value></data>
+  <data name="StartMenuShortcut" xml:space="preserve"><value>स्टार्ट मेन्यू में जोड़ें</value></data>
+  <data name="InstallDrivers" xml:space="preserve"><value>वर्चुअल डिवाइस और गेमपैड के ड्राइवर इंस्टॉल करें</value></data>
+  <data name="AutoStart" xml:space="preserve"><value>कंप्यूटर चालू होने पर अपने आप खोलें</value></data>
+  <data name="Install" xml:space="preserve"><value>इंस्टॉल करें</value></data>
+  <data name="SaveOptions" xml:space="preserve"><value>हो गया</value></data>
+  <data name="InvalidPath" xml:space="preserve"><value>लोकल डिस्क पर कोई फ़ोल्डर चुनें। डिस्क की रूट डायरेक्ट्री इस्तेमाल नहीं कर सकते।</value></data>
+  <data name="FolderError" xml:space="preserve"><value>फ़ोल्डर चुनने की विंडो नहीं खुली। इंस्टॉलेशन पाथ खुद डालें।</value></data>
+  <data name="Product" xml:space="preserve"><value>Osmium</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>Osmium अनइंस्टॉल करें?</value></data>
+  <data name="RemoveNotice" xml:space="preserve"><value>Osmium, बैकग्राउंड सेवा और संबंधित ड्राइवर हटा दिए जाएँगे।</value></data>
+  <data name="Cancel" xml:space="preserve"><value>रद्द करें</value></data>
+  <data name="Remove" xml:space="preserve"><value>अनइंस्टॉल करें</value></data>
+  <data name="Finish" xml:space="preserve"><value>हो गया</value></data>
+  <data name="Installing" xml:space="preserve"><value>Osmium इंस्टॉल हो रहा है</value></data>
+  <data name="Removing" xml:space="preserve"><value>Osmium अनइंस्टॉल हो रहा है</value></data>
+  <data name="Preparing" xml:space="preserve"><value>इंस्टॉलेशन की तैयारी हो रही है</value></data>
+  <data name="WebView" xml:space="preserve"><value>WebView2 रनटाइम तैयार हो रहा है</value></data>
+  <data name="Backup" xml:space="preserve"><value>मौजूदा वर्शन का बैकअप बन रहा है</value></data>
+  <data name="InstallingFile" xml:space="preserve"><value>{0} इंस्टॉल हो रहा है</value></data>
+  <data name="FilePercent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="OverallPercent" xml:space="preserve"><value>कुल प्रगति {0}%</value></data>
+  <data name="EstimatingTime" xml:space="preserve"><value>बचे समय का अनुमान लगाया जा रहा है</value></data>
+  <data name="SecondsLeft" xml:space="preserve"><value>लगभग {0} सेकंड बाकी</value></data>
+  <data name="MinutesLeft" xml:space="preserve"><value>लगभग {0} मिनट {1:00} सेकंड बाकी</value></data>
+  <data name="HoursLeft" xml:space="preserve"><value>लगभग {0} घंटे {1} मिनट बाकी</value></data>
+  <data name="Service" xml:space="preserve"><value>बैकग्राउंड सेवा रजिस्टर हो रही है</value></data>
+  <data name="Drivers" xml:space="preserve"><value>ड्राइवर इंस्टॉल हो रहे हैं</value></data>
+  <data name="RollingBack" xml:space="preserve"><value>पिछला वर्शन बहाल हो रहा है</value></data>
+  <data name="Unregister" xml:space="preserve"><value>बैकग्राउंड सेवा और ड्राइवर हट रहे हैं</value></data>
+  <data name="RemovingFiles" xml:space="preserve"><value>ऐप की फ़ाइलें हट रही हैं</value></data>
+  <data name="Installed" xml:space="preserve"><value>Osmium इंस्टॉल हो गया</value></data>
+  <data name="Removed" xml:space="preserve"><value>Osmium अनइंस्टॉल हो गया</value></data>
+  <data name="RemovedDetail" xml:space="preserve"><value>इस कंप्यूटर से ऐप हटा दिया गया।</value></data>
+  <data name="RemoveFailed" xml:space="preserve"><value>ऐप पूरी तरह नहीं हटा</value></data>
+  <data name="InstallFailed" xml:space="preserve"><value>इंस्टॉलेशन अधूरा है</value></data>
+  <data name="Restart" xml:space="preserve"><value>बदलाव लागू करने के लिए कंप्यूटर रीस्टार्ट करें।</value></data>
+  <data name="WebViewWarning" xml:space="preserve"><value>कुछ पेज के लिए WebView2 चाहिए। Microsoft Edge WebView2 रनटाइम इंस्टॉल करें।</value></data>
+  <data name="Busy" xml:space="preserve"><value>Osmium बंद करें। दूसरे अपडेट पूरे होने पर फिर कोशिश करें।</value></data>
+  <data name="RollbackFailed" xml:space="preserve"><value>पिछला वर्शन पूरी तरह बहाल नहीं हुआ। बैकअप संभालकर रखें और इंस्टॉलेशन फ़ोल्डर व सिस्टम सेवाएँ जाँचें।</value></data>
+  <data name="Recovery" xml:space="preserve"><value>पिछला अपडेट बहाल करने के लिए पहले पुराने इंस्टॉलेशन फ़ोल्डर में updater\Osmium.Updater.exe चलाएँ।</value></data>
+  <data name="DriverFailed" xml:space="preserve"><value>ड्राइवर इंस्टॉल नहीं हुए। कंप्यूटर रीस्टार्ट करके फिर कोशिश करें या ड्राइवर का विकल्प हटाएँ।</value></data>
+  <data name="ServiceFailed" xml:space="preserve"><value>बैकग्राउंड सेवा इंस्टॉल नहीं हुई। कंप्यूटर रीस्टार्ट करके फिर कोशिश करें।</value></data>
+  <data name="BackupFailed" xml:space="preserve"><value>पिछले वर्शन का बैकअप नहीं बना। खाली जगह और इंस्टॉलेशन फ़ोल्डर की अनुमतियाँ जाँचें।</value></data>
+  <data name="RemoveRetry" xml:space="preserve"><value>Osmium बंद करके फिर अनइंस्टॉल करें।</value></data>
+  <data name="InstallRetry" xml:space="preserve"><value>इंस्टॉलेशन पाथ और खाली जगह जाँचकर इंस्टॉलर दोबारा चलाएँ।</value></data>
+  <data name="NotEmpty" xml:space="preserve"><value>इस फ़ोल्डर में दूसरी फ़ाइलें हैं। कोई खाली फ़ोल्डर या Osmium का पुराना इंस्टॉलेशन फ़ोल्डर चुनें।</value></data>
+  <data name="FolderUnavailable" xml:space="preserve"><value>इस फ़ोल्डर का ऐक्सेस नहीं है। अनुमतियाँ जाँचें या दूसरी जगह चुनें।</value></data>
+</root>

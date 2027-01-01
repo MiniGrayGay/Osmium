@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="InstallTitle" xml:space="preserve"><value>Installer Osmium ?</value></data>
+  <data name="PublisherLine" xml:space="preserve"><value>Éditeur : Osmium</value></data>
+  <data name="VersionLine" xml:space="preserve"><value>Version : {0}</value></data>
+  <data name="InstallOptions" xml:space="preserve"><value>Options d’installation</value></data>
+  <data name="InstallFolder" xml:space="preserve"><value>Emplacement d’installation</value></data>
+  <data name="BrowseFolder" xml:space="preserve"><value>Parcourir</value></data>
+  <data name="LaunchAfter" xml:space="preserve"><value>Lancer à la fin de l’installation</value></data>
+  <data name="DesktopShortcut" xml:space="preserve"><value>Créer un raccourci sur le bureau</value></data>
+  <data name="StartMenuShortcut" xml:space="preserve"><value>Ajouter au menu Démarrer</value></data>
+  <data name="InstallDrivers" xml:space="preserve"><value>Installer les pilotes des périphériques virtuels et des manettes</value></data>
+  <data name="AutoStart" xml:space="preserve"><value>Lancer au démarrage</value></data>
+  <data name="Install" xml:space="preserve"><value>Installer</value></data>
+  <data name="SaveOptions" xml:space="preserve"><value>Terminer</value></data>
+  <data name="InvalidPath" xml:space="preserve"><value>Choisissez un dossier sur un disque local. La racine du disque ne peut pas être utilisée.</value></data>
+  <data name="FolderError" xml:space="preserve"><value>Impossible d’ouvrir le sélecteur de dossiers. Saisissez directement le chemin d’installation.</value></data>
+  <data name="Product" xml:space="preserve"><value>Osmium</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>Désinstaller Osmium ?</value></data>
+  <data name="RemoveNotice" xml:space="preserve"><value>Osmium, le service en arrière-plan et les pilotes associés seront supprimés.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Remove" xml:space="preserve"><value>Désinstaller</value></data>
+  <data name="Finish" xml:space="preserve"><value>Terminer</value></data>
+  <data name="Installing" xml:space="preserve"><value>Installation d’Osmium</value></data>
+  <data name="Removing" xml:space="preserve"><value>Désinstallation d’Osmium</value></data>
+  <data name="Preparing" xml:space="preserve"><value>Préparation de l’installation</value></data>
+  <data name="WebView" xml:space="preserve"><value>Préparation du runtime WebView2</value></data>
+  <data name="Backup" xml:space="preserve"><value>Sauvegarde de la version précédente</value></data>
+  <data name="InstallingFile" xml:space="preserve"><value>Installation de {0}</value></data>
+  <data name="FilePercent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="OverallPercent" xml:space="preserve"><value>Progression totale {0} %</value></data>
+  <data name="EstimatingTime" xml:space="preserve"><value>Estimation du temps restant</value></data>
+  <data name="SecondsLeft" xml:space="preserve"><value>Environ {0} s restantes</value></data>
+  <data name="MinutesLeft" xml:space="preserve"><value>Environ {0} min {1:00} s restantes</value></data>
+  <data name="HoursLeft" xml:space="preserve"><value>Environ {0} h {1} min restantes</value></data>
+  <data name="Service" xml:space="preserve"><value>Enregistrement du service en arrière-plan</value></data>
+  <data name="Drivers" xml:space="preserve"><value>Installation des pilotes</value></data>
+  <data name="RollingBack" xml:space="preserve"><value>Restauration de la version précédente</value></data>
+  <data name="Unregister" xml:space="preserve"><value>Suppression du service en arrière-plan et des pilotes</value></data>
+  <data name="RemovingFiles" xml:space="preserve"><value>Suppression des fichiers de l’application</value></data>
+  <data name="Installed" xml:space="preserve"><value>Osmium est installé</value></data>
+  <data name="Removed" xml:space="preserve"><value>Osmium a été désinstallé</value></data>
+  <data name="RemovedDetail" xml:space="preserve"><value>L’application a été supprimée de cet ordinateur.</value></data>
+  <data name="RemoveFailed" xml:space="preserve"><value>Désinstallation incomplète</value></data>
+  <data name="InstallFailed" xml:space="preserve"><value>Installation incomplète</value></data>
+  <data name="Restart" xml:space="preserve"><value>Redémarrez l’ordinateur pour appliquer les modifications.</value></data>
+  <data name="WebViewWarning" xml:space="preserve"><value>Certaines pages nécessitent WebView2. Installez le runtime Microsoft Edge WebView2.</value></data>
+  <data name="Busy" xml:space="preserve"><value>Fermez Osmium et attendez la fin des autres mises à jour avant de réessayer.</value></data>
+  <data name="RollbackFailed" xml:space="preserve"><value>La version précédente n’a pas pu être entièrement restaurée. Conservez la sauvegarde et vérifiez le dossier d’installation et les services système.</value></data>
+  <data name="Recovery" xml:space="preserve"><value>Pour rétablir la dernière mise à jour, exécutez d’abord updater\Osmium.Updater.exe dans le dossier d’installation d’origine.</value></data>
+  <data name="DriverFailed" xml:space="preserve"><value>Échec de l’installation des pilotes. Redémarrez l’ordinateur et réessayez ou décochez l’option des pilotes.</value></data>
+  <data name="ServiceFailed" xml:space="preserve"><value>Impossible d’installer le service en arrière-plan. Redémarrez l’ordinateur et réessayez.</value></data>
+  <data name="BackupFailed" xml:space="preserve"><value>Impossible de sauvegarder la version précédente. Vérifiez l’espace libre et les autorisations du dossier d’installation.</value></data>
+  <data name="RemoveRetry" xml:space="preserve"><value>Fermez Osmium puis relancez la désinstallation.</value></data>
+  <data name="InstallRetry" xml:space="preserve"><value>Vérifiez le chemin d’installation et l’espace disponible, puis relancez le programme d’installation.</value></data>
+  <data name="NotEmpty" xml:space="preserve"><value>Ce dossier contient d’autres fichiers. Choisissez un dossier vide ou le dossier d’installation initial d’Osmium.</value></data>
+  <data name="FolderUnavailable" xml:space="preserve"><value>Impossible d’accéder à ce dossier. Vérifiez les autorisations ou choisissez un autre emplacement.</value></data>
+</root>

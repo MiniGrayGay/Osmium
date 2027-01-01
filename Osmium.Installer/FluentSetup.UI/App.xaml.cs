@@ -26,7 +26,7 @@ public partial class App : Application
             return;
         }
 
-        LocalizationService.Initialize(input[1] == "chs" ? "zh-CN" : "en-US");
+        LocalizationService.Initialize(input[1] is "chs" or "en" ? "auto" : input[1]);
         _window = new MainWindow(input[2], input[3], Encoding.Unicode.GetString(Convert.FromHexString(input[4])),
             input[5] == "uninstall", input[6], parentPid);
         _window.Activate();

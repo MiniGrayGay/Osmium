@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="InstallTitle" xml:space="preserve"><value>Установить Osmium?</value></data>
+  <data name="PublisherLine" xml:space="preserve"><value>Издатель: Osmium</value></data>
+  <data name="VersionLine" xml:space="preserve"><value>Версия: {0}</value></data>
+  <data name="InstallOptions" xml:space="preserve"><value>Параметры установки</value></data>
+  <data name="InstallFolder" xml:space="preserve"><value>Папка установки</value></data>
+  <data name="BrowseFolder" xml:space="preserve"><value>Обзор</value></data>
+  <data name="LaunchAfter" xml:space="preserve"><value>Запустить после установки</value></data>
+  <data name="DesktopShortcut" xml:space="preserve"><value>Создать ярлык на рабочем столе</value></data>
+  <data name="StartMenuShortcut" xml:space="preserve"><value>Добавить в меню «Пуск»</value></data>
+  <data name="InstallDrivers" xml:space="preserve"><value>Установить драйверы виртуальных устройств и геймпада</value></data>
+  <data name="AutoStart" xml:space="preserve"><value>Запускать при включении компьютера</value></data>
+  <data name="Install" xml:space="preserve"><value>Установить</value></data>
+  <data name="SaveOptions" xml:space="preserve"><value>Готово</value></data>
+  <data name="InvalidPath" xml:space="preserve"><value>Выберите папку на локальном диске. Установка в корень диска невозможна.</value></data>
+  <data name="FolderError" xml:space="preserve"><value>Не удалось открыть окно выбора папки. Введите путь установки вручную.</value></data>
+  <data name="Product" xml:space="preserve"><value>Osmium</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>Удалить Osmium?</value></data>
+  <data name="RemoveNotice" xml:space="preserve"><value>Будут удалены Osmium, фоновая служба и связанные драйверы.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="Remove" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Finish" xml:space="preserve"><value>Готово</value></data>
+  <data name="Installing" xml:space="preserve"><value>Установка Osmium</value></data>
+  <data name="Removing" xml:space="preserve"><value>Удаление Osmium</value></data>
+  <data name="Preparing" xml:space="preserve"><value>Подготовка к установке</value></data>
+  <data name="WebView" xml:space="preserve"><value>Подготовка среды выполнения WebView2</value></data>
+  <data name="Backup" xml:space="preserve"><value>Резервное копирование текущей версии</value></data>
+  <data name="InstallingFile" xml:space="preserve"><value>Установка {0}</value></data>
+  <data name="FilePercent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="OverallPercent" xml:space="preserve"><value>Общий прогресс: {0}%</value></data>
+  <data name="EstimatingTime" xml:space="preserve"><value>Расчёт оставшегося времени</value></data>
+  <data name="SecondsLeft" xml:space="preserve"><value>Осталось около {0} с</value></data>
+  <data name="MinutesLeft" xml:space="preserve"><value>Осталось около {0} мин {1:00} с</value></data>
+  <data name="HoursLeft" xml:space="preserve"><value>Осталось около {0} ч {1} мин</value></data>
+  <data name="Service" xml:space="preserve"><value>Регистрация фоновой службы</value></data>
+  <data name="Drivers" xml:space="preserve"><value>Установка драйверов</value></data>
+  <data name="RollingBack" xml:space="preserve"><value>Восстановление прежней версии</value></data>
+  <data name="Unregister" xml:space="preserve"><value>Удаление фоновой службы и драйверов</value></data>
+  <data name="RemovingFiles" xml:space="preserve"><value>Удаление файлов приложения</value></data>
+  <data name="Installed" xml:space="preserve"><value>Osmium установлен</value></data>
+  <data name="Removed" xml:space="preserve"><value>Osmium удалён</value></data>
+  <data name="RemovedDetail" xml:space="preserve"><value>Приложение удалено с этого компьютера.</value></data>
+  <data name="RemoveFailed" xml:space="preserve"><value>Удаление не завершено</value></data>
+  <data name="InstallFailed" xml:space="preserve"><value>Установка не завершена</value></data>
+  <data name="Restart" xml:space="preserve"><value>Чтобы применить изменения, перезагрузите компьютер.</value></data>
+  <data name="WebViewWarning" xml:space="preserve"><value>Для некоторых страниц требуется WebView2. Установите среду выполнения Microsoft Edge WebView2.</value></data>
+  <data name="Busy" xml:space="preserve"><value>Закройте Osmium, дождитесь окончания других обновлений и повторите попытку.</value></data>
+  <data name="RollbackFailed" xml:space="preserve"><value>Не удалось полностью восстановить прежнюю версию. Сохраните резервную копию и проверьте папку установки и системные службы.</value></data>
+  <data name="Recovery" xml:space="preserve"><value>Сначала запустите updater\Osmium.Updater.exe из прежней папки установки, чтобы восстановить последнее обновление.</value></data>
+  <data name="DriverFailed" xml:space="preserve"><value>Не удалось установить драйверы. Перезагрузите компьютер и повторите попытку или снимите флажок установки драйверов.</value></data>
+  <data name="ServiceFailed" xml:space="preserve"><value>Не удалось установить фоновую службу. Перезагрузите компьютер и повторите попытку.</value></data>
+  <data name="BackupFailed" xml:space="preserve"><value>Не удалось создать резервную копию прежней версии. Проверьте свободное место и права на папку установки.</value></data>
+  <data name="RemoveRetry" xml:space="preserve"><value>Закройте Osmium и повторите удаление.</value></data>
+  <data name="InstallRetry" xml:space="preserve"><value>Проверьте путь установки и свободное место, затем снова запустите установщик.</value></data>
+  <data name="NotEmpty" xml:space="preserve"><value>В папке есть другие файлы. Выберите пустую папку или прежнюю папку установки Osmium.</value></data>
+  <data name="FolderUnavailable" xml:space="preserve"><value>Нет доступа к папке. Проверьте права или выберите другое расположение.</value></data>
+</root>

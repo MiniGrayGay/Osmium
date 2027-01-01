@@ -1,3 +1,4 @@
+using Osmium.Core.Services;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Xml.Linq;
@@ -9,27 +10,20 @@ namespace Osmium.App.Services;
 public static class LocalizationService
 {
     private static readonly string SystemDefaultLanguage =
-        CultureInfo.CurrentUICulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
-            ? "zh-CN"
-            : "en-US";
+        ClientLanguage.Match(CultureInfo.CurrentUICulture.Name) ?? "en-US";
 
     private static ResourceManager? _manager;
     private static ResourceContext? _context;
     private static volatile ConcurrentDictionary<string, string> _strings = new(StringComparer.Ordinal);
     private static string _activeLanguage = SystemDefaultLanguage;
-    private static readonly Lazy<Dictionary<string, string>> EmbeddedChinese = new(() => LoadEmbeddedStrings("zh-CN"));
-    private static readonly Lazy<Dictionary<string, string>> EmbeddedEnglish = new(() => LoadEmbeddedStrings("en-US"));
+    private static readonly ConcurrentDictionary<string, Dictionary<string, string>> Embedded = new(StringComparer.Ordinal);
 
     public static event Action? LanguageChanged;
 
     public static string ActiveLanguage => _activeLanguage;
 
-    public static string ResolveLanguage(string? preferredLanguage) => preferredLanguage switch
-    {
-        "en-US" => "en-US",
-        "zh-CN" => "zh-CN",
-        _ => SystemDefaultLanguage
-    };
+    public static string ResolveLanguage(string? preferredLanguage) =>
+        ClientLanguage.Match(preferredLanguage) ?? SystemDefaultLanguage;
 
     public static void Initialize(string preferredLanguage)
     {
@@ -76,6 +70,7 @@ public static class LocalizationService
         {
             var culture = CultureInfo.GetCultureInfo(resolved);
             CultureInfo.DefaultThreadCurrentUICulture = culture;
+            CultureInfo.CurrentUICulture = culture;
         }
         catch
         {
@@ -111,8 +106,9 @@ public static class LocalizationService
         {
         }
 
-        var embedded = _activeLanguage == "zh-CN" ? EmbeddedChinese.Value : EmbeddedEnglish.Value;
-        return embedded.GetValueOrDefault(key, key);
+        var embedded = Embedded.GetOrAdd(_activeLanguage, LoadEmbeddedStrings);
+        if (embedded.TryGetValue(key, out var translated)) return translated;
+        return Embedded.GetOrAdd("en-US", LoadEmbeddedStrings).GetValueOrDefault(key, key);
     }
 
     private static Dictionary<string, string> LoadEmbeddedStrings(string language)

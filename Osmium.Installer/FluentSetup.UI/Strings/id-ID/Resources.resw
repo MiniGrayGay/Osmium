@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="InstallTitle" xml:space="preserve"><value>Instal Osmium?</value></data>
+  <data name="PublisherLine" xml:space="preserve"><value>Penerbit: Osmium</value></data>
+  <data name="VersionLine" xml:space="preserve"><value>Versi: {0}</value></data>
+  <data name="InstallOptions" xml:space="preserve"><value>Opsi penginstalan</value></data>
+  <data name="InstallFolder" xml:space="preserve"><value>Lokasi penginstalan</value></data>
+  <data name="BrowseFolder" xml:space="preserve"><value>Telusuri</value></data>
+  <data name="LaunchAfter" xml:space="preserve"><value>Jalankan setelah selesai</value></data>
+  <data name="DesktopShortcut" xml:space="preserve"><value>Buat pintasan di desktop</value></data>
+  <data name="StartMenuShortcut" xml:space="preserve"><value>Tambahkan ke menu Mulai</value></data>
+  <data name="InstallDrivers" xml:space="preserve"><value>Instal driver periferal virtual dan gamepad</value></data>
+  <data name="AutoStart" xml:space="preserve"><value>Jalankan saat Windows dimulai</value></data>
+  <data name="Install" xml:space="preserve"><value>Instal</value></data>
+  <data name="SaveOptions" xml:space="preserve"><value>Selesai</value></data>
+  <data name="InvalidPath" xml:space="preserve"><value>Pilih folder di disk lokal. Direktori akar disk tidak bisa digunakan.</value></data>
+  <data name="FolderError" xml:space="preserve"><value>Pemilih folder tidak bisa dibuka. Ketik jalur penginstalan secara langsung.</value></data>
+  <data name="Product" xml:space="preserve"><value>Osmium</value></data>
+  <data name="RemoveTitle" xml:space="preserve"><value>Uninstal Osmium?</value></data>
+  <data name="RemoveNotice" xml:space="preserve"><value>Osmium, layanan latar belakang, dan driver terkait akan dihapus.</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Batal</value></data>
+  <data name="Remove" xml:space="preserve"><value>Uninstal</value></data>
+  <data name="Finish" xml:space="preserve"><value>Selesai</value></data>
+  <data name="Installing" xml:space="preserve"><value>Menginstal Osmium</value></data>
+  <data name="Removing" xml:space="preserve"><value>Menghapus instalasi Osmium</value></data>
+  <data name="Preparing" xml:space="preserve"><value>Menyiapkan penginstalan</value></data>
+  <data name="WebView" xml:space="preserve"><value>Menyiapkan Runtime WebView2</value></data>
+  <data name="Backup" xml:space="preserve"><value>Mencadangkan versi sebelumnya</value></data>
+  <data name="InstallingFile" xml:space="preserve"><value>Menginstal {0}</value></data>
+  <data name="FilePercent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="OverallPercent" xml:space="preserve"><value>Progres keseluruhan: {0}%</value></data>
+  <data name="EstimatingTime" xml:space="preserve"><value>Memperkirakan sisa waktu</value></data>
+  <data name="SecondsLeft" xml:space="preserve"><value>Tersisa sekitar {0} detik</value></data>
+  <data name="MinutesLeft" xml:space="preserve"><value>Tersisa sekitar {0} menit {1:00} detik</value></data>
+  <data name="HoursLeft" xml:space="preserve"><value>Tersisa sekitar {0} jam {1} menit</value></data>
+  <data name="Service" xml:space="preserve"><value>Mendaftarkan layanan latar belakang</value></data>
+  <data name="Drivers" xml:space="preserve"><value>Menginstal driver</value></data>
+  <data name="RollingBack" xml:space="preserve"><value>Memulihkan versi sebelumnya</value></data>
+  <data name="Unregister" xml:space="preserve"><value>Menghapus layanan latar belakang dan driver</value></data>
+  <data name="RemovingFiles" xml:space="preserve"><value>Menghapus file aplikasi</value></data>
+  <data name="Installed" xml:space="preserve"><value>Osmium terinstal</value></data>
+  <data name="Removed" xml:space="preserve"><value>Instalasi Osmium dihapus</value></data>
+  <data name="RemovedDetail" xml:space="preserve"><value>Aplikasi telah dihapus dari komputer ini.</value></data>
+  <data name="RemoveFailed" xml:space="preserve"><value>Penghapusan instalasi belum selesai</value></data>
+  <data name="InstallFailed" xml:space="preserve"><value>Penginstalan belum selesai</value></data>
+  <data name="Restart" xml:space="preserve"><value>Mulai ulang komputer untuk menyelesaikan perubahan.</value></data>
+  <data name="WebViewWarning" xml:space="preserve"><value>Beberapa halaman memerlukan WebView2. Instal Microsoft Edge WebView2 Runtime.</value></data>
+  <data name="Busy" xml:space="preserve"><value>Tutup Osmium dan tunggu pembaruan lain selesai sebelum mencoba lagi.</value></data>
+  <data name="RollbackFailed" xml:space="preserve"><value>Versi sebelumnya tidak bisa dipulihkan sepenuhnya. Simpan cadangan dan periksa folder penginstalan serta layanan sistem.</value></data>
+  <data name="Recovery" xml:space="preserve"><value>Jalankan updater\Osmium.Updater.exe di folder penginstalan awal terlebih dahulu untuk memulihkan pembaruan terakhir.</value></data>
+  <data name="DriverFailed" xml:space="preserve"><value>Driver gagal diinstal. Mulai ulang komputer lalu coba lagi, atau hapus centang pada opsi driver.</value></data>
+  <data name="ServiceFailed" xml:space="preserve"><value>Layanan latar belakang gagal diinstal. Mulai ulang komputer lalu coba lagi.</value></data>
+  <data name="BackupFailed" xml:space="preserve"><value>Versi sebelumnya gagal dicadangkan. Periksa ruang kosong dan izin folder penginstalan.</value></data>
+  <data name="RemoveRetry" xml:space="preserve"><value>Tutup Osmium, lalu coba uninstal lagi.</value></data>
+  <data name="InstallRetry" xml:space="preserve"><value>Periksa jalur penginstalan dan ruang kosong, lalu jalankan kembali penginstal.</value></data>
+  <data name="NotEmpty" xml:space="preserve"><value>Folder ini berisi file lain. Pilih folder kosong atau folder penginstalan awal Osmium.</value></data>
+  <data name="FolderUnavailable" xml:space="preserve"><value>Folder ini tidak bisa diakses. Periksa izin atau pilih lokasi lain.</value></data>
+</root>

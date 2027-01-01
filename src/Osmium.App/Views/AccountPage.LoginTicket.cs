@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml.Controls;
+using Osmium.App.Services;
 using Osmium.Core.Models;
 
 namespace Osmium.App.Views;

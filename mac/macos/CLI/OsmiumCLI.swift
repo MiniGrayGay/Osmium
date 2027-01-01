@@ -36,7 +36,7 @@ private enum CLIError: Error {
     case .agreementsUnavailable:
       return "Unable to load or validate the current terms and privacy policy."
     case .twoFactorRequired:
-      return "Two-factor authentication code required. Use --code for TOTP or --email-code for email 2FA."
+      return "Two-factor authentication code required. Re-run with --code-stdin for TOTP or --email-code-stdin for email 2FA."
     case .server(_, _, let message): return message
     case .emailTwoFactorDeliveryFailed:
       return "Unable to send the email two-factor authentication code."
@@ -68,7 +68,7 @@ private struct DeviceIdentity {
   let name: String
   let secret: String
 
-  static func loadOrCreate() -> DeviceIdentity {
+  static func loadOrCreate() throws -> DeviceIdentity {
     let defaults = UserDefaults(suiteName: appBundleIdentifier) ?? .standard
     var id = defaults.string(forKey: "osmium_device_id") ?? ""
     if id.filter(\.isNumber).count != 9 {
@@ -81,7 +81,9 @@ private struct DeviceIdentity {
     var secret = (defaults.string(forKey: "osmium_device_secret") ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     if secret.count < 16 {
       var bytes = [UInt8](repeating: 0, count: 32)
-      _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
+      guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
+        throw CLIError.message("device_secret_unavailable")
+      }
       secret = Data(bytes).base64EncodedString()
         .replacingOccurrences(of: "+", with: "-")
         .replacingOccurrences(of: "/", with: "_")
@@ -301,7 +303,7 @@ private struct Output {
 
 @main
 struct OsmiumCLI {
-  private static let usage = "usage: osmium-cli account login-key --key-stdin [--code TOTP|--code-stdin|--email-code CODE|--email-code-stdin] --accept-agreements --json | account whoami --json"
+  private static let usage = "usage: osmium-cli account login-key --key-stdin [--code-stdin|--email-code-stdin] --accept-agreements --json | account whoami --json"
 
   static func main() {
     let arguments = Array(CommandLine.arguments.dropFirst())
@@ -350,23 +352,21 @@ struct OsmiumCLI {
     }
     let codeFromStdin = arguments.contains("--code-stdin")
     let emailCodeFromStdin = arguments.contains("--email-code-stdin")
-    let inlineCode = optionValue("--code", in: arguments)
-    let inlineEmailCode = optionValue("--email-code", in: arguments)
-    guard !(codeFromStdin && inlineCode != nil), !(emailCodeFromStdin && inlineEmailCode != nil),
-          !(inlineCode != nil && inlineEmailCode != nil), !(codeFromStdin && emailCodeFromStdin) else {
-      throw CLIError.usage("choose one of --code, --code-stdin, --email-code, or --email-code-stdin")
+    guard !(codeFromStdin && emailCodeFromStdin) else {
+      throw CLIError.usage("choose one of --code-stdin or --email-code-stdin")
     }
-    let lines = String(data: FileHandle.standardInput.readDataToEndOfFile(), encoding: .utf8)?
-      .split(whereSeparator: \.isNewline).map(String.init) ?? []
-    guard let key = lines.first?.trimmingCharacters(in: .whitespacesAndNewlines), !key.isEmpty else {
+    let allowedArguments: Set<String> = [
+      "--key-stdin", "--code-stdin", "--email-code-stdin", "--accept-agreements", "--json",
+    ]
+    for argument in arguments.dropFirst(2) where !allowedArguments.contains(argument) {
+      throw CLIError.usage("unsupported argument: \(argument); verification codes must be read from stdin")
+    }
+    guard let key = readSecretInput(), !key.isEmpty else {
       throw CLIError.message("missing_login_key")
     }
-    let stdinCode = lines.dropFirst().first?.trimmingCharacters(in: .whitespacesAndNewlines)
-    let code = inlineCode ?? (codeFromStdin ? stdinCode : nil)
-    let emailCode = inlineEmailCode ?? (emailCodeFromStdin ? stdinCode : nil)
     let api = try APIClient()
     let consent = try api.agreementConsent()
-    let identity = DeviceIdentity.loadOrCreate()
+    let identity = try DeviceIdentity.loadOrCreate()
     let initial = try api.post("/api/auth/login/key", body: [
       "login_key": key,
       "device_id": identity.id,
@@ -386,12 +386,15 @@ struct OsmiumCLI {
         throw CLIError.server(code: "two_factor_required", status: initial.status,
                               message: "The server did not return a two-factor challenge token.")
       }
-      if let emailCode {
+      if emailCodeFromStdin {
         let sent = try api.post("/api/auth/login/2fa/email/send-code", body: [
           "two_fa_token": twoFaToken,
         ], headers: consent.headers)
         guard sent.status == 200, sent.body["ok"] as? Bool == true else {
           throw serverError(sent, fallback: "email_2fa_delivery_failed")
+        }
+        guard let emailCode = readSecretInput(), !emailCode.isEmpty else {
+          throw CLIError.message("missing_email_code")
         }
         response = try api.post("/api/auth/login/2fa/verify", body: [
           "two_fa_token": twoFaToken,
@@ -399,7 +402,10 @@ struct OsmiumCLI {
           "factor": "email",
         ], headers: consent.headers)
         envelope = response.body
-      } else if let code {
+      } else if codeFromStdin {
+        guard let code = readSecretInput(), !code.isEmpty else {
+          throw CLIError.message("missing_verification_code")
+        }
         response = try api.post("/api/auth/login/2fa/verify", body: [
           "two_fa_token": twoFaToken,
           "code": code,
@@ -440,12 +446,10 @@ struct OsmiumCLI {
     output.success(safeUser(root, status: "authenticated"))
   }
 
-  private static func optionValue(_ option: String, in arguments: [String]) -> String? {
-    guard let index = arguments.firstIndex(of: option), arguments.indices.contains(index + 1) else {
-      return nil
-    }
-    let value = arguments[index + 1].trimmingCharacters(in: .whitespacesAndNewlines)
-    return value.isEmpty || value.hasPrefix("--") ? nil : value
+  private static func readSecretInput() -> String? {
+    guard let line = readLine() else { return nil }
+    let value = line.trimmingCharacters(in: .whitespacesAndNewlines)
+    return value.isEmpty ? nil : value
   }
 
   private static func serverError(_ response: HTTPResponse, fallback: String) -> CLIError {

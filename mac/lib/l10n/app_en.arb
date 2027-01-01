@@ -2375,5 +2375,6 @@
       }
     }
   },
-  "listSeparator": ", "
+  "listSeparator": ", ",
+  "loginLinkConfirm": "Sign in with the login link from your browser?"
 }

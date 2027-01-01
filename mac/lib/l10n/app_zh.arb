@@ -1521,5 +1521,6 @@
   "nativeResolutionOption": "{width} × {height}（原生）",
   "nativeFpsOption": "{fps} FPS（原生）",
   "confirmTargetAction": "{action}「{target}」？",
-  "listSeparator": "、"
+  "listSeparator": "、",
+  "loginLinkConfirm": "使用浏览器中的登录链接登录？"
 }

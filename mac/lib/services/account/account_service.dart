@@ -86,6 +86,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     _apiBaseUrl = trimmed;
     _dio.options.baseUrl = trimmed;
     agreements.changeServer();
+    unawaited(_secureStorage.clearLoginTicketQueue());
     CrashReports.changed(this);
   }
 

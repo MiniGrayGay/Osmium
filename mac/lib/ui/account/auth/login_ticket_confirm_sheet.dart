@@ -19,7 +19,7 @@ import '../../theme/osmium_typography.dart';
 import '../../widgets/osmium_card.dart';
 import '../../widgets/osmium_dialogs.dart';
 
-enum _LoginTicketStage { loading, agreement, twoFa, error }
+enum _LoginTicketStage { confirm, loading, agreement, twoFa, error }
 
 /// Exchanges an `osmium://login` ticket and keeps the agreement, CAPTCHA, and
 /// two-factor continuation in one modal flow so background deep links cannot
@@ -49,6 +49,7 @@ class _LoginTicketConfirmSheetState
   bool _busy = true;
   bool _started = false;
   bool _retryable = true;
+  bool _confirmed = false;
 
   @override
   void initState() {
@@ -72,7 +73,10 @@ class _LoginTicketConfirmSheetState
     if (_stage == _LoginTicketStage.agreement &&
         _account.agreements.accepted &&
         !_started) {
-      unawaited(_exchange());
+      setState(() {
+        _stage = _LoginTicketStage.confirm;
+        _busy = false;
+      });
       return;
     }
     setState(() {});
@@ -100,11 +104,19 @@ class _LoginTicketConfirmSheetState
       });
       return;
     }
-    await _exchange();
+    setState(() {
+      _stage = _LoginTicketStage.confirm;
+      _busy = false;
+    });
+  }
+
+  void _confirmExchange() {
+    _confirmed = true;
+    unawaited(_exchange());
   }
 
   Future<void> _exchange() async {
-    if (!mounted || _started) return;
+    if (!mounted || _started || !_confirmed) return;
     _started = true;
     setState(() {
       _stage = _LoginTicketStage.loading;
@@ -347,7 +359,11 @@ class _LoginTicketConfirmSheetState
       _stage = _LoginTicketStage.loading;
       _busy = true;
     });
-    unawaited(_exchange());
+    if (_confirmed) {
+      unawaited(_exchange());
+    } else {
+      _confirmExchange();
+    }
   }
 
   @override
@@ -363,6 +379,12 @@ class _LoginTicketConfirmSheetState
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
           child: OsmiumText(l.actionCancel),
         ),
+        if (_stage == _LoginTicketStage.confirm)
+          OsmiumButton(
+            controlSize: ControlSize.large,
+            onPressed: _busy ? null : _confirmExchange,
+            child: OsmiumText(l.actionConfirm),
+          ),
         if (_stage == _LoginTicketStage.twoFa)
           OsmiumButton(
             controlSize: ControlSize.large,
@@ -377,6 +399,7 @@ class _LoginTicketConfirmSheetState
           ),
       ],
       child: switch (_stage) {
+        _LoginTicketStage.confirm => _confirmBody(context),
         _LoginTicketStage.loading => const Center(
           child: Padding(
             padding: EdgeInsets.all(24),
@@ -387,6 +410,23 @@ class _LoginTicketConfirmSheetState
         _LoginTicketStage.twoFa => _twoFaBody(context),
         _LoginTicketStage.error => _errorBody(context),
       },
+    );
+  }
+
+  Widget _confirmBody(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 10,
+      children: [
+        OsmiumText(context.l10n.loginLinkConfirm),
+        OsmiumText(
+          _account.apiBaseUrl,
+          style: TextStyle(
+            fontSize: 12,
+            color: OsmiumMacTheme.secondaryText(context),
+          ),
+        ),
+      ],
     );
   }
 

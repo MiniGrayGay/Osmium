@@ -3750,6 +3750,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInLabel => '登录现有账户';
 
   @override
+  String get loginLinkConfirm => '使用浏览器中的登录链接登录？';
+
+  @override
   String get signInMethodAlreadyLinked => '当前账号已绑定该平台';
 
   @override

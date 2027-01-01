@@ -279,6 +279,24 @@ class SecureStorageService {
     }
   }
 
+  Future<void> clearPendingLoginTickets() =>
+      _serializeTicket<void>(() async {
+        try {
+          await _storage.delete(key: _kPendingLoginTicketsKey);
+        } catch (_) {}
+        _inFlightLoginTickets.clear();
+      });
+
+  Future<void> clearLoginTicketQueue() =>
+      _serializeTicket<void>(() async {
+        _consumedLoginTickets.clear();
+        _inFlightLoginTickets.clear();
+        try {
+          await _storage.delete(key: _kPendingLoginTicketsKey);
+          await _storage.delete(key: _kConsumedLoginTicketsKey);
+        } catch (_) {}
+      });
+
   Future<bool> completeLoginTicket(
     LoginTicket ticket, {
     required bool consumed,

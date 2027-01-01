@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $installerScript = Join-Path $repositoryRoot 'Osmium.Installer/setup.iss'
@@ -17,8 +17,13 @@ foreach ($required in @(
     'GInstallHadExistingApp',
     'GVddWasPresent',
     'GUsbIpWasPresent',
+    'QueryDriverInstalled',
+    "QueryDriverInstalled('--vdd-installed'",
+    "QueryDriverInstalled('--usbip-installed'",
+    'StopOsmiumServiceProcess',
     'BackupExistingInstallation',
     'RestoreInstallBackup',
+    'ResultCode < 8',
     '--uninstall-vdd',
     '--uninstall-usbip',
     'RestoreOsmiumService',
@@ -136,3 +141,4 @@ foreach ($target in @(
 }
 
 Write-Output 'Windows URL schema, ticket payload, and installer registration smoke tests passed.'
+

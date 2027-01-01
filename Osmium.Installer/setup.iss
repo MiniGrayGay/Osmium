@@ -106,7 +106,8 @@ chs.InstallingDrivers=正在部署虚拟外设与手柄驱动，请稍候...
 chs.InstallingService=正在注册系统辅助服务，请稍候...
 chs.UpdateBusy=无法锁定安装目录。请等待正在进行的Osmium更新结束后重试。
 chs.ServiceBusy=未能停止Osmium后台服务。请稍后重试，或重新启动电脑后再安装。
-chs.BackupFailed=????????????????????????? Osmium ????
+chs.BackupFailed=无法备份现有安装目录，安装已取消。请关闭正在运行的 Osmium 后重试。
+chs.DriverCheckFailed=无法检测现有驱动状态，安装已取消。请稍后重试。
 chs.RecoveryPending=上次Osmium更新尚未恢复。请先运行原安装目录中的updater\Osmium.Updater.exe，待恢复完成后再重试安装。
 
 en.DownloadingWebView2=Retrieving prerequisite (Microsoft Edge WebView2 Runtime)...
@@ -120,6 +121,7 @@ en.InstallingService=Registering Osmium system service, please wait...
 en.UpdateBusy=Setup could not lock the installation folder. Wait for any Osmium update to finish and try again.
 en.ServiceBusy=The Osmium background service could not be stopped. Retry in a moment or restart Windows before installing.
 en.BackupFailed=Setup could not back up the existing installation directory. Close Osmium and retry.
+en.DriverCheckFailed=Setup could not check the existing driver state. Retry in a moment.
 en.RecoveryPending=An interrupted Osmium update needs recovery. Run updater\Osmium.Updater.exe in the existing installation folder, wait for recovery to finish, then retry Setup.
 
 chs.TaskDesktopShortcut=创建桌面快捷方式
@@ -491,10 +493,59 @@ begin
   end;
 end;
 
-function DriverDevicePresent(HardwareId: string): Boolean;
+function StopOsmiumServiceProcess: Boolean;
+var
+  Manager, Service: THandle;
+  Status: TOsmiumServiceStatus;
+  Attempt: Integer;
+  Requested: Boolean;
 begin
-  Result := RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Enum\' + HardwareId) or
-            RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Enum\' + HardwareId + '\0000');
+  Result := False;
+  Manager := OpenSetupManager(0, 0, 1);
+  if Manager = 0 then Exit;
+  try
+    Service := OpenSetupService(Manager, 'OsmiumSvc', $24);
+    if Service = 0 then
+    begin
+      Result := DLLGetLastError = 1060;
+      Exit;
+    end;
+    try
+      Requested := False;
+      for Attempt := 1 to 150 do
+      begin
+        if not ReadSetupService(Service, Status) then Exit;
+        if Status.CurrentState = 1 then
+        begin
+          Result := True;
+          Exit;
+        end;
+        if not Requested and ((Status.CurrentState = 4) or (Status.CurrentState = 7)) then
+          Requested := StopSetupService(Service, 1, Status);
+        Sleep(100);
+      end;
+    finally
+      CloseSetupService(Service);
+    end;
+  finally
+    CloseSetupService(Manager);
+  end;
+end;
+
+function QueryDriverInstalled(Parameter: string; var Installed: Boolean): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Installed := False;
+  Result := Exec(ExpandConstant('{app}\{#AppExe}'), Parameter, ExpandConstant('{app}'),
+    SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  if not Result then Exit;
+  if ResultCode = 0 then
+    Installed := True
+  else if ResultCode = 1 then
+    Installed := False
+  else
+    Result := False;
 end;
 
 function RunRobocopy(Source, Dest: string; Mirror: Boolean): Boolean;
@@ -506,7 +557,7 @@ begin
   Args := '"' + Source + '" "' + Dest + '" ' + Mode +
     ' /COPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /NP /XJ /XF .osmium-update.lock .osmium-inno.lock';
   Result := Exec(ExpandConstant('{sysnative}\robocopy.exe'), Args, '', SW_HIDE,
-      ewWaitUntilTerminated, ResultCode) and ((ResultCode and 8) = 0);
+      ewWaitUntilTerminated, ResultCode) and (ResultCode < 8);
 end;
 
 procedure DeleteInstallBackup;
@@ -638,6 +689,10 @@ begin
 
   if GInstallHadExistingApp then
   begin
+    // --install-service starts the new service before driver setup can fail.
+    // Stop it so the restored binaries are not locked.
+    if not StopOsmiumServiceProcess then
+      Success := False;
     if GBackupCreated then
     begin
       if RestoreInstallBackup then
@@ -679,6 +734,14 @@ begin
 
   if IsTaskSelected('installdrivers') then
   begin
+    if (not QueryDriverInstalled('--vdd-installed', GVddWasPresent)) or
+       (not QueryDriverInstalled('--usbip-installed', GUsbIpWasPresent)) then
+    begin
+      GInstallFailure := True;
+      RollbackInstallation;
+      MsgBox(CustomMessage('DriverCheckFailed'), mbCriticalError, MB_OK);
+      Abort;
+    end;
     GDriversInstallAttempted := True;
     if not ExecRequiredComponent('--install-drivers', ResultCode) then
     begin
@@ -743,8 +806,6 @@ begin
     Exit;
   end;
 
-  GVddWasPresent := DriverDevicePresent('ROOT\OSMIUM\VDD');
-  GUsbIpWasPresent := DriverDevicePresent('ROOT\USBIP_WIN2\UDE');
   if not BackupExistingInstallation then
   begin
     if GServiceWasPresent and GServiceWasRunning then RestoreOsmiumService;

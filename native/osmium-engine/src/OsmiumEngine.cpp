@@ -7870,6 +7870,15 @@ OSMIUM_API int32_t Osmium_GetDriverStatus(int32_t* outHasUsbIp, int32_t* outIsEl
     return 1;
 }
 
+OSMIUM_API int32_t Osmium_GetDriverInstallStatus(int32_t* outVddInstalled, int32_t* outUsbIpInstalled)
+{
+    bool vdd = VirtualDisplayManager::Instance().IsDriverInstalled();
+    bool usb = DriverSetupHelper::IsDeviceInstalled(L"ROOT\\USBIP_WIN2\\UDE", nullptr);
+    if (outVddInstalled) *outVddInstalled = vdd ? 1 : 0;
+    if (outUsbIpInstalled) *outUsbIpInstalled = usb ? 1 : 0;
+    return 1;
+}
+
 OSMIUM_API int32_t Osmium_InstallUsbIpDriver(void)
 {
     return UsbIpVirtualDevices::EnsureDriverInstalled() ? 1 : 0;

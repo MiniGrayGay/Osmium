@@ -391,6 +391,25 @@ public static class Program
                 return true;
             }
 
+            if (args.Length == 1 &&
+                (string.Equals(args[0], "--vdd-installed", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(args[0], "--usbip-installed", StringComparison.OrdinalIgnoreCase)))
+            {
+                int status = NativeMethods.Osmium_GetDriverInstallStatus(out int vddInstalled, out int usbIpInstalled);
+                if (status == 0)
+                {
+                    exitCode = 2;
+                }
+                else
+                {
+                    bool installed = string.Equals(args[0], "--vdd-installed", StringComparison.OrdinalIgnoreCase)
+                        ? vddInstalled != 0
+                        : usbIpInstalled != 0;
+                    exitCode = installed ? 0 : 1;
+                }
+                return true;
+            }
+
             if (string.Equals(args[i], "--install-drivers", StringComparison.OrdinalIgnoreCase))
             {
                 exitCode = NativeMethods.Osmium_InstallVirtualDrivers() != 0 ? 0 : 1;

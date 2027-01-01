@@ -54,7 +54,7 @@ public static class RemotePowerDialogHelper
                 await ShowDialogAsync(
                     xamlRoot,
                     theme,
-                    LocalizationService.GetString("Conn_ErrorTitle"),
+                    LocalizationService.GetString("Power_DockLabel"),
                     outcome.ErrorMessage);
                 return;
             }
@@ -90,13 +90,13 @@ public static class RemotePowerDialogHelper
                 LocalizationService.GetString("Power_DockLabel"),
                 msg);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
             await ShowDialogAsync(
                 xamlRoot,
                 theme,
-                LocalizationService.GetString("Conn_ErrorTitle"),
-                ex.Message);
+                LocalizationService.GetString("Power_DockLabel"),
+                LocalizationService.GetString("Peer_ActionFailed"));
         }
     }
 

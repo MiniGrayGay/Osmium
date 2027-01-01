@@ -482,7 +482,7 @@
   <data name="Gamepad_ApplyOk" xml:space="preserve"><value>映射已应用</value></data>
   <data name="Gamepad_ApplyFail" xml:space="preserve"><value>映射字符串格式无效</value></data>
   <data name="Dialog_IncomingViewTitle" xml:space="preserve"><value>收到远程观看请求</value></data>
-  <data name="Dialog_IncomingViewBody" xml:space="preserve"><value>设备“{0}”（{1}）请求仅观看本机屏幕，无法操作本机。&#x0a;来源 IP：{2}&#x0a;&#x0a;是否允许观看？</value></data>
+  <data name="Dialog_IncomingViewBody" xml:space="preserve"><value>设备“{0}”（{1}）请求仅观看本机屏幕，无法操作本机。&#x0a;来源IP：{2}&#x0a;&#x0a;是否允许观看？</value></data>
   <data name="Lan_ViewPromptFmt" xml:space="preserve"><value>允许已配对的设备 {0}（{1}）通过局域网仅观看本机屏幕？</value></data>
   <data name="Dialog_IncomingTitle" xml:space="preserve"><value>收到远程控制请求</value></data>
   <data name="Dialog_IncomingBody" xml:space="preserve"><value>设备 &quot;{0}&quot; - {1}请求远程控制本机。&#x0a;来源IP: {2}&#x0a;&#x0a;是否允许建立连接？</value></data>
@@ -527,7 +527,7 @@
   <data name="Conn_InvalidId" xml:space="preserve"><value>请输入有效的对方设备ID</value></data>
   <data name="Conn_EmptyCode" xml:space="preserve"><value>请输入远控代码</value></data>
   <data name="Conn_Offline" xml:space="preserve"><value>本机尚未连接到服务，请检查网络或服务器地址</value></data>
-  <data name="Conn_UpdateInProgress" xml:space="preserve"><value>本机正在更新 Osmium，请在更新完成后重试。</value></data>
+  <data name="Conn_UpdateInProgress" xml:space="preserve"><value>本机正在更新Osmium，请在更新完成后重试。</value></data>
   <data name="Conn_CooldownWait" xml:space="preserve"><value>操作过于频繁，请等待{0}秒后再试</value></data>
   <data name="Conn_Probing" xml:space="preserve"><value>正在探测网络路径...</value></data>
   <data name="Conn_EstablishingBridge" xml:space="preserve"><value>正在与目标设备协调连接…</value></data>
@@ -1112,7 +1112,7 @@
   <data name="Host_RowNotifyOnConnect" xml:space="preserve"><value>被远控连接时发送Windows系统通知</value></data>
   <data name="Host_RowNotifyOnConnectDesc" xml:space="preserve"><value>有人远控这台电脑时显示Windows通知。</value></data>
   <data name="Host_RowFlashTaskbarOnConnect" xml:space="preserve"><value>被控时在任务栏显示红色提醒</value></data>
-  <data name="Host_RowFlashTaskbarOnConnectDesc" xml:space="preserve"><value>本机被远控时，Osmium 主窗口的任务栏按钮会显示红色条。激活主窗口或断开连接后清除。</value></data>
+  <data name="Host_RowFlashTaskbarOnConnectDesc" xml:space="preserve"><value>本机被远控时，Osmium主窗口的任务栏按钮会显示红色条。激活主窗口或断开连接后清除。</value></data>
   <data name="Conn_BlockedWhileHost" xml:space="preserve"><value>当前本机正在被远程控制，无法同时远控其他设备</value></data>
   <data name="Conn_AlreadyControlling" xml:space="preserve"><value>该设备已在另一个远程会话窗口中打开</value></data>
   <data name="Session_RouteRelay" xml:space="preserve"><value>云端中继</value></data>
@@ -1122,8 +1122,8 @@
   <data name="Conn_RelayStartupTimeout" xml:space="preserve"><value>云端中继连接超时</value></data>
   <data name="Conn_WaitingRelayPeer" xml:space="preserve"><value>正在等待中继对端…</value></data>
   <data name="Conn_DirectPathFailed" xml:space="preserve"><value>直连失败</value></data>
-  <data name="Conn_PunchPathFailed" xml:space="preserve"><value>P2P 打洞失败</value></data>
-  <data name="Conn_DirectOrPunchFailed" xml:space="preserve"><value>直连/P2P 尝试失败</value></data>
+  <data name="Conn_PunchPathFailed" xml:space="preserve"><value>P2P打洞失败</value></data>
+  <data name="Conn_DirectOrPunchFailed" xml:space="preserve"><value>直连/P2P尝试失败</value></data>
   <data name="Conn_MultiplePathsFailedFmt" xml:space="preserve"><value>连接失败（{0}，{1}）</value></data>
   <data name="Conn_RelayQueue" xml:space="preserve"><value>中继满载，排队第{0}位，共{1}人</value></data>
   <data name="Acc_RegistrationDisabled" xml:space="preserve"><value>此服务器暂未开放注册。</value></data>
@@ -1749,7 +1749,7 @@
   <data name="FileTransfer_Saved" xml:space="preserve"><value>已保存</value></data>
   <data name="FileTransfer_Cancelled" xml:space="preserve"><value>已取消</value></data>
   <data name="FileTransfer_RemotePermissionRequired" xml:space="preserve"><value>当前服务要求目标设备允许远程控制，仅授权文件访问仍无法建立独立文件连接。</value></data>
-  <data name="FileTransfer_P2pRequired" xml:space="preserve"><value>无法建立 P2P 直连。文件传输仅支持 P2P。</value></data>
+  <data name="FileTransfer_P2pRequired" xml:space="preserve"><value>无法建立P2P直连。文件传输仅支持P2P。</value></data>
   <data name="FileTransfer_DirectDisconnected" xml:space="preserve"><value>P2P直连已断开。</value></data>
   <data name="FileTransfer_UpdateRemote" xml:space="preserve"><value>请将远端Osmium更新到支持此页面的版本。</value></data>
   <data name="FileTransfer_TransferDenied" xml:space="preserve"><value>远端文件传输权限或方向受限。</value></data>
@@ -1936,8 +1936,8 @@
   <data name="Host_DisplayBehaviorOnly" xml:space="preserve"><value>仅使用此显示器</value></data>
   <data name="Host_DisplayBehaviorMirrored" xml:space="preserve"><value>高分辨率与高刷（同步实体屏）</value></data>
   <data name="Host_DisplayBehaviorMirroredDesc" xml:space="preserve"><value>同账号或已配对的局域网设备请求更高分辨率或帧率时，使用虚拟主屏并同步到原采集屏。需安装虚拟显示器驱动。在本机点击同步画面可退出，断开后恢复原布局。</value></data>
-  <data name="FileTransfer_StandaloneDeniedWindows" xml:space="preserve"><value>请在目标 Windows 的「设置 → 常规 → 文件传输」中开启独立文件传输。</value></data>
-  <data name="FileTransfer_StandaloneDeniedMac" xml:space="preserve"><value>请在目标 Mac 的本机页授权文件访问，或在「设置 → 文件传输」中开启。</value></data>
+  <data name="FileTransfer_StandaloneDeniedWindows" xml:space="preserve"><value>请在目标Windows的「设置 → 常规 → 文件传输」中开启独立文件传输。</value></data>
+  <data name="FileTransfer_StandaloneDeniedMac" xml:space="preserve"><value>请在目标Mac的本机页授权文件访问，或在「设置 → 文件传输」中开启。</value></data>
   <data name="FileTransfer_EditPath" xml:space="preserve"><value>输入路径，按回车访问</value></data>
   <data name="DeviceAnnotation_Edit" xml:space="preserve"><value>备注和颜色标签</value></data>
   <data name="DeviceAnnotation_Note" xml:space="preserve"><value>设备备注</value></data>

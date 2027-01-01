@@ -29,7 +29,9 @@ public sealed partial class CloudCaptchaWindow : Window
 
     private CloudCaptchaWindow(Uri captchaUri, Func<CancellationToken, Task<TimeSpan?>> pollAsync)
     {
-        _captchaUri = captchaUri;
+        var query = System.Web.HttpUtility.ParseQueryString(captchaUri.Query);
+        query["locale"] = LocalizationService.ActiveLanguage;
+        _captchaUri = new UriBuilder(captchaUri) { Query = query.ToString() }.Uri;
         _pollAsync = pollAsync;
 
         CrashReports.TrackView(typeof(CloudCaptchaWindow), CrashUiAction.Creating);

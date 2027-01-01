@@ -174,7 +174,7 @@ public sealed partial class AccountService : IDisposable
             OsmiumErrorCode.VersionUnsupported
                 => Tr("Acc_ErrVersionUnsupported", "This client version is no longer supported; please update Osmium"),
             OsmiumErrorCode.DeviceIdConflict
-                => Tr("Acc_ErrDeviceIdConflict", "Device ID conflict detected; please try again"),
+                => Tr("CodeRef_Item_4024", "Device ID conflict. Check for duplicate instances."),
             OsmiumErrorCode.RateLimited or OsmiumErrorCode.UserDailyOpsExceeded or OsmiumErrorCode.ConcurrentOperation
                 => Tr("Acc_ErrRateLimited", "Too many requests; please try again shortly"),
             OsmiumErrorCode.DeviceOffline

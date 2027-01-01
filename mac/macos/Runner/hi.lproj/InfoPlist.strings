@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "माइक्रोफ़ोन का ऑडियो उस डिवाइस पर भेजें जिसे आप नियंत्रित कर रहे हैं।";
+"NSScreenCaptureUsageDescription" = "रिमोट सहायता की अनुमति देने पर इस Mac की स्क्रीन कनेक्ट किए गए डिवाइस के साथ शेयर होगी।";
+"NSLocalNetworkUsageDescription" = "लोकल नेटवर्क पर Osmium डिवाइस खोजें और चुने हुए डिवाइस से सीधे कनेक्ट करें।";
+"NSAppleEventsUsageDescription" = "इसी खाते के डिवाइस को यह Mac बंद या रीस्टार्ट करने का अनुरोध भेजने दें।";

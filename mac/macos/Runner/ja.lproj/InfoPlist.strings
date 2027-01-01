@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "操作中のデバイスにマイクの音声を送信します。";
+"NSScreenCaptureUsageDescription" = "リモートアシスタンスを許可したときに、このMacの画面を接続済みのデバイスと共有します。";
+"NSLocalNetworkUsageDescription" = "同じLAN上のOsmiumデバイスを探し、選択したデバイスに直接接続します。";
+"NSAppleEventsUsageDescription" = "同じアカウントのデバイスがこのMacのシャットダウンまたは再起動を要求できるようにします。";

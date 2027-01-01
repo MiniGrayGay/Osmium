@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "Kirim audio mikrofon ke perangkat yang sedang Anda kendalikan.";
+"NSScreenCaptureUsageDescription" = "Saat Anda mengizinkan bantuan jarak jauh, layar Mac ini dibagikan ke perangkat yang terhubung.";
+"NSLocalNetworkUsageDescription" = "Temukan perangkat Osmium di jaringan lokal dan hubungkan langsung ke perangkat pilihan Anda.";
+"NSAppleEventsUsageDescription" = "Izinkan perangkat di akun yang sama meminta Mac ini dimatikan atau dimulai ulang.";

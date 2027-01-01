@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "Передача звука с микрофона на управляемое устройство.";
+"NSScreenCaptureUsageDescription" = "Если вы разрешите удалённую помощь, подключённые устройства увидят экран этого Mac.";
+"NSLocalNetworkUsageDescription" = "Поиск устройств Osmium в локальной сети и прямое подключение к выбранному устройству.";
+"NSAppleEventsUsageDescription" = "Разрешить устройствам этого аккаунта запрашивать выключение или перезагрузку этого Mac.";

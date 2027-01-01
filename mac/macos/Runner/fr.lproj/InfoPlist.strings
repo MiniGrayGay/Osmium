@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "Transmettre le son du microphone à l’appareil que vous contrôlez.";
+"NSScreenCaptureUsageDescription" = "Partager l’écran de ce Mac avec les appareils connectés lorsque vous autorisez l’assistance à distance.";
+"NSLocalNetworkUsageDescription" = "Détecter les appareils Osmium sur le réseau local et établir une connexion directe à celui que vous choisissez.";
+"NSAppleEventsUsageDescription" = "Autoriser les appareils du même compte à demander l’arrêt ou le redémarrage de ce Mac.";

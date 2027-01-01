@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "Envia o áudio do microfone ao dispositivo que você está controlando.";
+"NSScreenCaptureUsageDescription" = "Quando você permite a assistência remota, a tela deste Mac é compartilhada com o dispositivo conectado.";
+"NSLocalNetworkUsageDescription" = "Encontre dispositivos com Osmium na rede local e conecte-se diretamente ao que escolher.";
+"NSAppleEventsUsageDescription" = "Permite que dispositivos da mesma conta solicitem o desligamento ou a reinicialização deste Mac.";

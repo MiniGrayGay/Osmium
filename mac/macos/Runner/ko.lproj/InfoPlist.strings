@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "제어 중인 기기로 마이크 오디오를 전송합니다.";
+"NSScreenCaptureUsageDescription" = "원격 지원을 허용하면 연결된 기기에 이 Mac의 화면을 공유합니다.";
+"NSLocalNetworkUsageDescription" = "로컬 네트워크에서 Osmium 기기를 찾아 선택한 기기에 직접 연결합니다.";
+"NSAppleEventsUsageDescription" = "같은 계정의 기기에서 이 Mac에 종료 또는 다시 시작 요청을 보낼 수 있도록 허용합니다.";

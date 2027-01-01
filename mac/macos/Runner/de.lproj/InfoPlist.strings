@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "Mikrofonton an das von Ihnen gesteuerte Gerät senden.";
+"NSScreenCaptureUsageDescription" = "Den Bildschirm dieses Mac mit verbundenen Geräten teilen, wenn Sie die Fernunterstützung erlauben.";
+"NSLocalNetworkUsageDescription" = "Osmium-Geräte im lokalen Netzwerk suchen und eine direkte Verbindung zum ausgewählten Gerät herstellen.";
+"NSAppleEventsUsageDescription" = "Geräten desselben Kontos erlauben, das Ausschalten oder den Neustart dieses Mac anzufordern.";

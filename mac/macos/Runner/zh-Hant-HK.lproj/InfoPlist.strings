@@ -1,0 +1,4 @@
+"NSMicrophoneUsageDescription" = "將咪高峰音訊傳送至正在控制的裝置。";
+"NSScreenCaptureUsageDescription" = "你允許遙距協助後，才會與已連線的裝置共享這部Mac的螢幕。";
+"NSLocalNetworkUsageDescription" = "尋找區域網絡內的Osmium裝置，並直接連接你選取的裝置。";
+"NSAppleEventsUsageDescription" = "允許同一帳戶內的其他裝置要求關閉或重新啟動這部Mac。";

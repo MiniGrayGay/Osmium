@@ -37,6 +37,10 @@ enum ServerText {
   customTitle,
   customHint,
   invalidAddress,
+  tcpPing,
+  ping,
+  edgeRegion,
+  metricUnavailable,
   response,
   checking,
   checkingShort,
@@ -179,12 +183,24 @@ class _ServerPickerState extends State<ServerPicker> with WidgetsBindingObserver
     }
   }
 
+  final _edges = <String, EdgeMetrics>{};
+
+  Future<void> _measureEdge(ServerProbe probe, String origin) async {
+    final metrics = await probe.measureEdge(origin);
+    if (!mounted || probe != _probe) return;
+    setState(() => _edges[origin] = metrics);
+  }
+
   void _start() {
     final probe = _probe = ServerProbe();
     _result = null;
     _notice = null;
     _details.clear();
     _measuringDetails = false;
+    _edges.clear();
+    for (final origin in OfficialServers.endpoints) {
+      unawaited(_measureEdge(probe, origin));
+    }
     _pending = probe.compare().catchError(
       (Object _) => const ServerComparison(
         ServerHealth(origin: OfficialServers.optimized, failure: ServerFailure.network),
@@ -372,6 +388,24 @@ class _ServerPickerState extends State<ServerPicker> with WidgetsBindingObserver
       ? _timing(value.latency)
       : _reason(value.failure);
 
+  List<(ServerText, String)> _measurements(String origin, ServerHealth? health) {
+    final edge = _edges[origin];
+    String metric(int? value) => edge == null
+        ? t(ServerText.checkingShort)
+        : value == null
+        ? t(ServerText.metricUnavailable)
+        : _timing(value);
+    return [
+      (ServerText.tcpPing, metric(edge?.tcpMs)),
+      (ServerText.ping, metric(edge?.pingMs)),
+      (
+        ServerText.edgeRegion,
+        edge == null ? t(ServerText.checkingShort) : edge.region ?? t(ServerText.unknown),
+      ),
+      (ServerText.response, _health(health)),
+    ];
+  }
+
   List<String> _report(ServerComparison result) {
     return [
       '${t(ServerText.local)}  ${_region(result.local)}',
@@ -379,7 +413,7 @@ class _ServerPickerState extends State<ServerPicker> with WidgetsBindingObserver
         Uri.parse(route.origin).host,
         '${t(ServerText.gateway)}  ${_region(route.region)}',
         '${t(ServerText.samples)}  ${route.samples.length}/3  -  ${t(ServerText.first)}  ${_timing(route.samples.firstOrNull)}',
-        '${t(ServerText.response)}  ${_health(route)}',
+        for (final (name, value) in _measurements(route.origin, route)) '${t(name)}  $value',
         for (final family in [InternetAddressType.IPv4, InternetAddressType.IPv6])
           _familyReport(route.origin, family),
       ],
@@ -459,16 +493,25 @@ class _ServerPickerState extends State<ServerPicker> with WidgetsBindingObserver
           ),
           if (wide) const Spacer(),
           const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              Text(t(ServerText.response), style: _style(13, color: widget.secondary)),
-              Text(_health(quality), style: _style(14, weight: FontWeight.w600)),
-            ],
+          Container(
+            height: 1,
+            color: widget.secondary.withValues(alpha: .16),
           ),
+          const SizedBox(height: 6),
+          for (final (name, value) in _measurements(server, quality))
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  Text(t(name), style: _style(13, color: widget.secondary)),
+                  Text(value, style: _style(14, weight: FontWeight.w600), textAlign: TextAlign.end),
+                ],
+              ),
+            ),
           const SizedBox(height: 15),
           widget.button(
             t(

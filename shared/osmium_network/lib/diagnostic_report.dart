@@ -1,3 +1,5 @@
+import 'server_probe.dart' show EdgeMetrics;
+
 enum NetworkCheck {
   access,
   signal,
@@ -13,13 +15,14 @@ enum NetworkCheck {
 enum NetworkVerdict { running, passed, partial, failed, skipped }
 
 class DiagnosticReport {
-  const DiagnosticReport(this.verdict, this.label, this.log, {this.value, this.total});
+  const DiagnosticReport(this.verdict, this.label, this.log, {this.value, this.total, this.edge});
 
   final NetworkVerdict verdict;
   final String label;
   final String log;
   final int? value;
   final int? total;
+  final EdgeMetrics? edge;
 
   bool get problem => verdict == NetworkVerdict.failed || verdict == NetworkVerdict.partial;
   bool get running => verdict == NetworkVerdict.running;

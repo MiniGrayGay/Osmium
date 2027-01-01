@@ -354,6 +354,10 @@
   <data name="ServerPlan_CustomTitle" xml:space="preserve"><value>Custom server</value></data>
   <data name="ServerPlan_CustomHint" xml:space="preserve"><value>Enter a trusted domain or HTTPS address. Self-hosted servers require a separate sign-in.</value></data>
   <data name="ServerPlan_InvalidAddress" xml:space="preserve"><value>Enter a valid domain or HTTPS address.</value></data>
+  <data name="ServerPlan_TcpPing" xml:space="preserve"><value>TCPing</value></data>
+  <data name="ServerPlan_Ping" xml:space="preserve"><value>Ping</value></data>
+  <data name="ServerPlan_EdgeRegion" xml:space="preserve"><value>CDN region</value></data>
+  <data name="ServerPlan_MetricUnavailable" xml:space="preserve"><value>Unavailable</value></data>
   <data name="ServerPlan_Response" xml:space="preserve"><value>API latency</value></data>
   <data name="ServerPlan_Checking" xml:space="preserve"><value>Comparing routes</value></data>
   <data name="ServerPlan_CheckingShort" xml:space="preserve"><value>Connecting</value></data>

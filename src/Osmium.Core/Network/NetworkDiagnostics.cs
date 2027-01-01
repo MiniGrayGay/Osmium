@@ -13,6 +13,7 @@ public enum NetworkVerdict { Running, Passed, Partial, Failed, Skipped }
 
 public sealed record NetworkTestReport(NetworkTest Test, NetworkVerdict Verdict, string Label, string Log, int? Value = null, int? Total = null)
 {
+    public EdgeMetrics? Edge { get; init; }
     public bool IsProblem => Verdict is NetworkVerdict.Failed or NetworkVerdict.Partial;
 }
 
@@ -73,7 +74,9 @@ public static partial class ServerProbe
 
         async Task<ProbeSample[]> LatencyAsync(string origin, NetworkTest item)
         {
+            var edgeTask = MeasureEdgeAsync(origin, ct);
             var samples = await MeasureRouteAsync(origin, ct).ConfigureAwait(false);
+            var edge = await edgeTask.ConfigureAwait(false);
             var valid = samples.Where(sample => sample.Failure == null).Select(sample => sample.Elapsed).Order().ToArray();
             var log = new List<string> { $"GET {origin}/api/network/region - HTTPS, no cache, unique challenge per request" };
             log.AddRange(samples.Select((sample, index) => $"Request {index + 1}: {sample.Describe()}"));
@@ -87,8 +90,9 @@ public static partial class ServerProbe
             if (latency.HasValue) log.Add($"Responses: {valid.Length}/3, median: {latency} ms, range: {valid[0]}-{valid[^1]} ms.");
             var verdict = failure.HasValue || valid.Length == 0 ? NetworkVerdict.Failed :
                 valid.Length == 3 ? NetworkVerdict.Passed : NetworkVerdict.Partial;
+            log.Add(edge.Describe());
             Publish(new(item, verdict, failure.HasValue ? "Certificate" : latency.HasValue ? "Latency" : "Failed",
-                string.Join("\n", log), latency));
+                string.Join("\n", log), latency) { Edge = edge });
             return samples;
         }
 

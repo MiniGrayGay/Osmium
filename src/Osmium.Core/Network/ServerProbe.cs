@@ -163,13 +163,15 @@ public static partial class ServerProbe
             _ => ServerFailure.Network
         };
 
-    private static HttpClient Client(Measurement measurement, AddressFamily? family = null, bool diagnostic = false)
+    private static HttpClient Client(Measurement measurement, AddressFamily? family = null, bool diagnostic = false,
+        Func<SocketsHttpConnectionContext, CancellationToken, ValueTask<Stream>>? connect = null)
     {
         var handler = new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
             UseCookies = false,
             Proxy = LocalProxyPolicy.Instance,
+            ConnectCallback = connect,
             ConnectTimeout = TimeSpan.FromMilliseconds(diagnostic ? 6500 : 2500),
             MaxResponseHeadersLength = 16
         };

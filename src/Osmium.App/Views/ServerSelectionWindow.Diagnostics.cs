@@ -2,6 +2,7 @@ using System.Net.Sockets;
 using System.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Osmium.App.Controls;
 using Osmium.Core.Network;
 using Windows.ApplicationModel.DataTransfer;
 
@@ -11,6 +12,17 @@ public sealed partial class ServerSelectionWindow
 {
     private readonly Dictionary<(string, AddressFamily), AddressFamilyCheck> _details = [];
     private bool _measuringDetails;
+    private readonly Dictionary<string, EdgeMetrics> _edges = [];
+
+    private async Task MeasureCardAsync(ServerPlanCard card, string origin, CancellationToken token)
+    {
+        card.ShowEdge(null);
+        var metrics = await ServerProbe.MeasureEdgeAsync(origin, token);
+        if (_closed || token.IsCancellationRequested) return;
+        _edges[origin] = metrics;
+        card.ShowEdge(metrics);
+        RenderDiagnostics();
+    }
 
     private void Details_Click(object sender, RoutedEventArgs e)
     {
@@ -67,6 +79,8 @@ public sealed partial class ServerSelectionWindow
         {
             lines.AppendLine().AppendLine(new Uri(item.Origin).Host);
             lines.AppendLine($"{T("Gateway")}  {T(item.Region.ToString())}");
+            if (_edges.TryGetValue(item.Origin, out var edge))
+                lines.AppendLine(ServerPlanCard.EdgeSummary(edge));
             lines.AppendLine($"{T("Samples")}  {item.Samples.Count}/3  -  {T("First")}  {TimeLabel(item.Samples.Count > 0 ? item.Samples[0] : null)}");
             string status = item.Available ? TimeLabel(item.Latency) : T((item.Failure ?? ServerFailure.Network).ToString());
             lines.AppendLine($"{T("Response")}  {status}");

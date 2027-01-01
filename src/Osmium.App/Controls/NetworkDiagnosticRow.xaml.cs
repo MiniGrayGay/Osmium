@@ -40,6 +40,8 @@ public sealed partial class NetworkDiagnosticRow : UserControl
 
     public void ShowReport(NetworkTestReport? report)
     {
+        if (report?.Edge != null || Report?.Edge != null)
+            SetSubtitle(report?.Edge is { } edge ? ServerPlanCard.EdgeSummary(edge) : null);
         Report = report;
         bool running = report == null || report.Verdict == NetworkVerdict.Running;
         Busy.IsActive = running;
@@ -55,6 +57,7 @@ public sealed partial class NetworkDiagnosticRow : UserControl
         ValueText.Text = report?.Label switch
         {
             null => T("Running"),
+            "Latency" when report.Edge != null => $"{LocalizationService.GetString("ServerPlan_Response")}  {report.Value} {T("Latency")}",
             "Latency" or "Dbm" => $"{report.Value} {T(report.Label)}",
             "Bars" or "Reachable" => $"{report.Value}/{report.Total ?? 5} {T(report.Label)}",
             _ => T(report.Label)

@@ -278,6 +278,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanInvalidAddress => "Enter a valid domain or HTTPS address.";
 
   @override
+  String get serverPlanTcpPing => "TCPing";
+
+  @override
+  String get serverPlanPing => "Ping";
+
+  @override
+  String get serverPlanEdgeRegion => "CDN region";
+
+  @override
+  String get serverPlanMetricUnavailable => "Unavailable";
+
+  @override
   String get serverPlanResponse => "API latency";
 
   @override

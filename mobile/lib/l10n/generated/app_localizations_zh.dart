@@ -278,6 +278,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serverPlanInvalidAddress => "请输入有效的域名或HTTPS地址。";
 
   @override
+  String get serverPlanTcpPing => "TCPing";
+
+  @override
+  String get serverPlanPing => "Ping";
+
+  @override
+  String get serverPlanEdgeRegion => "CDN接入地区";
+
+  @override
+  String get serverPlanMetricUnavailable => "不可用";
+
+  @override
   String get serverPlanResponse => "API响应";
 
   @override

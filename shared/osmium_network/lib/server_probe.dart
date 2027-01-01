@@ -1,9 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
+import 'package:ffi/ffi.dart';
+
+import 'lan_native.dart';
 import 'official_servers.dart';
+import 'route_ipv4.dart';
+
+part 'src/edge_probe.dart';
 
 enum ServerFailure {
   dns,
@@ -238,6 +246,7 @@ class ServerProbe {
     int limit = 1024,
     void Function(int)? onStatus,
     bool acceptUnavailable = false,
+    void Function(HttpConnectionInfo?)? onConnection,
   }) async {
     final request = await client.getUrl(uri);
     request.followRedirects = false;
@@ -245,6 +254,7 @@ class ServerProbe {
     request.headers.set(HttpHeaders.cacheControlHeader, 'no-cache');
     request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
     final response = await request.close();
+    onConnection?.call(response.connectionInfo);
     onStatus?.call(response.statusCode);
     if (response.statusCode != HttpStatus.ok &&
         !(acceptUnavailable && response.statusCode == HttpStatus.serviceUnavailable)) {

@@ -354,6 +354,10 @@
   <data name="ServerPlan_CustomTitle" xml:space="preserve"><value>自定义服务器</value></data>
   <data name="ServerPlan_CustomHint" xml:space="preserve"><value>请输入可信服务器的域名或HTTPS地址。使用自建服务器需单独登录。</value></data>
   <data name="ServerPlan_InvalidAddress" xml:space="preserve"><value>请输入有效的域名或HTTPS地址。</value></data>
+  <data name="ServerPlan_TcpPing" xml:space="preserve"><value>TCPing</value></data>
+  <data name="ServerPlan_Ping" xml:space="preserve"><value>Ping</value></data>
+  <data name="ServerPlan_EdgeRegion" xml:space="preserve"><value>CDN接入地区</value></data>
+  <data name="ServerPlan_MetricUnavailable" xml:space="preserve"><value>不可用</value></data>
   <data name="ServerPlan_Response" xml:space="preserve"><value>API响应</value></data>
   <data name="ServerPlan_Checking" xml:space="preserve"><value>正在比较线路</value></data>
   <data name="ServerPlan_CheckingShort" xml:space="preserve"><value>连接中</value></data>

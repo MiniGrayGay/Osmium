@@ -47,6 +47,7 @@ add_library(osmium_linux_engine SHARED
   "${MOBILE}/MobileTransport.cpp"
   "${MOBILE}/VideoReassembler.cpp"
   "${MOBILE}/AndroidAudioEngine.cpp"
+  "${MOBILE}/EndpointPing.cpp"
   "${MOBILE}/OsmiumMobileApi.cpp"
 )
 set_target_properties(osmium_linux_engine PROPERTIES CXX_VISIBILITY_PRESET hidden)

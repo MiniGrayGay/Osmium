@@ -155,6 +155,10 @@ abstract class AppLocalizations {
   String get serverPlanCustomTitle;
   String get serverPlanCustomHint;
   String get serverPlanInvalidAddress;
+  String get serverPlanTcpPing;
+  String get serverPlanPing;
+  String get serverPlanEdgeRegion;
+  String get serverPlanMetricUnavailable;
   String get serverPlanResponse;
   String get serverPlanChecking;
   String get serverPlanCheckingShort;

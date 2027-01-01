@@ -29,6 +29,7 @@ class NetworkDiagnostics {
     String log, {
     int? value,
     int? total,
+    EdgeMetrics? edge,
   }) {
     if (_closed) return;
     _onResult(
@@ -39,6 +40,7 @@ class NetworkDiagnostics {
         '[+${_clock.elapsedMilliseconds} ms] ${check.name}\n$log',
         value: value,
         total: total,
+        edge: edge,
       ),
     );
   }
@@ -265,7 +267,10 @@ class NetworkDiagnostics {
     var certificate = false;
     await Future.wait(
       OfficialServers.endpoints.map((origin) async {
-        final measurements = await _probe.measureRoute(origin);
+        final (measurements, edge) = await (
+          _probe.measureRoute(origin),
+          _probe.measureEdge(origin),
+        ).wait;
         final times = measurements.where((s) => s.failure == null).map((s) => s.elapsed).toList()..sort();
         final failures = measurements.where((s) => s.failure != null).toList();
         final cert = failures.any((s) => s.certificate);
@@ -286,6 +291,7 @@ class NetworkDiagnostics {
           for (final (i, sample) in measurements.indexed) 'Request ${i + 1}: ${sample.description}',
           if (latency != null)
             'Responses: ${times.length}/3, median: $latency ms, range: ${times.first}-${times.last} ms.',
+          edge.description,
         ];
         _publish(
           origin == OfficialServers.optimized
@@ -303,6 +309,7 @@ class NetworkDiagnostics {
               : 'Latency',
           log.join('\n'),
           value: latency,
+          edge: edge,
         );
       }),
     );

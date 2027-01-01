@@ -88,8 +88,8 @@ public sealed partial class ServerSelectionWindow : Window
             NoticeHost.MaxHeight = Math.Max(100, args.Size.Height - 90);
             ImmersiveWindowHelper.SyncContentBridges(this);
         };
-        WindowManagerHelper.ResizeWithDpi(AppWindow, this, 846, 508);
-        WindowManagerHelper.CenterWindowOnScreen(AppWindow, 846, 508);
+        WindowManagerHelper.ResizeWithDpi(AppWindow, this, 846, 594);
+        WindowManagerHelper.CenterWindowOnScreen(AppWindow, 846, 594);
         Closed += OnClosed;
         NetworkChange.NetworkAddressChanged += OnNetworkChanged;
     }
@@ -153,6 +153,9 @@ public sealed partial class ServerSelectionWindow : Window
         _details.Clear();
         _measuringDetails = false;
         _pending = CompareAsync(token);
+        _edges.Clear();
+        _ = MeasureCardAsync(OptimizedCard, OfficialServers.Optimized, token);
+        _ = MeasureCardAsync(InternationalCard, OfficialServers.International, token);
         HideNotice();
         Render();
         try

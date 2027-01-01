@@ -136,7 +136,7 @@ internal sealed class RouteIpv4Resolver
         }
     }
 
-    private static bool IsPublic(string? ip)
+    internal static bool IsPublic(string? ip)
     {
         if (ip is not { Length: >= 7 and <= 15 } || !IPAddress.TryParse(ip, out var address) ||
             address.AddressFamily != AddressFamily.InterNetwork || address.ToString() != ip) return false;

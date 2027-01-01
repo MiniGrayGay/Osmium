@@ -253,12 +253,19 @@ class _NetworkDiagnosticsViewState extends State<NetworkDiagnosticsView> {
   }
 
   String _value(DiagnosticReport report) => switch (report.label) {
+    'Latency' when report.edge != null => '${label('ApiResponse')}  ${report.value} ${label('Latency')}',
     'Latency' || 'Dbm' => '${report.value} ${label(report.label)}',
     'Bars' || 'Reachable' => '${report.value}/${report.total} ${label(report.label)}',
     _ => label(report.label),
   };
 
   Widget _row(String id, String title, DiagnosticReport? report, {String? subtitle, bool divider = false}) {
+    final edge = report?.edge;
+    if (edge != null) {
+      String time(int? ms) => ms == null ? label('Unavailable') : '$ms ${label('Latency')}';
+      subtitle = '${label('TcpPing')}  ${time(edge.tcpMs)}      ${label('Ping')}  ${time(edge.pingMs)}\n'
+          '${label('EdgeRegion')}  ${edge.region ?? label('Unavailable')}';
+    }
     final expanded = _expanded.contains(id);
     final tone = switch (report?.verdict) {
       NetworkVerdict.passed => widget.dark ? const Color(0xff60d98e) : const Color(0xff128140),
@@ -316,7 +323,7 @@ class _NetworkDiagnosticsViewState extends State<NetworkDiagnosticsView> {
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     final stack =
-                        constraints.maxWidth < 280 || MediaQuery.textScalerOf(context).scale(14) > 18;
+                        constraints.maxWidth < (edge == null ? 280 : 402) || MediaQuery.textScalerOf(context).scale(14) > 18;
                     final name = Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,

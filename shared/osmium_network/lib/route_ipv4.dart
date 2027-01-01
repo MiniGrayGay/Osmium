@@ -113,6 +113,23 @@ class RouteIpv4Resolver {
     }
   }
 
+  static bool isPublic(InternetAddress ip) {
+    if (ip.type != InternetAddressType.IPv4) return false;
+    return switch (ip.rawAddress) {
+      [0 || 10 || 127 || >= 224, _, _, _] ||
+      [100, >= 64 && <= 127, _, _] ||
+      [169, 254, _, _] ||
+      [172, >= 16 && <= 31, _, _] ||
+      [192, 168, _, _] ||
+      [192, 0, 0 || 2, _] ||
+      [192, 88, 99, _] ||
+      [198, 18 || 19, _, _] ||
+      [198, 51, 100, _] ||
+      [203, 0, 113, _] => false,
+      _ => true,
+    };
+  }
+
   static Future<String?> _query(HttpClient client, Uri uri) async {
     try {
       final request = await client.getUrl(uri);
@@ -148,19 +165,7 @@ class RouteIpv4Resolver {
           ip.type != InternetAddressType.IPv4 ||
           ip.rawAddress.join('.') != value)
         return null;
-      return switch (ip.rawAddress) {
-        [0 || 10 || 127 || >= 224, _, _, _] ||
-        [100, >= 64 && <= 127, _, _] ||
-        [169, 254, _, _] ||
-        [172, >= 16 && <= 31, _, _] ||
-        [192, 168, _, _] ||
-        [192, 0, 0 || 2, _] ||
-        [192, 88, 99, _] ||
-        [198, 18 || 19, _, _] ||
-        [198, 51, 100, _] ||
-        [203, 0, 113, _] => null,
-        _ => value,
-      };
+      return isPublic(ip) ? value : null;
     } catch (_) {
       return null;
     }

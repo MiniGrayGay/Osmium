@@ -25,6 +25,9 @@ public sealed partial class ServerPlanCard : UserControl
         NameLabel.Text = T(international ? "International" : "Optimized");
         AddressLabel.Text = new Uri(origin).Host;
         DescriptionLabel.Text = T(international ? "InternationalDetail" : "OptimizedDetail");
+        TcpLabel.Text = T("TcpPing");
+        PingLabel.Text = T("Ping");
+        EdgeRegionLabel.Text = T("EdgeRegion");
         ResponseLabel.Text = T("Response");
         SelectButton.Content = T(current ? "Current" : "Select");
         AutomationProperties.SetName(SelectButton, $"{SelectButton.Content} - {NameLabel.Text}");
@@ -42,6 +45,20 @@ public sealed partial class ServerPlanCard : UserControl
             _ => T("UnknownDelay")
         };
     }
+
+    public void ShowEdge(EdgeMetrics? edge)
+    {
+        TcpValue.Text = Metric(edge, edge?.TcpMs);
+        PingValue.Text = Metric(edge, edge?.PingMs);
+        EdgeRegionValue.Text = edge == null ? T("CheckingShort") : edge.Region ?? T("Unknown");
+    }
+
+    private static string Metric(EdgeMetrics? edge, int? value) => edge == null ? T("CheckingShort")
+        : value.HasValue ? $"{value} {T("Ms")}" : T("MetricUnavailable");
+
+    internal static string EdgeSummary(EdgeMetrics edge) =>
+        $"{T("TcpPing")}  {Metric(edge, edge.TcpMs)}      {T("Ping")}  {Metric(edge, edge.PingMs)}\n" +
+        $"{T("EdgeRegion")}  {edge.Region ?? T("Unknown")}";
 
     private void Select_Click(object sender, RoutedEventArgs e) => _select?.Invoke(_origin);
 }

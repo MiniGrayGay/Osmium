@@ -11,7 +11,7 @@
         <FileVersion>1.4.1.0</FileVersion>
         <Copyright>Copyright © Osmium Development Team</Copyright>
         <DefaultLanguage>zh-CN</DefaultLanguage>
-        <SatelliteResourceLanguages>zh-CN;zh-Hans;en-US</SatelliteResourceLanguages>
+        <SatelliteResourceLanguages>de-DE;en-US;es-ES;es-MX;fr-FR;hi-IN;id-ID;it-IT;ja-JP;ko-KR;pt-BR;ru-RU;zh-CN;zh-HK;zh-TW;zh-Hans;zh-Hant</SatelliteResourceLanguages>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <ApplicationIcon>..\..\assets\osmium.ico</ApplicationIcon>
         <Platforms>x64;ARM64</Platforms>
@@ -58,8 +58,21 @@
     <ItemGroup>
         <ProjectReference Include="..\Osmium.Core\Osmium.Core.csproj" />
         <ProjectReference Include="..\Osmium.Update\Osmium.Update.csproj" />
-        <EmbeddedResource Include="Strings\zh-CN\Resources.resw" LogicalName="Osmium.Strings.zh-CN" />
-        <EmbeddedResource Include="Strings\en-US\Resources.resw" LogicalName="Osmium.Strings.en-US" />
+        <EmbeddedResource Include="Strings\de-DE\Resources.resw" LogicalName="Osmium.Strings.de-DE" WithCulture="false" />
+        <EmbeddedResource Include="Strings\en-US\Resources.resw" LogicalName="Osmium.Strings.en-US" WithCulture="false" />
+        <EmbeddedResource Include="Strings\es-ES\Resources.resw" LogicalName="Osmium.Strings.es-ES" WithCulture="false" />
+        <EmbeddedResource Include="Strings\es-MX\Resources.resw" LogicalName="Osmium.Strings.es-MX" WithCulture="false" />
+        <EmbeddedResource Include="Strings\fr-FR\Resources.resw" LogicalName="Osmium.Strings.fr-FR" WithCulture="false" />
+        <EmbeddedResource Include="Strings\hi-IN\Resources.resw" LogicalName="Osmium.Strings.hi-IN" WithCulture="false" />
+        <EmbeddedResource Include="Strings\id-ID\Resources.resw" LogicalName="Osmium.Strings.id-ID" WithCulture="false" />
+        <EmbeddedResource Include="Strings\it-IT\Resources.resw" LogicalName="Osmium.Strings.it-IT" WithCulture="false" />
+        <EmbeddedResource Include="Strings\ja-JP\Resources.resw" LogicalName="Osmium.Strings.ja-JP" WithCulture="false" />
+        <EmbeddedResource Include="Strings\ko-KR\Resources.resw" LogicalName="Osmium.Strings.ko-KR" WithCulture="false" />
+        <EmbeddedResource Include="Strings\pt-BR\Resources.resw" LogicalName="Osmium.Strings.pt-BR" WithCulture="false" />
+        <EmbeddedResource Include="Strings\ru-RU\Resources.resw" LogicalName="Osmium.Strings.ru-RU" WithCulture="false" />
+        <EmbeddedResource Include="Strings\zh-CN\Resources.resw" LogicalName="Osmium.Strings.zh-CN" WithCulture="false" />
+        <EmbeddedResource Include="Strings\zh-HK\Resources.resw" LogicalName="Osmium.Strings.zh-HK" WithCulture="false" />
+        <EmbeddedResource Include="Strings\zh-TW\Resources.resw" LogicalName="Osmium.Strings.zh-TW" WithCulture="false" />
         <EmbeddedResource Include="RuntimeAssets.txt" LogicalName="Osmium.RuntimeAssets" />
         <EmbeddedResource Include="..\..\shared\osmium_network\assets\error_codes.json" LogicalName="Osmium.ErrorCodes" />
     </ItemGroup>
@@ -228,6 +241,10 @@
         </ItemGroup>
     </Target>
 
+    <ItemGroup>
+        <_OsmiumLanguage Include="$(SatelliteResourceLanguages)" />
+    </ItemGroup>
+
     <Target Name="RemoveUnwantedBuildArtifacts" AfterTargets="Build">
         <Delete Files="$(OutDir)onnxruntime.dll;$(OutDir)DirectML.dll" />
 
@@ -239,7 +256,7 @@
         <RemoveDir Directories="@(_BuildRuntimeDirsToDelete)" Condition="'@(_BuildRuntimeDirsToDelete)' != ''" />
 
         <ItemGroup>
-            <_BuildLangResourceFiles Include="$(OutDir)*\*.mui;$(OutDir)*\Microsoft.ui.xaml*.pri;$(OutDir)Microsoft.UI.Xaml\*\*.mui;$(OutDir)Microsoft.UI.Xaml\*\*.pri" Exclude="$(OutDir)zh-CN\*;$(OutDir)zh-Hans\*;$(OutDir)en-US\*;$(OutDir)Microsoft.UI.Xaml\zh-CN\*;$(OutDir)Microsoft.UI.Xaml\zh-Hans\*;$(OutDir)Microsoft.UI.Xaml\en-US\*" />
+            <_BuildLangResourceFiles Include="$(OutDir)*\*.mui;$(OutDir)*\Microsoft.ui.xaml*.pri;$(OutDir)Microsoft.UI.Xaml\*\*.mui;$(OutDir)Microsoft.UI.Xaml\*\*.pri" Exclude="@(_OsmiumLanguage->'$(OutDir)%(Identity)\*');@(_OsmiumLanguage->'$(OutDir)Microsoft.UI.Xaml\%(Identity)\*')" />
             <_BuildLangDirsRaw Include="@(_BuildLangResourceFiles->'%(RootDir)%(Directory)')" />
         </ItemGroup>
         <RemoveDuplicates Inputs="@(_BuildLangDirsRaw)">
@@ -261,7 +278,7 @@
         <RemoveDir Directories="@(_PublishRuntimeDirsToDelete)" Condition="'@(_PublishRuntimeDirsToDelete)' != ''" />
 
         <ItemGroup>
-            <_PublishLangResourceFiles Include="$(PublishDir)*\*.mui;$(PublishDir)*\Microsoft.ui.xaml*.pri;$(PublishDir)Microsoft.UI.Xaml\*\*.mui;$(PublishDir)Microsoft.UI.Xaml\*\*.pri" Exclude="$(PublishDir)zh-CN\*;$(PublishDir)zh-Hans\*;$(PublishDir)en-US\*;$(PublishDir)Microsoft.UI.Xaml\zh-CN\*;$(PublishDir)Microsoft.UI.Xaml\zh-Hans\*;$(PublishDir)Microsoft.UI.Xaml\en-US\*" />
+            <_PublishLangResourceFiles Include="$(PublishDir)*\*.mui;$(PublishDir)*\Microsoft.ui.xaml*.pri;$(PublishDir)Microsoft.UI.Xaml\*\*.mui;$(PublishDir)Microsoft.UI.Xaml\*\*.pri" Exclude="@(_OsmiumLanguage->'$(PublishDir)%(Identity)\*');@(_OsmiumLanguage->'$(PublishDir)Microsoft.UI.Xaml\%(Identity)\*')" />
             <_PublishLangDirsRaw Include="@(_PublishLangResourceFiles->'%(RootDir)%(Directory)')" />
         </ItemGroup>
         <RemoveDuplicates Inputs="@(_PublishLangDirsRaw)">

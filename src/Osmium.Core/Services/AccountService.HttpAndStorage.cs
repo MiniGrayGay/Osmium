@@ -375,6 +375,12 @@ public sealed partial class AccountService : IDisposable
             try
             {
                 using var req = requestFactory();
+                if (req.Headers.AcceptLanguage.Count == 0)
+                {
+                    string language = ClientLanguage.Match(_settings.Settings.Language)
+                        ?? ClientLanguage.Match(System.Globalization.CultureInfo.CurrentUICulture.Name) ?? "en-US";
+                    req.Headers.AcceptLanguage.ParseAdd(language);
+                }
                 requestOptions = req.Options;
                 await AuthorizeDestinationAsync(req, cancellationToken);
                 if (source != GetServiceBaseUri() || requestGeneration != LoginGeneration) throw new HttpRequestException();

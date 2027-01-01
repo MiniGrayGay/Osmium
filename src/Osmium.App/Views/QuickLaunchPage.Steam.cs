@@ -17,7 +17,7 @@ public sealed partial class QuickLaunchPage
     private int _browseRevision;
 
     private static string SteamText(string key) => LocalizationService.GetString("Steam_" + key);
-    private static string SteamLanguage => LocalizationService.ActiveLanguage.StartsWith("en", StringComparison.OrdinalIgnoreCase) ? "en" : "zh";
+    private static string SteamLanguage => LocalizationService.ActiveLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase) ? "zh" : "en";
 
     private static string SizeText(long bytes) => bytes switch
     {

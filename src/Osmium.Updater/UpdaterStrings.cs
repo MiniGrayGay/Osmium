@@ -14,7 +14,7 @@ internal static class UpdaterStrings
 
     private static Dictionary<string, string> Load()
     {
-        var language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? "zh-CN" : "en-US";
+        var language = Osmium.Core.Services.ClientLanguage.Match(CultureInfo.CurrentUICulture.Name) ?? "en-US";
         using var stream = typeof(UpdaterStrings).Assembly.GetManifestResourceStream("Osmium.Updater.Strings." + language);
         if (stream == null) throw new InvalidDataException();
         return XDocument.Load(stream).Root!.Elements("data").Where(element =>

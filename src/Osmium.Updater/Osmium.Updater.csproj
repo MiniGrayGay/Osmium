@@ -14,7 +14,21 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Osmium.Update\Osmium.Update.csproj" />
-    <EmbeddedResource Include="..\Osmium.App\Strings\zh-CN\Resources.resw" LogicalName="Osmium.Updater.Strings.zh-CN" />
-    <EmbeddedResource Include="..\Osmium.App\Strings\en-US\Resources.resw" LogicalName="Osmium.Updater.Strings.en-US" />
+    <Compile Include="..\Osmium.Core\Services\ClientLanguage.cs" Link="ClientLanguage.cs" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\de-DE\Resources.resw" LogicalName="Osmium.Updater.Strings.de-DE" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\en-US\Resources.resw" LogicalName="Osmium.Updater.Strings.en-US" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\es-ES\Resources.resw" LogicalName="Osmium.Updater.Strings.es-ES" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\es-MX\Resources.resw" LogicalName="Osmium.Updater.Strings.es-MX" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\fr-FR\Resources.resw" LogicalName="Osmium.Updater.Strings.fr-FR" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\hi-IN\Resources.resw" LogicalName="Osmium.Updater.Strings.hi-IN" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\id-ID\Resources.resw" LogicalName="Osmium.Updater.Strings.id-ID" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\it-IT\Resources.resw" LogicalName="Osmium.Updater.Strings.it-IT" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\ja-JP\Resources.resw" LogicalName="Osmium.Updater.Strings.ja-JP" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\ko-KR\Resources.resw" LogicalName="Osmium.Updater.Strings.ko-KR" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\pt-BR\Resources.resw" LogicalName="Osmium.Updater.Strings.pt-BR" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\ru-RU\Resources.resw" LogicalName="Osmium.Updater.Strings.ru-RU" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\zh-CN\Resources.resw" LogicalName="Osmium.Updater.Strings.zh-CN" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\zh-HK\Resources.resw" LogicalName="Osmium.Updater.Strings.zh-HK" WithCulture="false" />
+    <EmbeddedResource Include="..\Osmium.App\Strings\zh-TW\Resources.resw" LogicalName="Osmium.Updater.Strings.zh-TW" WithCulture="false" />
   </ItemGroup>
 </Project>

@@ -291,8 +291,9 @@ internal sealed partial class MessageCenterService(
             throw new InvalidDataException();
         if (personal && body == null)
         {
-            var lang = LocalizationService.ActiveLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase) ? "zh" : "en";
-            path += (path.Contains('?') ? "&" : "?") + "loginAlerts=" + lang + "&feedbackMentions=1&mailDelivery=1";
+            var locale = LocalizationService.ActiveLanguage;
+            var lang = locale.StartsWith("zh", StringComparison.OrdinalIgnoreCase) ? "zh" : "en";
+            path += (path.Contains('?') ? "&" : "?") + "loginAlerts=" + lang + "&locale=" + locale + "&feedbackMentions=1&mailDelivery=1";
         }
         for (int attempt = 0; ; attempt++)
         {
@@ -301,6 +302,7 @@ internal sealed partial class MessageCenterService(
             if (body != null)
                 request.Content = new StringContent(JsonSerializer.Serialize(body), System.Text.Encoding.UTF8, "application/json");
             request.Headers.TryAddWithoutValidation("X-Client-Version", AppVersionInfo.Current);
+            request.Headers.AcceptLanguage.ParseAdd(LocalizationService.ActiveLanguage);
             if (personal) request.Headers.Add("X-LToken", account.CurrentLtoken);
             if (personal) await account.AuthorizeDestinationAsync(request, token);
             if (!IsCurrent(scope)) throw new InvalidDataException();

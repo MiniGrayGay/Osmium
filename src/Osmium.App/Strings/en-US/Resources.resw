@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -160,8 +160,21 @@
   <data name="Set_SponsorQrHint" xml:space="preserve"><value>Scan the QR code with your phone to open Afdian</value></data>
   <data name="Set_Language" xml:space="preserve"><value>Language</value></data>
   <data name="Set_LangAuto" xml:space="preserve"><value>System Default</value></data>
+  <data name="Set_LangDeDE" xml:space="preserve"><value>Deutsch</value></data>
+  <data name="Set_LangEn" xml:space="preserve"><value>English (US)</value></data>
+  <data name="Set_LangEsES" xml:space="preserve"><value>Español (España)</value></data>
+  <data name="Set_LangEsMX" xml:space="preserve"><value>Español (México)</value></data>
+  <data name="Set_LangFrFR" xml:space="preserve"><value>Français</value></data>
+  <data name="Set_LangHiIN" xml:space="preserve"><value>हिन्दी</value></data>
+  <data name="Set_LangIdID" xml:space="preserve"><value>Bahasa Indonesia</value></data>
+  <data name="Set_LangItIT" xml:space="preserve"><value>Italiano</value></data>
+  <data name="Set_LangJaJP" xml:space="preserve"><value>日本語</value></data>
+  <data name="Set_LangKoKR" xml:space="preserve"><value>한국어</value></data>
+  <data name="Set_LangPtBR" xml:space="preserve"><value>Português (Brasil)</value></data>
+  <data name="Set_LangRuRU" xml:space="preserve"><value>Русский</value></data>
   <data name="Set_LangZh" xml:space="preserve"><value>简体中文</value></data>
-  <data name="Set_LangEn" xml:space="preserve"><value>English</value></data>
+  <data name="Set_LangZhHK" xml:space="preserve"><value>繁體中文（香港）</value></data>
+  <data name="Set_LangZhTW" xml:space="preserve"><value>繁體中文（台灣）</value></data>
   <data name="Set_Theme" xml:space="preserve"><value>Appearance</value></data>
   <data name="Set_ThemeLight" xml:space="preserve"><value>Light</value></data>
   <data name="Set_ThemeDark" xml:space="preserve"><value>Dark</value></data>
@@ -840,8 +853,8 @@
   <data name="Session_DbgLineRouteFmt" xml:space="preserve"><value>Connection : {0}</value></data>
   <data name="Session_DbgLineLocalFmt" xml:space="preserve"><value>Local      : {0}</value></data>
   <data name="Session_DbgLinePeerFmt" xml:space="preserve"><value>Peer       : {0}</value></data>
-  <data name="Session_DbgLineVideoRelayFmt" xml:space="preserve"><value>Video relay: {0} · Node {1} · Location {2} · Network {3}</value></data>
-  <data name="Session_DbgLineAudioRelayFmt" xml:space="preserve"><value>Audio relay: {0} · Node {1} · Location {2} · Network {3}</value></data>
+  <data name="Session_DbgLineVideoRelayFmt" xml:space="preserve"><value>Video relay: {0} - Node {1} - Location {2} - Network {3}</value></data>
+  <data name="Session_DbgLineAudioRelayFmt" xml:space="preserve"><value>Audio relay: {0} - Node {1} - Location {2} - Network {3}</value></data>
   <data name="Session_DbgLineSigHostFmt" xml:space="preserve"><value>Signaling  : {0} - {1}</value></data>
   <data name="Session_DbgLineSigUriFmt" xml:space="preserve"><value>Server URI : {0}</value></data>
   <data name="Session_DbgLineNativeFmt" xml:space="preserve"><value>Host Res   : {0} × {1}</value></data>
@@ -1697,13 +1710,13 @@
   <data name="FileTransfer_ConcurrentFiles" xml:space="preserve"><value>Concurrent files</value></data>
   <data name="FileTransfer_LocalTab" xml:space="preserve"><value>Local</value></data>
   <data name="FileTransfer_RemoteTab" xml:space="preserve"><value>Remote</value></data>
-  <data name="FileTransfer_RemoteTitleFmt" xml:space="preserve"><value>Remote · {0}</value></data>
+  <data name="FileTransfer_RemoteTitleFmt" xml:space="preserve"><value>Remote - {0}</value></data>
   <data name="FileTransfer_ConnectFirst" xml:space="preserve"><value>Connect to this device to transfer files.</value></data>
   <data name="FileTransfer_WaitForDirect" xml:space="preserve"><value>Waiting for a direct P2P connection.</value></data>
   <data name="FileTransfer_EncryptionRequired" xml:space="preserve"><value>File transfer requires an encrypted session.</value></data>
   <data name="FileTransfer_EnableForSession" xml:space="preserve"><value>Enable file transfer for this session.</value></data>
   <data name="FileTransfer_ReadingRemoteFolder" xml:space="preserve"><value>Reading the remote folder…</value></data>
-  <data name="FileTransfer_ConnectedDirectFmt" xml:space="preserve"><value>{0} · Direct connection</value></data>
+  <data name="FileTransfer_ConnectedDirectFmt" xml:space="preserve"><value>{0} - Direct connection</value></data>
   <data name="FileTransfer_UploadSelected" xml:space="preserve"><value>Upload selected</value></data>
   <data name="FileTransfer_UploadSelectedCountFmt" xml:space="preserve"><value>Upload selected ({0})</value></data>
   <data name="FileTransfer_DownloadSelected" xml:space="preserve"><value>Download selected</value></data>
@@ -1729,8 +1742,8 @@
   <data name="FileTransfer_NoTransferableFiles" xml:space="preserve"><value>No transferable files were selected.</value></data>
   <data name="FileTransfer_SelectedFilesReadFailed" xml:space="preserve"><value>Unable to read the selected files or folders.</value></data>
   <data name="FileTransfer_CompletedCountFmt" xml:space="preserve"><value>{0}/{1} completed</value></data>
-  <data name="FileTransfer_FailedCountSuffixFmt" xml:space="preserve"><value> · {0} failed</value></data>
-  <data name="FileTransfer_CancelledCountSuffixFmt" xml:space="preserve"><value> · {0} cancelled</value></data>
+  <data name="FileTransfer_FailedCountSuffixFmt" xml:space="preserve"><value> - {0} failed</value></data>
+  <data name="FileTransfer_CancelledCountSuffixFmt" xml:space="preserve"><value> - {0} cancelled</value></data>
   <data name="FileTransfer_DurationDaysFmt" xml:space="preserve"><value>{0} days</value></data>
   <data name="FileTransfer_Queued" xml:space="preserve"><value>Queued</value></data>
   <data name="FileTransfer_WaitingForSave" xml:space="preserve"><value>Waiting for save confirmation</value></data>
@@ -1751,12 +1764,12 @@
   <data name="FileTransfer_RemoteQueueFull" xml:space="preserve"><value>The remote transfer queue is full.</value></data>
   <data name="FileTransfer_RemoteTimeout" xml:space="preserve"><value>The remote device did not respond in time.</value></data>
   <data name="FileTransfer_TransferFailed" xml:space="preserve"><value>The transfer stopped or the file could not be saved.</value></data>
-  <data name="FileTransfer_SpeedAndEtaFmt" xml:space="preserve"><value>{0:0.00} MB/s  ·  ETA {1}</value></data>
+  <data name="FileTransfer_SpeedAndEtaFmt" xml:space="preserve"><value>{0:0.00} MB/s  -  ETA {1}</value></data>
   <data name="PortMapping_ConnectDevice" xml:space="preserve"><value>Connect device</value></data>
   <data name="PortMapping_AddRule" xml:space="preserve"><value>Add rule</value></data>
   <data name="PortMapping_ConnectFirst" xml:space="preserve"><value>Connect to a device to enable mappings.</value></data>
-  <data name="PortMapping_ConnectedDirect" xml:space="preserve"><value>Connected · P2P</value></data>
-  <data name="PortMapping_ConnectedRelay" xml:space="preserve"><value>Connected · Relay</value></data>
+  <data name="PortMapping_ConnectedDirect" xml:space="preserve"><value>Connected - P2P</value></data>
+  <data name="PortMapping_ConnectedRelay" xml:space="preserve"><value>Connected - Relay</value></data>
   <data name="PortMapping_ConnectToAdd" xml:space="preserve"><value>Connect a device to add a mapping.</value></data>
   <data name="PortMapping_NoRules" xml:space="preserve"><value>This device has no mappings.</value></data>
   <data name="PortMapping_Name" xml:space="preserve"><value>Name</value></data>
@@ -1829,8 +1842,8 @@
   <data name="Shell_CloudDeleteFailed" xml:space="preserve"><value>The local entry was deleted, but cloud deletion failed.</value></data>
   <data name="Shell_CredentialsDeleted" xml:space="preserve"><value>Credentials deleted.</value></data>
   <data name="Shell_DeleteFailed" xml:space="preserve"><value>Unable to delete the credentials.</value></data>
-  <data name="Shell_WindowTitleFmt" xml:space="preserve"><value>Remote shell · {0}</value></data>
-  <data name="Shell_ConnectedFmt" xml:space="preserve"><value>Remote · {0}</value></data>
+  <data name="Shell_WindowTitleFmt" xml:space="preserve"><value>Remote shell - {0}</value></data>
+  <data name="Shell_ConnectedFmt" xml:space="preserve"><value>Remote - {0}</value></data>
   <data name="Shell_VerifyFingerprintFmt" xml:space="preserve"><value>Verify this SSH fingerprint with the remote device first.&#xA;{0}</value></data>
   <data name="Shell_CredentialsDescription" xml:space="preserve"><value>Delete saved credentials from this device or the cloud</value></data>
   <data name="Shell_ManageCredentials" xml:space="preserve"><value>Manage</value></data>
@@ -1867,10 +1880,10 @@
   <data name="Codec_HEVC" xml:space="preserve"><value>HEVC</value></data>
   <data name="Codec_AV1" xml:space="preserve"><value>AV1</value></data>
   <data name="Settings_FrameRateRangeFmt" xml:space="preserve"><value>FPS ({0}–{1})</value></data>
-  <data name="Session_ConnectingTitleFmt" xml:space="preserve"><value>{0} · Connecting</value></data>
+  <data name="Session_ConnectingTitleFmt" xml:space="preserve"><value>{0} - Connecting</value></data>
   <data name="Session_CtrlAltDel" xml:space="preserve"><value>Ctrl+Alt+Del</value></data>
   <data name="ExtDisplay_NumberFmt" xml:space="preserve"><value>Display #{0}</value></data>
-  <data name="ExtDisplay_OutputFmt" xml:space="preserve"><value>{0} × {1} · {2} Hz · {3}</value></data>
+  <data name="ExtDisplay_OutputFmt" xml:space="preserve"><value>{0} × {1} - {2} Hz - {3}</value></data>
   <data name="Gamepad_LabelLT" xml:space="preserve"><value>LT</value></data>
   <data name="Gamepad_LabelLB" xml:space="preserve"><value>LB</value></data>
   <data name="Gamepad_LabelRT" xml:space="preserve"><value>RT</value></data>

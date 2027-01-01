@@ -160,8 +160,21 @@
   <data name="Set_SponsorQrHint" xml:space="preserve"><value>用手机扫描二维码打开爱发电</value></data>
   <data name="Set_Language" xml:space="preserve"><value>界面语言</value></data>
   <data name="Set_LangAuto" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="Set_LangDeDE" xml:space="preserve"><value>Deutsch</value></data>
+  <data name="Set_LangEn" xml:space="preserve"><value>English (US)</value></data>
+  <data name="Set_LangEsES" xml:space="preserve"><value>Español (España)</value></data>
+  <data name="Set_LangEsMX" xml:space="preserve"><value>Español (México)</value></data>
+  <data name="Set_LangFrFR" xml:space="preserve"><value>Français</value></data>
+  <data name="Set_LangHiIN" xml:space="preserve"><value>हिन्दी</value></data>
+  <data name="Set_LangIdID" xml:space="preserve"><value>Bahasa Indonesia</value></data>
+  <data name="Set_LangItIT" xml:space="preserve"><value>Italiano</value></data>
+  <data name="Set_LangJaJP" xml:space="preserve"><value>日本語</value></data>
+  <data name="Set_LangKoKR" xml:space="preserve"><value>한국어</value></data>
+  <data name="Set_LangPtBR" xml:space="preserve"><value>Português (Brasil)</value></data>
+  <data name="Set_LangRuRU" xml:space="preserve"><value>Русский</value></data>
   <data name="Set_LangZh" xml:space="preserve"><value>简体中文</value></data>
-  <data name="Set_LangEn" xml:space="preserve"><value>English</value></data>
+  <data name="Set_LangZhHK" xml:space="preserve"><value>繁體中文（香港）</value></data>
+  <data name="Set_LangZhTW" xml:space="preserve"><value>繁體中文（台灣）</value></data>
   <data name="Set_Theme" xml:space="preserve"><value>外观主题</value></data>
   <data name="Set_ThemeLight" xml:space="preserve"><value>浅色</value></data>
   <data name="Set_ThemeDark" xml:space="preserve"><value>深色</value></data>
@@ -838,8 +851,8 @@
   <data name="Session_DbgLineRouteFmt" xml:space="preserve"><value>连接类型      : {0}</value></data>
   <data name="Session_DbgLineLocalFmt" xml:space="preserve"><value>本机节点      : {0}</value></data>
   <data name="Session_DbgLinePeerFmt" xml:space="preserve"><value>对端节点      : {0}</value></data>
-  <data name="Session_DbgLineVideoRelayFmt" xml:space="preserve"><value>视频中继      : {0} · 节点{1} · 位置{2} · 运营商{3}</value></data>
-  <data name="Session_DbgLineAudioRelayFmt" xml:space="preserve"><value>音频中继      : {0} · 节点{1} · 位置{2} · 运营商{3}</value></data>
+  <data name="Session_DbgLineVideoRelayFmt" xml:space="preserve"><value>视频中继      : {0} - 节点{1} - 位置{2} - 运营商{3}</value></data>
+  <data name="Session_DbgLineAudioRelayFmt" xml:space="preserve"><value>音频中继      : {0} - 节点{1} - 位置{2} - 运营商{3}</value></data>
   <data name="Session_DbgLineSigHostFmt" xml:space="preserve"><value>信令服务器    : {0} - {1}</value></data>
   <data name="Session_DbgLineSigUriFmt" xml:space="preserve"><value>信令URI      : {0}</value></data>
   <data name="Session_DbgLineNativeFmt" xml:space="preserve"><value>被控端分辨率  : {0} × {1}</value></data>
@@ -1695,13 +1708,13 @@
   <data name="FileTransfer_ConcurrentFiles" xml:space="preserve"><value>同时传输文件数</value></data>
   <data name="FileTransfer_LocalTab" xml:space="preserve"><value>本机</value></data>
   <data name="FileTransfer_RemoteTab" xml:space="preserve"><value>远端</value></data>
-  <data name="FileTransfer_RemoteTitleFmt" xml:space="preserve"><value>远端 · {0}</value></data>
+  <data name="FileTransfer_RemoteTitleFmt" xml:space="preserve"><value>远端 - {0}</value></data>
   <data name="FileTransfer_ConnectFirst" xml:space="preserve"><value>请先进入该设备的远程控制会话。</value></data>
   <data name="FileTransfer_WaitForDirect" xml:space="preserve"><value>等待P2P直连。</value></data>
   <data name="FileTransfer_EncryptionRequired" xml:space="preserve"><value>文件传输需要加密会话。</value></data>
   <data name="FileTransfer_EnableForSession" xml:space="preserve"><value>请开启本次会话的文件传输。</value></data>
   <data name="FileTransfer_ReadingRemoteFolder" xml:space="preserve"><value>正在读取远端目录…</value></data>
-  <data name="FileTransfer_ConnectedDirectFmt" xml:space="preserve"><value>{0} · P2P直连</value></data>
+  <data name="FileTransfer_ConnectedDirectFmt" xml:space="preserve"><value>{0} - P2P直连</value></data>
   <data name="FileTransfer_UploadSelected" xml:space="preserve"><value>上传所选</value></data>
   <data name="FileTransfer_UploadSelectedCountFmt" xml:space="preserve"><value>上传所选 ({0})</value></data>
   <data name="FileTransfer_DownloadSelected" xml:space="preserve"><value>下载所选</value></data>
@@ -1727,8 +1740,8 @@
   <data name="FileTransfer_NoTransferableFiles" xml:space="preserve"><value>所选内容里没有可上传的文件。</value></data>
   <data name="FileTransfer_SelectedFilesReadFailed" xml:space="preserve"><value>无法读取所选文件或目录。</value></data>
   <data name="FileTransfer_CompletedCountFmt" xml:space="preserve"><value>已完成{0}/{1}个</value></data>
-  <data name="FileTransfer_FailedCountSuffixFmt" xml:space="preserve"><value> · {0}个失败</value></data>
-  <data name="FileTransfer_CancelledCountSuffixFmt" xml:space="preserve"><value> · {0}个已取消</value></data>
+  <data name="FileTransfer_FailedCountSuffixFmt" xml:space="preserve"><value> - {0}个失败</value></data>
+  <data name="FileTransfer_CancelledCountSuffixFmt" xml:space="preserve"><value> - {0}个已取消</value></data>
   <data name="FileTransfer_DurationDaysFmt" xml:space="preserve"><value>{0}天</value></data>
   <data name="FileTransfer_Queued" xml:space="preserve"><value>排队中</value></data>
   <data name="FileTransfer_WaitingForSave" xml:space="preserve"><value>等待保存确认</value></data>
@@ -1749,12 +1762,12 @@
   <data name="FileTransfer_RemoteQueueFull" xml:space="preserve"><value>远端文件队列已满。</value></data>
   <data name="FileTransfer_RemoteTimeout" xml:space="preserve"><value>等待远端应答超时。</value></data>
   <data name="FileTransfer_TransferFailed" xml:space="preserve"><value>传输中断或文件未能保存。</value></data>
-  <data name="FileTransfer_SpeedAndEtaFmt" xml:space="preserve"><value>{0:0.00} MB/s  ·  剩余约{1}</value></data>
+  <data name="FileTransfer_SpeedAndEtaFmt" xml:space="preserve"><value>{0:0.00} MB/s  -  剩余约{1}</value></data>
   <data name="PortMapping_ConnectDevice" xml:space="preserve"><value>开始协助</value></data>
   <data name="PortMapping_AddRule" xml:space="preserve"><value>添加规则</value></data>
   <data name="PortMapping_ConnectFirst" xml:space="preserve"><value>先连接设备，再启用映射。</value></data>
-  <data name="PortMapping_ConnectedDirect" xml:space="preserve"><value>已连接 · P2P直连</value></data>
-  <data name="PortMapping_ConnectedRelay" xml:space="preserve"><value>已连接 · 中继</value></data>
+  <data name="PortMapping_ConnectedDirect" xml:space="preserve"><value>已连接 - P2P直连</value></data>
+  <data name="PortMapping_ConnectedRelay" xml:space="preserve"><value>已连接 - 中继</value></data>
   <data name="PortMapping_ConnectToAdd" xml:space="preserve"><value>连接设备后可添加端口映射规则。</value></data>
   <data name="PortMapping_NoRules" xml:space="preserve"><value>这个设备还没有端口映射。</value></data>
   <data name="PortMapping_Name" xml:space="preserve"><value>名称</value></data>
@@ -1827,8 +1840,8 @@
   <data name="Shell_CloudDeleteFailed" xml:space="preserve"><value>已删除本机存档，云端删除失败。</value></data>
   <data name="Shell_CredentialsDeleted" xml:space="preserve"><value>凭据已删除。</value></data>
   <data name="Shell_DeleteFailed" xml:space="preserve"><value>无法删除凭据。</value></data>
-  <data name="Shell_WindowTitleFmt" xml:space="preserve"><value>远程Shell · {0}</value></data>
-  <data name="Shell_ConnectedFmt" xml:space="preserve"><value>远程 · {0}</value></data>
+  <data name="Shell_WindowTitleFmt" xml:space="preserve"><value>远程Shell - {0}</value></data>
+  <data name="Shell_ConnectedFmt" xml:space="preserve"><value>远程 - {0}</value></data>
   <data name="Shell_VerifyFingerprintFmt" xml:space="preserve"><value>请先和被控端核对SSH指纹。&#xA;{0}</value></data>
   <data name="Shell_CredentialsDescription" xml:space="preserve"><value>删除本机或云端保存的凭据</value></data>
   <data name="Shell_ManageCredentials" xml:space="preserve"><value>管理</value></data>
@@ -1865,10 +1878,10 @@
   <data name="Codec_HEVC" xml:space="preserve"><value>HEVC</value></data>
   <data name="Codec_AV1" xml:space="preserve"><value>AV1</value></data>
   <data name="Settings_FrameRateRangeFmt" xml:space="preserve"><value>帧率（{0}–{1} FPS）</value></data>
-  <data name="Session_ConnectingTitleFmt" xml:space="preserve"><value>{0} · 连接中</value></data>
+  <data name="Session_ConnectingTitleFmt" xml:space="preserve"><value>{0} - 连接中</value></data>
   <data name="Session_CtrlAltDel" xml:space="preserve"><value>Ctrl+Alt+Del</value></data>
   <data name="ExtDisplay_NumberFmt" xml:space="preserve"><value>显示器{0}</value></data>
-  <data name="ExtDisplay_OutputFmt" xml:space="preserve"><value>{0} × {1} · {2} Hz · {3}</value></data>
+  <data name="ExtDisplay_OutputFmt" xml:space="preserve"><value>{0} × {1} - {2} Hz - {3}</value></data>
   <data name="Gamepad_LabelLT" xml:space="preserve"><value>LT</value></data>
   <data name="Gamepad_LabelLB" xml:space="preserve"><value>LB</value></data>
   <data name="Gamepad_LabelRT" xml:space="preserve"><value>RT</value></data>

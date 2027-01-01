@@ -704,7 +704,22 @@ public sealed partial class SettingsPage : Page
             ("Set_FileDirHostToCtrl", "2"));
 
         LocalizationService.SetComboItems(LanguageCombo,
-            ("Set_LangAuto", "auto"), ("Set_LangZh", "zh-CN"), ("Set_LangEn", "en-US"));
+            ("Set_LangAuto", "auto"),
+            ("Set_LangDeDE", "de-DE"),
+            ("Set_LangEn", "en-US"),
+            ("Set_LangEsES", "es-ES"),
+            ("Set_LangEsMX", "es-MX"),
+            ("Set_LangFrFR", "fr-FR"),
+            ("Set_LangHiIN", "hi-IN"),
+            ("Set_LangIdID", "id-ID"),
+            ("Set_LangItIT", "it-IT"),
+            ("Set_LangJaJP", "ja-JP"),
+            ("Set_LangKoKR", "ko-KR"),
+            ("Set_LangPtBR", "pt-BR"),
+            ("Set_LangRuRU", "ru-RU"),
+            ("Set_LangZh", "zh-CN"),
+            ("Set_LangZhHK", "zh-HK"),
+            ("Set_LangZhTW", "zh-TW"));
         LocalizationService.SetComboItems(ThemeCombo,
             ("Set_ThemeLight", "0"), ("Set_ThemeDark", "1"), ("Set_ThemeSystem", "2"));
         LocalizationService.SetComboItems(UiDisplayModeCombo,

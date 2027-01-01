@@ -1,11 +1,12 @@
+import 'package:osmium_network/official_servers.dart';
 import 'package:flutter/services.dart';
 import 'package:osmium_network/client_version.dart';
 
 class OsmiumConstants {
   OsmiumConstants._();
 
-  static const String defaultSignalingUrl = 'https://api.osmium.org.cn';
-  static const String defaultApiBaseUrl = 'https://api.osmium.org.cn';
+  static const String defaultSignalingUrl = OfficialServers.optimized;
+  static const String defaultApiBaseUrl = OfficialServers.optimized;
   static const String protocolVersion = clientVersion;
   static const String minimumSupportedVersion = minimumClientVersion;
   static const String userAgent = 'Osmium-Mobile/$protocolVersion';
@@ -25,6 +26,7 @@ class OsmiumErrorCode {
   OsmiumErrorCode._();
 
   static const int unsupportedTicketExchange = -10;
+  static const int certificateValidationFailed = -5;
   static const int ok = 0;
   static const int captchaRequired = 100;
   static const int accountCaptchaRequired = captchaRequired;

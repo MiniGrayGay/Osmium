@@ -1,13 +1,14 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Osmium.Core.Models;
+using Osmium.Core.Network;
 
 namespace Osmium.Core.Services;
 
 public sealed partial class AccountService
 {
     public bool CanUseFeedbackAccount => IsLoggedIn && !IsLocked && !string.IsNullOrWhiteSpace(CurrentUserId) &&
-        GetServiceBaseUri() == new Uri(OsmiumSettings.FixedSignalingServerUrl);
+        OfficialServers.IsOfficial(GetServiceBaseUri().AbsoluteUri);
 
     internal FeedbackSessionLog? BeginFeedbackLog(bool host) =>
         CanUseFeedbackAccount ? new FeedbackSessionLog(_log, CurrentUserId, host) : null;

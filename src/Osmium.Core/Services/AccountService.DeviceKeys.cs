@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Osmium.Core.Models;
+using Osmium.Core.Network;
 
 namespace Osmium.Core.Services;
 
@@ -40,7 +41,7 @@ public sealed class PhoneApproval
 
 public sealed partial class AccountService
 {
-    public bool CanUseDeviceKeys => GetServiceBaseUri() == new Uri(OsmiumSettings.FixedSignalingServerUrl);
+    public bool CanUseDeviceKeys => OfficialServers.IsOfficial(GetServiceBaseUri().AbsoluteUri);
 
     public Task<AccountApiResult<DeviceKeyChallenge>> PrepareDeviceKeyAsync() =>
         SendAnonymousJsonAsync<DeviceKeyChallenge>(HttpMethod.Post, "/api/auth/login/passkey/options", new

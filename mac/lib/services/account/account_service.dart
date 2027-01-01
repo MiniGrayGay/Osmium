@@ -11,6 +11,8 @@ import 'package:osmium_network/crash_reports.dart';
 import 'package:osmium_network/feedback.dart';
 import 'package:osmium_network/hardware_keys.dart';
 import 'package:osmium_network/mail_delivery.dart';
+import 'package:osmium_network/official_servers.dart';
+import 'package:osmium_network/server_probe.dart';
 import 'package:osmium_network/steam_library.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:dio/io.dart';
@@ -50,6 +52,28 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     agreements = AgreementGate(_dio);
   }
 
+  AccountApiResult<T> _networkFailure<T>(Object error, {String? fallback}) {
+    final cause = error is DioException ? error.error ?? error : error;
+    final reason = ServerProbe.certificateIssue(cause) ??
+        (error is DioException && error.type == DioExceptionType.badCertificate
+            ? ServerFailure.cert
+            : null);
+    final strings = appStrings;
+    final certificate =
+        reason == ServerFailure.cert || reason == ServerFailure.hostMismatch;
+    return AccountApiResult<T>(
+      ok: false,
+      httpStatusCode: 0,
+      code: certificate ? OsmiumErrorCode.certificateValidationFailed : 0,
+      message: switch (reason) {
+        ServerFailure.hostMismatch => strings.serverPlanMismatchHelp,
+        ServerFailure.cert => strings.serverPlanCertHelp,
+        ServerFailure.tls => strings.serverPlanUnsafe,
+        _ => fallback ?? strings.networkException(error),
+      },
+    );
+  }
+
   late final AgreementGate agreements;
 
   void useProxyPolicy(LocalProxyPolicy policy) {
@@ -79,17 +103,21 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       trimmed = OsmiumConstants.defaultApiBaseUrl;
     }
     final origin = _session?.serviceUrl ?? '';
-    if (origin.isNotEmpty && origin != trimmed) {
+    final source = origin.isEmpty ? OfficialServers.optimized : origin;
+    if (!OfficialServers.sameService(source, trimmed)) {
       _session = null;
       _rotateInFlight = null;
     }
     if (trimmed == _apiBaseUrl) return;
+    final sameService = OfficialServers.sameService(_apiBaseUrl, trimmed);
     _authenticationRevision++;
+    _rotateInFlight = null;
+    _session = _session?.copyWith(serviceUrl: trimmed);
     mailDelivery.cancel();
     _apiBaseUrl = trimmed;
     _dio.options.baseUrl = trimmed;
     agreements.changeServer();
-    unawaited(_secureStorage.clearLoginTicketQueue());
+    if (!sameService) unawaited(_secureStorage.clearLoginTicketQueue());
     CrashReports.changed(this);
   }
 
@@ -107,7 +135,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   String? get feedbackUserId {
     final user = _session;
     if (!isLoggedIn || user == null || user.locked || user.userId.isEmpty ||
-        _apiBaseUrl != OsmiumConstants.defaultApiBaseUrl) {
+        !OfficialServers.isOfficial(_apiBaseUrl)) {
       return null;
     }
     return user.userId;
@@ -213,7 +241,10 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
   Future<AccountSessionData?> initialize() async {
     _session ??= await _secureStorage.loadAccountSession();
     final origin = _session?.serviceUrl ?? '';
-    if (origin.isNotEmpty && origin != _apiBaseUrl) _session = null;
+    final source = origin.isEmpty ? OfficialServers.optimized : origin;
+    _session = OfficialServers.sameService(source, _apiBaseUrl)
+        ? _session?.copyWith(serviceUrl: _apiBaseUrl)
+        : null;
     CrashReports.changed(this);
     _sessionController.add(_session);
     return _session;
@@ -503,11 +534,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       );
       return await _finishSignIn(parsed, parsed.data);
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -573,7 +600,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -617,11 +644,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -665,11 +688,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       );
       return await _finishSignIn(parsed, parsed.data);
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -698,11 +717,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.thirdPartySignInIsTemporarilyUnavailable,
-      );
+      return _networkFailure(e, fallback: appStrings.thirdPartySignInIsTemporarilyUnavailable);
     }
   }
 
@@ -742,11 +757,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -825,11 +836,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -879,11 +886,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -926,11 +929,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -965,11 +964,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -1084,7 +1079,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         message: parsed.message,
       );
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -1273,11 +1268,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -1335,11 +1326,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -1382,11 +1369,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -1468,11 +1451,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         message: parsed.message.isNotEmpty ? parsed.message : appStrings.couldnTLoadTheAccount,
       );
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -1557,11 +1536,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         ),
       );
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -1593,11 +1568,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -1632,11 +1603,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -1675,11 +1642,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -1712,11 +1675,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -1769,11 +1728,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return await _finishSignIn(parsed, parsed.data);
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -1818,11 +1773,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -1889,11 +1840,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         ),
       );
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -1937,11 +1884,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -2003,11 +1946,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         ),
       );
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -2046,11 +1985,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -2106,11 +2041,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         ),
       );
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -2147,11 +2078,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -2210,11 +2137,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         ),
       );
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -2251,7 +2174,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         message: appStrings.couldnTLoadTheDeviceList,
       );
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -2284,7 +2207,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         message: appStrings.couldnTLoadQuickLaunchApps,
       );
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -2315,7 +2238,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         data: parsed.data,
       );
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -2345,7 +2268,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         data: parsed.data,
       );
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -2436,11 +2359,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -2484,11 +2403,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return await _finishSignIn(parsed, parsed.data);
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -2546,11 +2461,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return await _finishSignIn(parsed, parsed.data);
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -2789,11 +2700,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -2828,11 +2735,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         ),
       );
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -2871,11 +2774,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -2915,11 +2814,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       }
       return parsed;
     } catch (e) {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.networkException(e),
-      );
+      return _networkFailure(e);
     }
   }
 
@@ -3007,12 +2902,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         await _sendAuthed(method, path, body: body),
         (data) => data,
       );
-    } on DioException {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.accountServiceUnavailable,
-      );
+    } on DioException catch (error) {
+      return _networkFailure(error, fallback: appStrings.accountServiceUnavailable);
     }
   }
 
@@ -3121,12 +3012,8 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         },
       );
       return _parseEnvelope(resp, (data) => data);
-    } on DioException {
-      return AccountApiResult(
-        ok: false,
-        httpStatusCode: 0,
-        message: appStrings.accountServiceUnavailable,
-      );
+    } on DioException catch (error) {
+      return _networkFailure(error, fallback: appStrings.accountServiceUnavailable);
     }
   }
 
@@ -3213,7 +3100,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
               );
       });
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -3227,7 +3114,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       );
       return _parseEnvelope<void>(resp, null);
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -3252,7 +3139,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
             .toList(growable: false);
       });
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -3274,7 +3161,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       );
       return _parseEnvelope<void>(resp, null);
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -3309,7 +3196,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       );
       return _parseEnvelope<CloudTouchLayouts>(resp, CloudTouchLayouts.fromJson);
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -3340,7 +3227,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       );
       return _parseEnvelope<void>(resp, null);
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -3374,7 +3261,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         (m) => TouchLayoutFeed.fromJson(m, SharedTouchLayout.fromJson),
       );
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -3397,7 +3284,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       );
       return _parseEnvelope<SharedTouchLayout>(resp, SharedTouchLayout.fromJson);
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -3425,7 +3312,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
         (m) => TouchLayoutFeed.fromJson(m, TouchLayoutGame.fromJson),
       );
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -3449,7 +3336,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       );
       return _parseEnvelope<void>(resp, null);
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 
@@ -3470,7 +3357,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       );
       return _parseEnvelope<void>(resp, null);
     } catch (e) {
-      return AccountApiResult(ok: false, httpStatusCode: 0, message: '$e');
+      return _networkFailure(e);
     }
   }
 

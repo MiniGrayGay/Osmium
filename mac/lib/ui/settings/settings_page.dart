@@ -27,7 +27,7 @@ import '../../core/models/osmium_settings.dart';
 import '../../services/engine/platform_bridge.dart';
 import '../../services/network/mac_update_service.dart';
 import '../../services/session/host_capture_config.dart';
-import '../../services/signaling/signaling_client.dart';
+import 'server_selection_page.dart';
 import '../../services/storage/shell_credential_store.dart';
 import '../../services/storage/unattended_host_snapshot.dart';
 import '../../services/storage/window_background_store.dart';
@@ -2050,47 +2050,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           _Row(
             icon: CupertinoIcons.link,
             title: context.l10n.signalingServer,
-            caption: s.signalingServerOverride.isEmpty
-                ? context.l10n.defaultServerName(OsmiumConstants.defaultSignalingUrl)
-                : s.signalingServerOverride,
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              spacing: 8,
-              children: [
-                if (s.signalingServerOverride.isNotEmpty)
-                  OsmiumButton(
-                    secondary: true,
-                    onPressed: () =>
-                        save(s.copyWith(signalingServerOverride: '')),
-                    child: OsmiumText(context.l10n.themeColorReset),
-                  ),
-                OsmiumButton(
-                  secondary: true,
-                  onPressed: () async {
-                    final text = await showOsmiumTextInput(
-                      context,
-                      title: appStrings.signalingServer,
-                      initial: app.settings.signalingServerOverride,
-                      placeholder: appStrings.blankUsesDefault(OsmiumConstants.defaultSignalingUrl),
-                      maxLength: 256,
-                      validate: (value) =>
-                          SignalingClient.isValidServerOverride(value)
-                          ? null
-                          : context.l10n.invalidServerAddress,
-                    );
-                    if (!mounted || text == null) return;
-                    await save(
-                      app.settings.copyWith(
-                        signalingServerOverride:
-                            SignalingClient.normalizeServerOverride(text),
-                      ),
-                    );
-                  },
-                  child: OsmiumText(
-                    s.signalingServerOverride.isEmpty ? context.l10n.custom : context.l10n.change,
-                  ),
-                ),
-              ],
+            caption: s.signalingServerUrl,
+            trailing: OsmiumButton(
+              secondary: true,
+              onPressed: () => ServerSelectionPage.open(context),
+              child: OsmiumText(context.l10n.serverPlanChange),
             ),
           ),
         ],

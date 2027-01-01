@@ -262,7 +262,81 @@
   <data name="Set_PerfOverlay" xml:space="preserve"><value>Show Performance HUD by Default</value></data>
   <data name="Set_BypassProxy" xml:space="preserve"><value>Bypass local proxy</value></data>
   <data name="Set_SignalingServer" xml:space="preserve"><value>Server address</value></data>
-  <data name="Set_SignalingServerDesc" xml:space="preserve"><value>Leave empty for the official server. Takes effect immediately.</value></data>
+  <data name="Set_SignalingServerDesc" xml:space="preserve"><value>Choose an official or custom server</value></data>
+  <data name="ServerPlan_Cert" xml:space="preserve"><value>Untrusted certificate</value></data>
+  <data name="ServerPlan_HostMismatch" xml:space="preserve"><value>Certificate hostname mismatch</value></data>
+  <data name="ServerPlan_CertHelp" xml:space="preserve"><value>SSL certificate verification failed (code -5). A campus, workplace or public Wi-Fi gateway may have replaced the certificate. Sign in to the network, check your clock and proxy settings, or try a trusted network.</value></data>
+  <data name="ServerPlan_MismatchHelp" xml:space="preserve"><value>The certificate does not match the server name (code -5). A campus sign-in page or gateway may be interfering. Sign in to the network, check DNS and proxy settings, or try a trusted network.</value></data>
+  <data name="ServerPlan_PortalHelp" xml:space="preserve"><value>This network may require sign-in. Complete it in system network settings, then try again.</value></data>
+  <data name="ServerPlan_NetworkHelp" xml:space="preserve"><value>Cannot reach the current server. Try again or choose another server.</value></data>
+  <data name="ServerPlan_TryAgain" xml:space="preserve"><value>Retry</value></data>
+  <data name="ServerPlan_Restricted" xml:space="preserve"><value>Network access</value></data>
+  <data name="ServerPlan_RestrictedBody" xml:space="preserve"><value>International routes may be restricted on this network. Complete network sign-in or contact the network administrator. Security checks still apply if you continue.</value></data>
+  <data name="ServerPlan_Unsafe" xml:space="preserve"><value>Unable to verify the connection. Check the system clock, network sign-in and certificate settings, or try a trusted network.</value></data>
+  <data name="ServerPlan_Verify" xml:space="preserve"><value>Unexpected service response</value></data>
+  <data name="ServerPlan_RegionMismatch" xml:space="preserve"><value>IPv4 and IPv6 use different network regions.</value></data>
+  <data name="ServerPlan_Limited" xml:space="preserve"><value>Restricted network mode</value></data>
+  <data name="ServerPlan_Rules" xml:space="preserve"><value>Copy direct routing domain</value></data>
+  <data name="ServerPlan_Never" xml:space="preserve"><value>Diagnostics stay on this page. Your proxy settings will not change.</value></data>
+  <data name="ServerPlan_Closed" xml:space="preserve"><value>Close</value></data>
+  <data name="ServerPlan_UnknownDelay" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="ServerPlan_Title" xml:space="preserve"><value>Choose a server</value></data>
+  <data name="ServerPlan_Subtitle" xml:space="preserve"><value>Both official servers share your account and devices. Switch anytime in Settings.</value></data>
+  <data name="ServerPlan_Optimized" xml:space="preserve"><value>Mainland China &amp; Global</value></data>
+  <data name="ServerPlan_International" xml:space="preserve"><value>International</value></data>
+  <data name="ServerPlan_OptimizedDetail" xml:space="preserve"><value>Mainland China CDN with enhanced routes for Hong Kong, Macao and parts of Asia Pacific, excluding Taiwan.</value></data>
+  <data name="ServerPlan_InternationalDetail" xml:space="preserve"><value>Optimized for Asia Pacific including Taiwan, the western US and Europe. No mainland China CDN.</value></data>
+  <data name="ServerPlan_Select" xml:space="preserve"><value>Select server</value></data>
+  <data name="ServerPlan_Current" xml:space="preserve"><value>In use</value></data>
+  <data name="ServerPlan_Change" xml:space="preserve"><value>Switch server</value></data>
+  <data name="ServerPlan_Custom" xml:space="preserve"><value>Custom address</value></data>
+  <data name="ServerPlan_CustomTitle" xml:space="preserve"><value>Custom server</value></data>
+  <data name="ServerPlan_CustomHint" xml:space="preserve"><value>Enter a trusted HTTPS address or domain. A separate sign-in is required for private servers.</value></data>
+  <data name="ServerPlan_InvalidAddress" xml:space="preserve"><value>Enter a valid HTTPS server address.</value></data>
+  <data name="ServerPlan_Response" xml:space="preserve"><value>API latency</value></data>
+  <data name="ServerPlan_Checking" xml:space="preserve"><value>Comparing routes</value></data>
+  <data name="ServerPlan_CheckingShort" xml:space="preserve"><value>Connecting</value></data>
+  <data name="ServerPlan_Retry" xml:space="preserve"><value>Check again</value></data>
+  <data name="ServerPlan_Details" xml:space="preserve"><value>Network diagnostics</value></data>
+  <data name="ServerPlan_Hide" xml:space="preserve"><value>Hide diagnostics</value></data>
+  <data name="ServerPlan_Copy" xml:space="preserve"><value>Copy results</value></data>
+  <data name="ServerPlan_Copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="ServerPlan_Samples" xml:space="preserve"><value>Successful requests</value></data>
+  <data name="ServerPlan_First" xml:space="preserve"><value>First response</value></data>
+  <data name="ServerPlan_Local" xml:space="preserve"><value>Network region estimate</value></data>
+  <data name="ServerPlan_Votes" xml:space="preserve"><value>Responding sources</value></data>
+  <data name="ServerPlan_Gateway" xml:space="preserve"><value>Region seen by the server</value></data>
+  <data name="ServerPlan_Mainland" xml:space="preserve"><value>Mainland China</value></data>
+  <data name="ServerPlan_HongKongMacau" xml:space="preserve"><value>Hong Kong or Macao</value></data>
+  <data name="ServerPlan_Taiwan" xml:space="preserve"><value>Taiwan</value></data>
+  <data name="ServerPlan_Other" xml:space="preserve"><value>Other regions</value></data>
+  <data name="ServerPlan_Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="ServerPlan_Dns" xml:space="preserve"><value>DNS lookup failed</value></data>
+  <data name="ServerPlan_Timeout" xml:space="preserve"><value>Connection timed out</value></data>
+  <data name="ServerPlan_Tls" xml:space="preserve"><value>Certificate or TLS error</value></data>
+  <data name="ServerPlan_Redirect" xml:space="preserve"><value>Network sign-in may be required</value></data>
+  <data name="ServerPlan_Denied" xml:space="preserve"><value>Request restricted</value></data>
+  <data name="ServerPlan_Service" xml:space="preserve"><value>Service unavailable</value></data>
+  <data name="ServerPlan_Network" xml:space="preserve"><value>Connection failed</value></data>
+  <data name="ServerPlan_Invalid" xml:space="preserve"><value>Unexpected response</value></data>
+  <data name="ServerPlan_Offline" xml:space="preserve"><value>Neither server is reachable right now. Try again or save your choice for later.</value></data>
+  <data name="ServerPlan_Split" xml:space="preserve"><value>The routes use different network exits. Split routing may account for the difference.</value></data>
+  <data name="ServerPlan_WarnIntl" xml:space="preserve"><value>International access</value></data>
+  <data name="ServerPlan_WarnIntlBody" xml:space="preserve"><value>The international server has no mainland China CDN. Connections from mainland China may be slower or less reliable.</value></data>
+  <data name="ServerPlan_WarnProxy" xml:space="preserve"><value>Network routing</value></data>
+  <data name="ServerPlan_WarnProxyBody" xml:space="preserve"><value>Network requests are leaving through different regions. If you use a rule-based proxy, consider adding api.osmium.org.cn to your direct connection list.</value></data>
+  <data name="ServerPlan_WarnSlow" xml:space="preserve"><value>Connection quality</value></data>
+  <data name="ServerPlan_WarnSlowBody" xml:space="preserve"><value>This route is slow or unstable. Sign-in and device list loading may take longer.</value></data>
+  <data name="ServerPlan_WarnUnavailable" xml:space="preserve"><value>Connection unavailable</value></data>
+  <data name="ServerPlan_WarnUnavailableBody" xml:space="preserve"><value>This server is unavailable. The other server is reachable. You can save this choice and try again later.</value></data>
+  <data name="ServerPlan_Proceed" xml:space="preserve"><value>Continue</value></data>
+  <data name="ServerPlan_Back" xml:space="preserve"><value>Go back</value></data>
+  <data name="ServerPlan_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="ServerPlan_SaveError" xml:space="preserve"><value>Could not save your server choice. Try again.</value></data>
+  <data name="ServerPlan_Busy" xml:space="preserve"><value>End the remote session before switching servers.</value></data>
+  <data name="ServerPlan_Privacy" xml:space="preserve"><value>This page checks the network region with several services. Diagnostic results do not include IP addresses.</value></data>
+  <data name="ServerPlan_Summary" xml:space="preserve"><value>Choose an official or custom server</value></data>
+  <data name="ServerPlan_Ms" xml:space="preserve"><value>ms</value></data>
   <data name="Set_RelayOnly" xml:space="preserve"><value>Cloud relay only</value></data>
   <data name="Set_ConnectionMode" xml:space="preserve"><value>Connection method</value></data>
   <data name="Set_ConnectionModeDesc" xml:space="preserve"><value>Automatic mode selects an internet route by connection quality. LAN and manually selected routes stay fixed.</value></data>

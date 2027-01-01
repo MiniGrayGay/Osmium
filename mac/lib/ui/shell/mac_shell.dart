@@ -10,6 +10,8 @@ import 'package:macos_ui/macos_ui.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
 import 'package:osmium_network/account_session.dart';
 import 'package:osmium_network/feedback_webview.dart';
+import 'package:osmium_network/server_probe.dart';
+import '../settings/server_selection_page.dart';
 import 'package:osmium_network/lan_network.dart' show LanPeer;
 
 import '../../core/strings.dart';
@@ -46,6 +48,7 @@ import '../settings/settings_page.dart';
 import '../shared/extended_display_invite_dialog.dart';
 import '../theme/osmium_mac_theme.dart';
 import '../widgets/osmium_dialogs.dart';
+import '../widgets/server_info_bar.dart';
 import '../widgets/osmium_card.dart';
 import 'shell_scope.dart';
 
@@ -492,16 +495,45 @@ class _MacShellState extends ConsumerState<MacShell>
     );
   }
 
-  Future<void> _showUnreachable() async {
+  void _showUnreachable() {
     if (_unreachableShown || !mounted) return;
-    _unreachableShown = true;
-    final retry = await showOsmiumConfirm(
-      context,
-      title: appStrings.serverUnreachableTitle,
-      confirmLabel: appStrings.actionRetry,
+    setState(() => _unreachableShown = true);
+  }
+
+  Widget _connectionWarning() {
+    final app = ref.read(appControllerProvider);
+    final message = switch (app.signaling.certificateIssue) {
+      ServerFailure.cert => appStrings.serverPlanCertHelp,
+      ServerFailure.hostMismatch => appStrings.serverPlanMismatchHelp,
+      ServerFailure.tls => appStrings.serverPlanUnsafe,
+      _ => appStrings.serverPlanNetworkHelp,
+    };
+    void close() => setState(() => _unreachableShown = false);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      child: ServerInfoBar(
+        title: appStrings.serverUnreachableTitle,
+        message: message,
+        onClose: close,
+        actions: [
+          OsmiumButton(
+            onPressed: () {
+              close();
+              app.retrySignaling();
+            },
+            child: OsmiumText(appStrings.actionRetry),
+          ),
+          OsmiumButton(
+            secondary: true,
+            onPressed: () {
+              close();
+              ServerSelectionPage.open(context);
+            },
+            child: OsmiumText(appStrings.serverPlanChange),
+          ),
+        ],
+      ),
     );
-    _unreachableShown = false;
-    if (retry && mounted) ref.read(appControllerProvider).retrySignaling();
   }
 
   /// Windows `ConfirmIncomingConnectionOnUiAsync`.
@@ -723,6 +755,11 @@ class _MacShellState extends ConsumerState<MacShell>
       (_, _) => _applyGamepadConfig(),
     );
     Localizations.localeOf(context);
+    ref.listen(appControllerProvider.select((app) => app.signalingState), (_, state) {
+      if (state == SignalingConnectionState.connected && _unreachableShown) {
+        setState(() => _unreachableShown = false);
+      }
+    });
     final peers = ref.watch(appControllerProvider.select(_sidebarPeers));
     final showLocal =
         ref.watch(
@@ -842,7 +879,15 @@ class _MacShellState extends ConsumerState<MacShell>
                             ),
                           ),
                         ),
-                        child: _buildPage(),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (_unreachableShown &&
+                                (_destination != ShellDestination.account || _account.isLoggedIn))
+                              _connectionWarning(),
+                            Expanded(child: _buildPage()),
+                          ],
+                        ),
                       ),
                     ),
                   ],

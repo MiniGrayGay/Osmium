@@ -10,6 +10,7 @@ namespace Osmium.App.Views;
 public sealed partial class AccountPage
 {
     private AgreementManifest? _agreements;
+    private bool _agreementCertificateError;
     private Uri? _agreementOrigin;
     private int _agreementGeneration;
 
@@ -48,21 +49,25 @@ public sealed partial class AccountPage
     {
         ResetAgreementConsent();
         int generation = _agreementGeneration;
+        _agreementCertificateError = false;
         AgreementsChangedText.Visibility = changed ? Visibility.Visible : Visibility.Collapsed;
         RetryAgreements.Visibility = Visibility.Collapsed;
         AgreementsLoading.Visibility = Visibility.Visible;
         AgreementsLoading.IsIndeterminate = App.MainWindowInstance?.PresentationPaused != true;
         ApplyAuthAvailabilityUi();
         var account = App.Engine.AccountService;
-        var manifest = await account.GetAgreementsAsync();
+        var response = await account.GetAgreementsResultAsync();
+        var manifest = response.Ok ? response.Data : null;
         if (generation != _agreementGeneration) return;
         AgreementsLoading.IsIndeterminate = false;
         AgreementsLoading.Visibility = Visibility.Collapsed;
         if (account.IsLoggedIn) return;
         if (_agreementOrigin != account.GetServiceBaseUri()) manifest = null;
+        else _agreementCertificateError = response.Code == Osmium.Core.Models.OsmiumErrorCode.CertificateValidationFailed;
         _agreements = manifest;
         AgreementCheck.IsEnabled = manifest != null;
         RetryAgreements.Visibility = manifest == null ? Visibility.Visible : Visibility.Collapsed;
+        ApplyAuthAvailabilityUi();
     }
 
     private void AgreementCheck_Changed(object sender, RoutedEventArgs e)

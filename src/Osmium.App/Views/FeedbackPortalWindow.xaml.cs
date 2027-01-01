@@ -96,7 +96,7 @@ public sealed partial class FeedbackPortalWindow : Window
         if (frame && (host is "geetest.com" or "geevisit.com" or "gsensebot.com" ||
             host.EndsWith(".geetest.com", StringComparison.Ordinal) || host.EndsWith(".geevisit.com", StringComparison.Ordinal) ||
             host.EndsWith(".gsensebot.com", StringComparison.Ordinal))) return true;
-        return popup && host is "api.osmium.org.cn" or "accounts.google.com" or "github.com" or
+        return popup && host is "api.osmium.org.cn" or "api.osmiumremote.org" or "accounts.google.com" or "github.com" or
             "login.microsoftonline.com" or "login.live.com" or "appleid.apple.com" or "account.apple.com" or
             "graph.qq.com" or "open.weixin.qq.com" or "xui.ptlogin2.qq.com";
     }
@@ -190,7 +190,7 @@ public sealed partial class FeedbackPortalWindow : Window
             return;
         }
         if (message.Length <= 2048 && Allowed(message, true) && Uri.TryCreate(message, UriKind.Absolute, out var uri) &&
-            uri.IdnHost == "api.osmium.org.cn" &&
+            (uri.IdnHost is "api.osmium.org.cn" or "api.osmiumremote.org") &&
             (uri.AbsolutePath == "/api/auth/oauth/launch" || uri.AbsolutePath.StartsWith("/captcha/", StringComparison.Ordinal)))
             await ShowPopupAsync(uri.AbsoluteUri);
     }

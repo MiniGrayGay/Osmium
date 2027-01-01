@@ -12,6 +12,7 @@ namespace Osmium.Core.Services;
 public sealed partial class AccountService : IDisposable
 {
     private const string SessionFileName = "osmium_account_session.dat";
+    private static readonly HttpRequestOptionsKey<ServerFailure> CertificateFailure = new("Osmium.CertificateFailure");
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -76,7 +77,14 @@ public sealed partial class AccountService : IDisposable
         {
             Proxy = Osmium.Core.Network.LocalProxyPolicy.Instance,
             AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
-            AllowAutoRedirect = false
+            AllowAutoRedirect = false,
+            ServerCertificateCustomValidationCallback = (request, certificate, _, errors) =>
+            {
+                var issue = ServerProbe.CertificateIssue(certificate != null, errors);
+                if (!issue.HasValue) return true;
+                request.Options.Set(CertificateFailure, issue.Value);
+                return false;
+            }
         };
         _httpClient = new HttpClient(handler)
         {
@@ -154,6 +162,8 @@ public sealed partial class AccountService : IDisposable
     }
 
     public Uri GetServiceBaseUri() => ResolveServiceBaseUri(_settings.Settings.SignalingServerUrl);
+
+    private string AccountOrigin => OfficialServers.AccountOrigin(GetServiceBaseUri().AbsoluteUri);
 
     public static Uri ResolveServiceBaseUri(string signalingServerUrl)
     {
@@ -423,7 +433,7 @@ public sealed partial class AccountService : IDisposable
         }, retryOnTransientFailure: false, cancellationToken);
 
         return raw.IsNetworkError
-            ? NetworkErrorResult<T>()
+            ? NetworkErrorResult<T>(raw.CertificateIssue)
             : ParseEnvelope<T>(raw.StatusCode, raw.Body, raw.RetryAfter);
     }
 
@@ -446,7 +456,7 @@ public sealed partial class AccountService : IDisposable
         }, retryOnTransientFailure: false);
 
         return raw.IsNetworkError
-            ? NetworkErrorResult<QrLoginStatusData>()
+            ? NetworkErrorResult<QrLoginStatusData>(raw.CertificateIssue)
             : ParseEnvelope<QrLoginStatusData>(raw.StatusCode, raw.Body, raw.RetryAfter);
     }
 
@@ -461,7 +471,7 @@ public sealed partial class AccountService : IDisposable
         }, retryOnTransientFailure: false);
 
         return raw.IsNetworkError
-            ? NetworkErrorResult<object>()
+            ? NetworkErrorResult<object>(raw.CertificateIssue)
             : ParseEnvelope<object>(raw.StatusCode, raw.Body, raw.RetryAfter);
     }
 
@@ -500,7 +510,7 @@ public sealed partial class AccountService : IDisposable
         }, retryOnTransientFailure: false);
 
         return raw.IsNetworkError
-            ? NetworkErrorResult<OAuthStatusData>()
+            ? NetworkErrorResult<OAuthStatusData>(raw.CertificateIssue)
             : ParseEnvelope<OAuthStatusData>(raw.StatusCode, raw.Body, raw.RetryAfter);
     }
 
@@ -515,7 +525,7 @@ public sealed partial class AccountService : IDisposable
         }, retryOnTransientFailure: false);
 
         return raw.IsNetworkError
-            ? NetworkErrorResult<object>()
+            ? NetworkErrorResult<object>(raw.CertificateIssue)
             : ParseEnvelope<object>(raw.StatusCode, raw.Body, raw.RetryAfter);
     }
 
@@ -553,7 +563,7 @@ public sealed partial class AccountService : IDisposable
                 GetServiceBaseUri() != server || !HasAgreementConsent)) return false;
             _loginGeneration++;
             if (_userId != loginData.UserId) _sameAccountDevices = [];
-            var origin = GetServiceBaseUri().AbsoluteUri;
+            var origin = AccountOrigin;
             _savedAccounts.RemoveAll(row => row.Origin == origin && row.UserId == loginData.UserId);
             ApplyLoginState(loginData, normAssigned);
         }
@@ -673,7 +683,7 @@ public sealed partial class AccountService : IDisposable
 
             if (raw.IsNetworkError)
             {
-                return NetworkErrorResult<AccountLtokenIssueData>();
+                return NetworkErrorResult<AccountLtokenIssueData>(raw.CertificateIssue);
             }
 
             var parsed = ParseEnvelope<AccountLtokenIssueData>(raw.StatusCode, raw.Body, raw.RetryAfter);

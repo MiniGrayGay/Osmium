@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:osmium_network/official_servers.dart';
+import 'package:osmium_network/server_probe.dart';
 import 'package:osmium_network/https_channel.dart';
 import 'package:osmium_network/mainland_p2p_monitor.dart';
 import 'package:osmium_mobile/core/constants/osmium_constants.dart';
@@ -307,6 +309,9 @@ class SignalingClient {
   bool _awaitingPong = false;
   int _socketEpoch = 0;
   int _reconnectAttempt = 0;
+  ServerFailure? _certificateIssue;
+  ServerFailure? get certificateIssue => _certificateIssue;
+
   int _failures = 0;
   int _lastSignalingRttMs = 0;
   DateTime _lastPingSentAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -421,11 +426,9 @@ class SignalingClient {
     final trimmed = raw?.trim() ?? '';
     if (trimmed.isEmpty) return '';
     final normalized = normalizeServerUrl(trimmed);
-    if (normalized.toLowerCase() ==
-        OsmiumConstants.defaultSignalingUrl.toLowerCase()) {
-      return '';
-    }
-    return normalized;
+    final official = OfficialServers.official(normalized);
+    if (official == OfficialServers.optimized) return '';
+    return official ?? normalized;
   }
 
   static bool isValidServerOverride(String? raw) {
@@ -459,6 +462,7 @@ class SignalingClient {
     _accountAuthenticated = false;
     _awaitingPong = false;
     _reconnectAttempt = 0;
+    _certificateIssue = null;
     _failures = 0;
     _heartbeatTimer?.cancel();
     _reconnectTimer?.cancel();
@@ -493,6 +497,7 @@ class SignalingClient {
     _running = true;
     _connectionError = null;
     _reconnectAttempt = 0;
+    _certificateIssue = null;
     _failures = 0;
     _connect();
   }
@@ -537,6 +542,7 @@ class SignalingClient {
   void retryNow() {
     if (!_running || _connecting || _registrationError != null) return;
     _reconnectAttempt = 0;
+    _certificateIssue = null;
     _failures = 0;
     if (_state != SignalingConnectionState.disconnected) return;
     _connect();
@@ -933,9 +939,15 @@ class SignalingClient {
       _reconnectTimer = Timer(const Duration(milliseconds: 250), _connect);
       return;
     }
+    if (error != null) _certificateIssue = ServerProbe.certificateIssue(error);
     _failures++;
     if (_failures >= offlineFailureThreshold) {
-      _connectionError = error?.toString() ?? OsmiumI18n.current.serverUnreachableTitle;
+      _connectionError = switch (_certificateIssue) {
+        ServerFailure.cert => OsmiumI18n.current.serverPlanCertHelp,
+        ServerFailure.hostMismatch => OsmiumI18n.current.serverPlanMismatchHelp,
+        ServerFailure.tls => OsmiumI18n.current.serverPlanUnsafe,
+        _ => error?.toString() ?? OsmiumI18n.current.serverUnreachableTitle,
+      };
     }
     if (_failures == offlineFailureThreshold) _unreachableCtrl.add(null);
     _reconnectAttempt++;
@@ -1137,6 +1149,7 @@ class SignalingClient {
             root['accountAuthenticated'] == true &&
             (_authenticatedUserId == null || deviceListOwner == null ||
                 _authenticatedUserId == deviceListOwner!()?.userId);
+        _certificateIssue = null;
         _failures = 0;
         _registerTimer?.cancel();
         if (root['stunHost'] is String &&

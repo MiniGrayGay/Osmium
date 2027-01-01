@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:osmium_network/official_servers.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
 import 'package:osmium_network/account_session.dart';
 
@@ -780,9 +781,10 @@ class QrParsedRequest {
       expectedBaseUrl ?? OsmiumConstants.defaultApiBaseUrl,
     );
     if (uri == null || !uri.hasScheme || !uri.hasAuthority) return null;
-    if (uri.scheme.toLowerCase() != base.scheme.toLowerCase()) return null;
-    if (uri.host.toLowerCase() != base.host.toLowerCase()) return null;
-    if (_effectivePort(uri) != _effectivePort(base)) return null;
+    if (!OfficialServers.sameQrOrigin(uri, base) ||
+        uri.queryParametersAll.values.any((items) => items.length != 1)) {
+      return null;
+    }
     final normalizedPath = uri.path.replaceFirst(RegExp(r'/+$'), '');
     if (normalizedPath != '/qr/login') return null;
 
@@ -842,11 +844,6 @@ class QrParsedRequest {
       extNonce: extNonce,
       extSig: extSig,
     );
-  }
-
-  static int _effectivePort(Uri uri) {
-    if (uri.hasPort) return uri.port;
-    return uri.scheme.toLowerCase() == 'https' ? 443 : 80;
   }
 
   static Map<String, String>? _validateBaseParams(Map<String, String> q) {

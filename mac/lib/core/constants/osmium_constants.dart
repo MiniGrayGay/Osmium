@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:osmium_network/official_servers.dart';
 import 'package:osmium_network/client_version.dart';
 
 import '../strings.dart';
@@ -8,8 +9,8 @@ import '../strings.dart';
 class OsmiumConstants {
   OsmiumConstants._();
 
-  static const String defaultSignalingUrl = 'https://api.osmium.org.cn';
-  static const String defaultApiBaseUrl = 'https://api.osmium.org.cn';
+  static const String defaultSignalingUrl = OfficialServers.optimized;
+  static const String defaultApiBaseUrl = OfficialServers.optimized;
   static const String protocolVersion = clientVersion;
   static const String minimumSupportedVersion = minimumClientVersion;
   static String get userAgent =>
@@ -55,6 +56,7 @@ class OsmiumErrorCode {
   OsmiumErrorCode._();
 
   static const int unsupportedTicketExchange = -10;
+  static const int certificateValidationFailed = -5;
   static const int ok = 0;
   static const int captchaRequired = 100;
   static const int accountCaptchaRequired = captchaRequired;

@@ -34,6 +34,7 @@ bool _allowed(Uri uri, {required bool popup, required bool frame}) {
   return popup &&
       const {
         'api.osmium.org.cn',
+        'api.osmiumremote.org',
         'accounts.google.com',
         'github.com',
         'login.microsoftonline.com',
@@ -312,7 +313,7 @@ class _FeedbackWebViewState extends State<FeedbackWebView> {
       final target = Uri.tryParse(message);
       if (target == null ||
           _popup != null ||
-          target.host != 'api.osmium.org.cn' ||
+          !(target.host == 'api.osmium.org.cn' || target.host == 'api.osmiumremote.org') ||
           !_allowed(target, popup: true, frame: false) ||
           !(target.path == '/api/auth/oauth/launch' ||
               target.path.startsWith('/captcha/'))) {

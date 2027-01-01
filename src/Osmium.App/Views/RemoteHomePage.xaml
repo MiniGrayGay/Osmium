@@ -58,6 +58,18 @@
 
 
             <InfoBar
+                x:Name="ConnectionWarning"
+                Visibility="Collapsed"
+                IsOpen="False"
+                Severity="Warning"
+                IsClosable="False">
+                <InfoBar.ActionButton>
+                    <Button x:Name="ChangeServerButton"
+                            CornerRadius="6"
+                            Click="ChangeServerButton_Click" />
+                </InfoBar.ActionButton>
+            </InfoBar>
+            <InfoBar
                 x:Name="SystemServiceBar"
                 Visibility="Collapsed"
                 IsOpen="False"

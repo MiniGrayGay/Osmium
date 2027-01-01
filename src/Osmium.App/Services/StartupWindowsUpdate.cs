@@ -66,7 +66,9 @@ internal static partial class StartupWindowsUpdate
         string state = ReleaseIndex.StateDirectory(Root);
         if (WindowsUpdateLocation.IsLocked(UpdateHandoff.LockPath(state))) return StartupUpdateResult.HandedOff;
         if (skipUpdate && !retryRequired) return StartupUpdateResult.Checked;
-        var origin = AccountService.ResolveServiceBaseUri(ReadSignalingServer(Root));
+        var address = ReadSignalingServer(Root);
+        if (address == null && !retryRequired) return StartupUpdateResult.Legacy;
+        var origin = AccountService.ResolveServiceBaseUri(address ?? OsmiumSettings.FixedSignalingServerUrl);
         if (origin.Scheme != Uri.UriSchemeHttps) return StartupUpdateResult.Legacy;
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(6));
         var result = GetOfferAsync(origin, null, deadline.Token).GetAwaiter().GetResult();
@@ -261,17 +263,20 @@ internal static partial class StartupWindowsUpdate
             (!propagateIo && error is IOException or UnauthorizedAccessException)) { return null; }
     }
 
-    private static string ReadSignalingServer(string root)
+    private static string? ReadSignalingServer(string root)
     {
         string data = File.Exists(Path.Combine(root, "portable.dat")) ? Path.Combine(root, "OsmiumData") :
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Osmium");
         string file = Path.Combine(data, "settings.json");
+        if (!File.Exists(file) && !File.Exists(Path.Combine(data, SettingsService.IdentityFileName))) return null;
         try
         {
             if (File.Exists(file) && new FileInfo(file).Length <= 4 * 1024 * 1024)
             {
                 using var input = File.OpenRead(file);
                 using var settings = JsonDocument.Parse(input);
+                if (settings.RootElement.TryGetProperty("serverSelectionPending", out var pending) &&
+                    pending.ValueKind == JsonValueKind.True) return null;
                 if (settings.RootElement.TryGetProperty("signalingServerOverride", out var value) &&
                     value.ValueKind == JsonValueKind.String && value.GetString() is { Length: > 0 } url)
                     return url;

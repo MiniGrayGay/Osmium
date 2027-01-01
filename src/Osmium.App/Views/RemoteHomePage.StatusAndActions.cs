@@ -35,6 +35,7 @@ public sealed partial class RemoteHomePage : Page
         FlyoutOpenGamepad.Text = LocalizationService.GetString("Nav_GamepadMapper");
         FlyoutOpenSettings.Text = LocalizationService.GetString("Nav_Settings");
 
+        ChangeServerButton.Content = LocalizationService.GetString("ServerPlan_Change");
         SystemServiceBar.Message = LocalizationService.GetString("Home_SystemServicePrompt");
         EnableSystemServiceBtn.Content = LocalizationService.GetString("Home_SystemServiceEnableBtn");
 
@@ -77,11 +78,28 @@ public sealed partial class RemoteHomePage : Page
         }
     }
 
+    private void ChangeServerButton_Click(object sender, RoutedEventArgs e) =>
+        ServerSelectionWindow.Open();
+
     private void UpdateHostStatusPill()
     {
         if (!_presenting) return;
         bool streaming = App.Engine.Coordinator.IsHostStreaming;
-        bool isOnline = App.Engine.Signaling.State == SignalingConnectionState.Connected;
+        var signaling = App.Engine.Signaling;
+        bool isOnline = signaling.State == SignalingConnectionState.Connected;
+        bool failed = !isOnline && (signaling.ServerUnreachable || signaling.CertificateIssue != null);
+        if (failed)
+        {
+            ConnectionWarning.Message = LocalizationService.GetString(signaling.CertificateIssue switch
+            {
+                ServerFailure.HostMismatch => "ServerPlan_MismatchHelp",
+                ServerFailure.Cert => "ServerPlan_CertHelp",
+                ServerFailure.Tls => "ServerPlan_Unsafe",
+                _ => "ServerPlan_NetworkHelp"
+            });
+        }
+        ConnectionWarning.Visibility = failed ? Visibility.Visible : Visibility.Collapsed;
+        if (ConnectionWarning.IsOpen != failed) ConnectionWarning.IsOpen = failed;
 
         string bgKey, fgKey, textKey;
         if (streaming)

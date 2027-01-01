@@ -552,7 +552,7 @@ public sealed partial class SettingsPage : Page
         RefreshHostDriverRowStatus();
         RefreshHostRemotePowerRowStatus();
 
-        SignalingServerBox.Text = s.SignalingServerOverride;
+        RowSignalingServer.Description = s.SignalingServerUrl;
         StunPortBox.Value = s.StunPortOverride;
         PacketSizeBox.Value = Math.Clamp(s.PacketSize, 512, 1460);
         BypassProxySwitch.IsOn = s.BypassLocalProxy;
@@ -915,8 +915,8 @@ public sealed partial class SettingsPage : Page
             ("Set_AudioStereo", "0"), ("Set_Audio51", "1"), ("Set_Audio71", "2"));
 
         RowSignalingServer.Title = LocalizationService.GetString("Set_SignalingServer");
-        RowSignalingServer.Description = LocalizationService.GetString("Set_SignalingServerDesc");
-        SignalingServerBox.PlaceholderText = OsmiumSettings.FixedSignalingServerUrl;
+        RowSignalingServer.Description = App.Engine.SettingsService.Settings.SignalingServerUrl;
+        ServerSelectionButton.Content = LocalizationService.GetString("ServerPlan_Change");
         RowBypassProxy.Title = LocalizationService.GetString("Set_BypassProxy");
         RowConnectionMode.Title = LocalizationService.GetString("Set_ConnectionMode");
         RowConnectionMode.Description = LocalizationService.GetString("Set_ConnectionModeDesc");

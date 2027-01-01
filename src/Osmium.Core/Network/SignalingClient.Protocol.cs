@@ -219,6 +219,7 @@ public sealed partial class SignalingClient : IDisposable
                         _rejectedAuthDeviceId = string.Empty;
                     }
 
+                    CertificateIssue = null;
                     LastError = string.Empty;
                     Interlocked.Exchange(ref _consecutiveFailures, 0);
                     CompletePendingPong(true);
@@ -1174,6 +1175,7 @@ public sealed partial class SignalingClient : IDisposable
 
         if (_isTransportRegistered && State != SignalingConnectionState.Connected)
         {
+            CertificateIssue = null;
             LastError = string.Empty;
             SetState(SignalingConnectionState.Connected, $"Connected ({ObservedPublicIp})");
         }
@@ -1383,6 +1385,7 @@ public sealed partial class SignalingClient : IDisposable
         while (!ct.IsCancellationRequested)
         {
             int heartbeatAborted = 0;
+            ServerFailure? certificateFailure = null;
             HttpsSignalChannel? activeWs = null;
             Registration? registration = null;
 
@@ -1438,6 +1441,13 @@ public sealed partial class SignalingClient : IDisposable
                         ResolvedServerIp = ((IPEndPoint?)socket.RemoteEndPoint)?.Address.ToString() ?? string.Empty;
                         return new NetworkStream(socket, ownsSocket: true);
                     }
+                };
+                ipv4Handler.SslOptions.RemoteCertificateValidationCallback = (_, certificate, _, errors) =>
+                {
+                    var issue = ServerProbe.CertificateIssue(certificate != null, errors);
+                    if (!issue.HasValue) return true;
+                    certificateFailure = issue;
+                    return false;
                 };
                 using var invoker = new HttpMessageInvoker(ipv4Handler);
                 using var ws = new HttpsSignalChannel(serverUri, invoker);
@@ -1531,6 +1541,7 @@ public sealed partial class SignalingClient : IDisposable
 
                 if (Volatile.Read(ref heartbeatAborted) == 0 && registration?.Failure == null)
                 {
+                    CertificateIssue = certificateFailure ?? ServerProbe.CertificateIssue(ex);
                     LastError = ex.Message;
                     int failures = RecordFailure(SignalingConnectionState.Error, ex.Message);
                     _log.Warn($"Signaling connection error ({failures}/{OfflineFailureThreshold}): {ex.Message}");
@@ -1552,6 +1563,7 @@ public sealed partial class SignalingClient : IDisposable
 
             if (registration?.Failure is { } failure)
             {
+                CertificateIssue = null;
                 LastError = failure;
                 RecordFailure(SignalingConnectionState.Error, failure);
                 // A network notification must not bypass server cooldowns.

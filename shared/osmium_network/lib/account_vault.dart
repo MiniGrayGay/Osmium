@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'device_secrets.dart';
 import 'account_session.dart';
+import 'official_servers.dart';
 
 typedef _Data = Map<String, dynamic>;
 
@@ -76,8 +77,14 @@ class AccountVault {
   static List<_Data> _saved(_Data data) =>
       ((data[_others] as List?) ?? const []).whereType<_Data>().toList();
 
+  static String _origin(_Data data) {
+    final value = data[_server];
+    if (value == null || value == '') return OfficialServers.optimized;
+    return value is String ? value : '';
+  }
+
   static bool _matches(_Data data, String server, String id) =>
-      data[_server] == server && data['user_id'] == id;
+      OfficialServers.sameService(_origin(data), server) && data['user_id'] == id;
 
   Future<_Data?> loadActive() async {
     final data = await _read();
@@ -89,10 +96,11 @@ class AccountVault {
   Future<List<SavedAccount>> list(String server, _Data? current) async {
     final saved = _saved(await _read());
     return [
-      if (current != null && !_expired(current))
+      if (current != null && OfficialServers.sameService(_origin(current), server) && !_expired(current))
         SavedAccount._(current, current: true),
       for (final entry in saved)
-        if (entry[_server] == server && entry['user_id'] != current?['user_id'])
+        if (OfficialServers.sameService(_origin(entry), server) &&
+            entry['user_id'] != current?['user_id'])
           SavedAccount._(entry),
     ];
   }
@@ -123,8 +131,9 @@ class AccountVault {
     required bool Function() stillCurrent,
   }) => _serial(() async {
     final old = await _read();
-    final origin = old[_server] as String? ?? server;
-    final prior = origin == server ? old['stoken'] : null;
+    final origin = _origin(old);
+    final sameServer = OfficialServers.sameService(origin, server);
+    final prior = sameServer ? old['stoken'] : null;
     if (!stillCurrent() || prior != expectedToken) {
       throw StateError('Session changed');
     }
@@ -145,10 +154,10 @@ class AccountVault {
           (id is String && _matches(row, origin, id)) ||
           (next != null && _matches(row, server, next['user_id'] as String)),
     );
-    if ((remember || origin != server) &&
+    if ((remember || !sameServer) &&
         id is String &&
         id.isNotEmpty &&
-        (origin != server || next?['user_id'] != id) &&
+        (!sameServer || next?['user_id'] != id) &&
         old['locked'] != true &&
         !_expired(old)) {
       saved.insert(0, {

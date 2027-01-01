@@ -18,7 +18,7 @@ bool Allowed(const char* url) {
       (g_uri_get_port(uri) != -1 && g_uri_get_port(uri) != 443)) return false;
   const auto* host = g_uri_get_host(uri);
   if (!host) return false;
-  for (const auto* domain : {"feedback.osmium.org.cn", "web.osmium.org.cn", "api.osmium.org.cn",
+  for (const auto* domain : {"feedback.osmium.org.cn", "web.osmium.org.cn", "api.osmium.org.cn", "api.osmiumremote.org",
                              "github.com", "login.microsoftonline.com", "login.live.com", "accounts.google.com",
                              "appleid.apple.com", "account.apple.com", "graph.qq.com", "open.weixin.qq.com",
                              "xui.ptlogin2.qq.com", "geetest.com", "geevisit.com", "gsensebot.com"}) {

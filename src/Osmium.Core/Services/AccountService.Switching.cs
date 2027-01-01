@@ -23,7 +23,7 @@ public sealed partial class AccountService
         if (_settings.IsServiceHostMode) return [];
         lock (_sessionLock)
         {
-            var origin = GetServiceBaseUri().AbsoluteUri;
+            var origin = AccountOrigin;
             var rows = new List<SavedAccountInfo>();
             if (IsLoggedIn)
                 rows.Add(new(_userId, _username, EmailHint(_email), _avatarData, true, false));
@@ -42,7 +42,7 @@ public sealed partial class AccountService
         lock (_sessionLock)
         {
             if (userId == _userId) return false;
-            var origin = GetServiceBaseUri().AbsoluteUri;
+            var origin = AccountOrigin;
             var remaining = _savedAccounts.Where(a => a.Origin != origin || a.UserId != userId).ToList();
             if (remaining.Count == _savedAccounts.Count) return false;
             PersistAccounts(AccountSnapshot(), remaining);
@@ -79,7 +79,7 @@ public sealed partial class AccountService
         {
             lock (_sessionLock)
             {
-                var origin = GetServiceBaseUri().AbsoluteUri;
+                var origin = AccountOrigin;
                 var remaining = OtherAccounts(origin, null);
                 PersistAccounts(new AccountPersistedSession { ServiceUrl = origin }, remaining);
                 _savedAccounts = remaining;
@@ -111,7 +111,7 @@ public sealed partial class AccountService
             lock (_sessionLock)
             {
                 if (generation != _loginGeneration || origin != GetServiceBaseUri()) return AccountChangeResult.Busy;
-                row = _savedAccounts.FirstOrDefault(e => e.Origin == origin.AbsoluteUri && e.UserId == userId);
+                row = _savedAccounts.FirstOrDefault(e => e.Origin == AccountOrigin && e.UserId == userId);
                 if (row == null || Expired(row) || row.DeviceId != deviceId) return AccountChangeResult.Expired;
             }
 
@@ -141,7 +141,7 @@ public sealed partial class AccountService
                     data.AccountStatus != "active" || string.IsNullOrWhiteSpace(data.Ltoken) || data.ExpiresIn <= 30)
                     return AccountChangeResult.Unavailable;
                 if (Expired(row)) return AccountChangeResult.Expired;
-                var remaining = OtherAccounts(origin.AbsoluteUri, userId);
+                var remaining = OtherAccounts(AccountOrigin, userId);
                 PersistAccounts(new AccountPersistedSession
                 {
                     ServiceUrl = row.Origin,

@@ -144,6 +144,30 @@ public partial class App : Application
         }
         Engine = new EngineService();
         LocalizationService.Initialize(Engine.SettingsService.Settings.Language);
+        if (!NeedsServerSelection) InitializeEngine();
+
+        if (Engine.SettingsService.Settings.UiTheme == AppThemePreference.Light)
+            RequestedTheme = ApplicationTheme.Light;
+        else if (Engine.SettingsService.Settings.UiTheme == AppThemePreference.Dark)
+            RequestedTheme = ApplicationTheme.Dark;
+
+        try
+        {
+            var appInstance = AppInstance.GetCurrent();
+            appInstance.Activated += App_Activated;
+        }
+        catch
+        {
+        }
+    }
+
+    private static bool NeedsServerSelection =>
+        Engine.SettingsService.Settings.ServerSelectionPending &&
+        string.IsNullOrWhiteSpace(Engine.SettingsService.Settings.SignalingServerOverride) &&
+        !Engine.AccountService.IsLoggedIn;
+
+    private void InitializeEngine()
+    {
         try
         {
             Engine.Signaling.RemoteUpdateRequested = QueueRemoteUpdate;
@@ -161,24 +185,11 @@ public partial class App : Application
         Engine.Coordinator.Localizer = (key, args) => LocalizationService.Format(key, args);
         Engine.AccountService.Localizer = (key, args) => LocalizationService.Format(key, args);
         CrashReports.Start(Engine.AccountService);
-
-        if (Engine.SettingsService.Settings.UiTheme == AppThemePreference.Light)
-            RequestedTheme = ApplicationTheme.Light;
-        else if (Engine.SettingsService.Settings.UiTheme == AppThemePreference.Dark)
-            RequestedTheme = ApplicationTheme.Dark;
-
-        try
-        {
-            var appInstance = AppInstance.GetCurrent();
-            appInstance.Activated += App_Activated;
-        }
-        catch
-        {
-        }
     }
 
     private void App_Activated(object? sender, AppActivationArguments e)
     {
+        if (MainWindowInstance == null && ServerSelectionWindow.TryActivate()) return;
         MainWindowInstance?.DispatcherQueue?.TryEnqueue(() =>
         {
             MainWindowInstance?.RestoreFromTray();
@@ -197,6 +208,20 @@ public partial class App : Application
             LaunchStartupUpdate(offer);
             return;
         }
+        if (NeedsServerSelection)
+        {
+            ServerSelectionWindow.Open(initial: true, saved: () =>
+            {
+                InitializeEngine();
+                OpenMainWindow(fromSelection: true);
+            });
+            return;
+        }
+        OpenMainWindow();
+    }
+
+    private void OpenMainWindow(bool fromSelection = false)
+    {
         Helpers.StartupHelper.SyncExecutablePathIfEnabled();
         CrashReports.TrackView(typeof(MainWindow), CrashUiAction.Creating);
         var window = new MainWindow();
@@ -220,6 +245,7 @@ public partial class App : Application
             Engine.Coordinator.RemoteSessionStateChanged -= OnRemoteSessionStateChanged;
             StopUpdateAnnouncements();
             StopMessageCenter(window);
+            ServerSelectionWindow.Dismiss();
             CloseAllRemoteWindows();
 
             Engine.Dispose();
@@ -240,7 +266,18 @@ public partial class App : Application
             CrashReports.TrackView(typeof(MainWindow), CrashUiAction.Activated);
         }
 
-        if (Program.InitialProtocolUri is { } initialUri)
+        var activation = Program.InitialProtocolUri;
+        if (fromSelection)
+        {
+            if (Osmium.Core.Network.OfficialServers.IsOfficial(s.SignalingServerUrl))
+                activation ??= ProtocolActivationHandoff.Peek()?.Uri;
+            else
+            {
+                activation = null;
+                ProtocolActivationHandoff.Clear();
+            }
+        }
+        if (activation is { } initialUri)
         {
             // Route cold-start links independently of splash and tray branches.
             MainWindowInstance.DispatcherQueue.TryEnqueue(() =>

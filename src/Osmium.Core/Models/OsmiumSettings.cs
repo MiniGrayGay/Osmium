@@ -304,7 +304,7 @@ public sealed class OsmiumSettings : IJsonOnDeserializing
     public List<PortMappingRule> PortMappingRules { get; set; } = [];
     public int ParallelFileTransfers { get; set; } = 3;
 
-    public const string FixedSignalingServerUrl = "https://api.osmium.org.cn";
+    public const string FixedSignalingServerUrl = OfficialServers.Optimized;
     public const int MinStreamFps = 10;
     public const int DefaultStreamWidth = 1920;
     public const int DefaultStreamHeight = 1080;
@@ -320,6 +320,8 @@ public sealed class OsmiumSettings : IJsonOnDeserializing
         int fps = preference == FollowHostFps ? hostHz : preference;
         return Math.Clamp(fps > 0 ? fps : 60, MinStreamFps, MaxStreamFps);
     }
+
+    public bool ServerSelectionPending { get; set; }
 
     public string SignalingServerOverride
     {

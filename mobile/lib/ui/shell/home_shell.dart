@@ -7,6 +7,8 @@ import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
 import 'package:osmium_network/account_session.dart';
+import 'package:osmium_network/server_probe.dart';
+import 'package:osmium_mobile/ui/me/server_selection_page.dart';
 
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
 import 'package:osmium_mobile/core/mobile_platform.dart';
@@ -162,7 +164,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
       );
     }
     _unreachableSub = app.serverUnreachable.listen((_) {
-      if (mounted) setState(() => _unreachableVisible = true);
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true || _unreachableVisible) return;
+      setState(() => _unreachableVisible = true);
     });
     _deepLinkSub = bridge.deepLinks.listen((link) {
       unawaited(_handleExternalDeepLink(link));
@@ -767,22 +770,42 @@ class _HomeShellState extends ConsumerState<HomeShell>
             MiuixOverlayDialog(
               show: _unreachableVisible,
               title: context.l10n.serverUnreachableTitle,
+              summary: switch (ref.read(appControllerProvider).signaling.certificateIssue) {
+                ServerFailure.cert => context.l10n.serverPlanCertHelp,
+                ServerFailure.hostMismatch => context.l10n.serverPlanMismatchHelp,
+                ServerFailure.tls => context.l10n.serverPlanUnsafe,
+                _ => context.l10n.serverPlanNetworkHelp,
+              },
               onDismissRequest: _dismissUnreachable,
-              content: Row(
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: MiuixTextButton(
-                      context.l10n.actionCancel,
-                      onPressed: _dismissUnreachable,
-                    ),
+                  MiuixTextButton(
+                    context.l10n.serverPlanChange,
+                    onPressed: () {
+                      _dismissUnreachable();
+                      ServerSelectionPage.open(context);
+                    },
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: MiuixTextButton(
-                      context.l10n.actionRetry,
-                      onPressed: _retrySignaling,
-                      colors: MiuixButtonDefaults.buttonColorsPrimary(context),
-                    ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: MiuixTextButton(
+                          context.l10n.actionCancel,
+                          onPressed: _dismissUnreachable,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: MiuixTextButton(
+                          context.l10n.actionRetry,
+                          onPressed: _retrySignaling,
+                          colors: MiuixButtonDefaults.buttonColorsPrimary(context),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

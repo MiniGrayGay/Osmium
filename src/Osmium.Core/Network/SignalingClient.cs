@@ -903,6 +903,9 @@ public sealed partial class SignalingClient : IDisposable
         private set;
     } = string.Empty;
 
+    public ServerFailure? CertificateIssue { get; private set; }
+    public bool ServerUnreachable => Volatile.Read(ref _consecutiveFailures) >= OfflineFailureThreshold;
+
     public string LastError
     {
         get;
@@ -1019,6 +1022,8 @@ public sealed partial class SignalingClient : IDisposable
         {
             ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
             StopInternal(resetState: false);
+            CertificateIssue = null;
+            Interlocked.Exchange(ref _consecutiveFailures, 0);
             _serverUrl = NormalizeServerUrl(serverUrl);
             _deviceId = deviceId;
             if (deviceSecret != null) _deviceSecret = deviceSecret;

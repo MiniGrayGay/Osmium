@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:osmium_network/official_servers.dart';
+import 'package:osmium_network/server_probe.dart';
 import 'package:osmium_network/https_channel.dart';
 import 'package:osmium_network/mainland_p2p_monitor.dart';
 import 'package:flutter/foundation.dart' show listEquals;
@@ -424,6 +426,9 @@ class SignalingClient {
   bool _awaitingPong = false;
   int _socketEpoch = 0;
   int _reconnectAttempt = 0;
+  ServerFailure? _certificateIssue;
+  ServerFailure? get certificateIssue => _certificateIssue;
+
   int _failures = 0;
   int _lastSignalingRttMs = 0;
   DateTime _lastServerActivityAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -601,11 +606,9 @@ class SignalingClient {
     final trimmed = raw?.trim() ?? '';
     if (trimmed.isEmpty) return '';
     final normalized = normalizeServerUrl(trimmed);
-    if (normalized.toLowerCase() ==
-        OsmiumConstants.defaultSignalingUrl.toLowerCase()) {
-      return '';
-    }
-    return normalized;
+    final official = OfficialServers.official(normalized);
+    if (official == OfficialServers.optimized) return '';
+    return official ?? normalized;
   }
 
   static bool isValidServerOverride(String? raw) {
@@ -637,6 +640,7 @@ class SignalingClient {
     _accountAuthenticated = false;
     _awaitingPong = false;
     _reconnectAttempt = 0;
+    _certificateIssue = null;
     _failures = 0;
     _heartbeatTimer?.cancel();
     _reconnectTimer?.cancel();
@@ -665,6 +669,7 @@ class SignalingClient {
     _ltoken = ltoken ?? '';
     _running = true;
     _reconnectAttempt = 0;
+    _certificateIssue = null;
     _failures = 0;
     _connect();
   }
@@ -704,6 +709,7 @@ class SignalingClient {
   void retryNow() {
     if (!_running || _connecting) return;
     _reconnectAttempt = 0;
+    _certificateIssue = null;
     _failures = 0;
     if (_state != SignalingConnectionState.disconnected) return;
     _connect();
@@ -1005,8 +1011,9 @@ class SignalingClient {
           if (!identical(_ws, ws) || epoch != _socketEpoch) return;
           _onMessage(raw);
         },
-        onError: (_) {
+        onError: (Object error) {
           if (!identical(_ws, ws) || epoch != _socketEpoch) return;
+          _certificateIssue = ServerProbe.certificateIssue(error);
           _handleSocketLost(ws);
         },
         onDone: () {
@@ -1015,8 +1022,9 @@ class SignalingClient {
         },
         cancelOnError: true,
       );
-    } catch (_) {
+    } catch (error) {
       if (epoch == _socketEpoch) {
+        _certificateIssue = ServerProbe.certificateIssue(error);
         _connecting = false;
         _scheduleReconnect();
       }
@@ -1198,6 +1206,7 @@ class SignalingClient {
             root['accountAuthenticated'] == true &&
             (_authenticatedUserId == null || deviceListOwner == null ||
                 _authenticatedUserId == deviceListOwner!()?.userId);
+        _certificateIssue = null;
         _failures = 0;
         _registerTimer?.cancel();
         if (root['stunHost'] is String &&

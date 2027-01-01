@@ -7,6 +7,228 @@ import 'app_localizations.dart';
 
 /// The translations for English (`en`).
 class AppLocalizationsEn extends AppLocalizations {
+  @override
+  String get serverPlanCert => "Untrusted certificate";
+
+  @override
+  String get serverPlanHostMismatch => "Certificate hostname mismatch";
+
+  @override
+  String get serverPlanCertHelp => "SSL certificate verification failed (code -5). A campus, workplace or public Wi-Fi gateway may have replaced the certificate. Sign in to the network, check your clock and proxy settings, or try a trusted network.";
+
+  @override
+  String get serverPlanMismatchHelp => "The certificate does not match the server name (code -5). A campus sign-in page or gateway may be interfering. Sign in to the network, check DNS and proxy settings, or try a trusted network.";
+
+  @override
+  String get serverPlanPortalHelp => "This network may require sign-in. Complete it in system network settings, then try again.";
+
+  @override
+  String get serverPlanNetworkHelp => "Cannot reach the current server. Try again or choose another server.";
+
+  @override
+  String get serverPlanTryAgain => "Retry";
+
+  @override
+  String get serverPlanRestricted => "Network access";
+
+  @override
+  String get serverPlanRestrictedBody => "International routes may be restricted on this network. Complete network sign-in or contact the network administrator. Security checks still apply if you continue.";
+
+  @override
+  String get serverPlanUnsafe => "Unable to verify the connection. Check the system clock, network sign-in and certificate settings, or try a trusted network.";
+
+  @override
+  String get serverPlanVerify => "Unexpected service response";
+
+  @override
+  String get serverPlanRegionMismatch => "IPv4 and IPv6 use different network regions.";
+
+  @override
+  String get serverPlanLimited => "Restricted network mode";
+
+  @override
+  String get serverPlanRules => "Copy direct routing domain";
+
+  @override
+  String get serverPlanNever => "Diagnostics stay on this page. Your proxy settings will not change.";
+
+  @override
+  String get serverPlanClosed => "Close";
+
+  @override
+  String get serverPlanUnknownDelay => "Unavailable";
+
+  @override
+  String get serverPlanTitle => "Choose a server";
+
+  @override
+  String get serverPlanSubtitle => "Both official servers share your account and devices. Switch anytime in Settings.";
+
+  @override
+  String get serverPlanOptimized => "Mainland China & Global";
+
+  @override
+  String get serverPlanInternational => "International";
+
+  @override
+  String get serverPlanOptimizedDetail => "Mainland China CDN with enhanced routes for Hong Kong, Macao and parts of Asia Pacific, excluding Taiwan.";
+
+  @override
+  String get serverPlanInternationalDetail => "Optimized for Asia Pacific including Taiwan, the western US and Europe. No mainland China CDN.";
+
+  @override
+  String get serverPlanSelect => "Select server";
+
+  @override
+  String get serverPlanCurrent => "In use";
+
+  @override
+  String get serverPlanChange => "Switch server";
+
+  @override
+  String get serverPlanCustom => "Custom address";
+
+  @override
+  String get serverPlanCustomTitle => "Custom server";
+
+  @override
+  String get serverPlanCustomHint => "Enter a trusted HTTPS address or domain. A separate sign-in is required for private servers.";
+
+  @override
+  String get serverPlanInvalidAddress => "Enter a valid HTTPS server address.";
+
+  @override
+  String get serverPlanResponse => "API latency";
+
+  @override
+  String get serverPlanChecking => "Comparing routes";
+
+  @override
+  String get serverPlanCheckingShort => "Connecting";
+
+  @override
+  String get serverPlanRetry => "Check again";
+
+  @override
+  String get serverPlanDetails => "Network diagnostics";
+
+  @override
+  String get serverPlanHide => "Hide diagnostics";
+
+  @override
+  String get serverPlanCopy => "Copy results";
+
+  @override
+  String get serverPlanCopied => "Copied";
+
+  @override
+  String get serverPlanSamples => "Successful requests";
+
+  @override
+  String get serverPlanFirst => "First response";
+
+  @override
+  String get serverPlanLocal => "Network region estimate";
+
+  @override
+  String get serverPlanVotes => "Responding sources";
+
+  @override
+  String get serverPlanGateway => "Region seen by the server";
+
+  @override
+  String get serverPlanMainland => "Mainland China";
+
+  @override
+  String get serverPlanHongKongMacau => "Hong Kong or Macao";
+
+  @override
+  String get serverPlanTaiwan => "Taiwan";
+
+  @override
+  String get serverPlanOther => "Other regions";
+
+  @override
+  String get serverPlanUnknown => "Unknown";
+
+  @override
+  String get serverPlanDns => "DNS lookup failed";
+
+  @override
+  String get serverPlanTimeout => "Connection timed out";
+
+  @override
+  String get serverPlanTls => "Certificate or TLS error";
+
+  @override
+  String get serverPlanRedirect => "Network sign-in may be required";
+
+  @override
+  String get serverPlanDenied => "Request restricted";
+
+  @override
+  String get serverPlanService => "Service unavailable";
+
+  @override
+  String get serverPlanNetwork => "Connection failed";
+
+  @override
+  String get serverPlanInvalid => "Unexpected response";
+
+  @override
+  String get serverPlanOffline => "Neither server is reachable right now. Try again or save your choice for later.";
+
+  @override
+  String get serverPlanSplit => "The routes use different network exits. Split routing may account for the difference.";
+
+  @override
+  String get serverPlanWarnIntl => "International access";
+
+  @override
+  String get serverPlanWarnIntlBody => "The international server has no mainland China CDN. Connections from mainland China may be slower or less reliable.";
+
+  @override
+  String get serverPlanWarnProxy => "Network routing";
+
+  @override
+  String get serverPlanWarnProxyBody => "Network requests are leaving through different regions. If you use a rule-based proxy, consider adding api.osmium.org.cn to your direct connection list.";
+
+  @override
+  String get serverPlanWarnSlow => "Connection quality";
+
+  @override
+  String get serverPlanWarnSlowBody => "This route is slow or unstable. Sign-in and device list loading may take longer.";
+
+  @override
+  String get serverPlanWarnUnavailable => "Connection unavailable";
+
+  @override
+  String get serverPlanWarnUnavailableBody => "This server is unavailable. The other server is reachable. You can save this choice and try again later.";
+
+  @override
+  String get serverPlanProceed => "Continue";
+
+  @override
+  String get serverPlanBack => "Go back";
+
+  @override
+  String get serverPlanCancel => "Cancel";
+
+  @override
+  String get serverPlanSaveError => "Could not save your server choice. Try again.";
+
+  @override
+  String get serverPlanBusy => "End the remote session before switching servers.";
+
+  @override
+  String get serverPlanPrivacy => "This page checks the network region with several services. Diagnostic results do not include IP addresses.";
+
+  @override
+  String get serverPlanSummary => "Choose an official or custom server";
+
+  @override
+  String get serverPlanMs => "ms";
+
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override

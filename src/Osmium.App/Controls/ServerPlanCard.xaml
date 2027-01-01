@@ -1,0 +1,36 @@
+<UserControl
+    x:Class="Osmium.App.Controls.ServerPlanCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1" CornerRadius="16" Padding="21">
+        <Grid RowSpacing="14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <StackPanel Spacing="3">
+                <TextBlock x:Name="NameLabel" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock x:Name="AddressLabel" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                           TextWrapping="Wrap" FontSize="13" />
+            </StackPanel>
+            <TextBlock x:Name="DescriptionLabel" Grid.Row="1" TextWrapping="Wrap" LineHeight="22"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Grid Grid.Row="2" Padding="0,13,0,0" ColumnSpacing="8" BorderThickness="0,1,0,0"
+                  BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="ResponseLabel" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <TextBlock x:Name="LatencyLabel" Grid.Column="1" FontWeight="SemiBold" VerticalAlignment="Center"
+                           TextWrapping="Wrap" MaxWidth="164" TextAlignment="Right" />
+            </Grid>
+            <Button x:Name="SelectButton" Grid.Row="3" HorizontalAlignment="Stretch" MinHeight="38"
+                    HorizontalContentAlignment="Center" CornerRadius="9" Click="Select_Click" />
+        </Grid>
+    </Border>
+</UserControl>

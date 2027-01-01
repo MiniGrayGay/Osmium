@@ -10,6 +10,7 @@ import 'core/models/osmium_settings.dart';
 import 'ui/session/remote_session_page.dart';
 import 'services/storage/crash_log.dart';
 import 'services/storage/secure_storage_service.dart';
+import 'services/storage/settings_repository.dart';
 import 'services/storage/unattended_host_snapshot.dart';
 import 'state/app_controller.dart';
 import 'ui/session/session_windows.dart';
@@ -60,13 +61,15 @@ Future<void> main(List<String> args) async {
     const Duration(seconds: 2),
     onTimeout: () => null,
   );
+  final chooseServer = !launchMode.isHeadless && session == null &&
+      await SettingsRepository().needsInitialServer();
   runApp(
     ProviderScope(
       overrides: [
         unattendedLaunchModeProvider.overrideWithValue(launchMode),
         savedAccountSessionProvider.overrideWithValue(session),
       ],
-      child: OsmiumMacApp(disableWallpaperTinting: Platform.isLinux),
+      child: OsmiumMacApp(disableWallpaperTinting: Platform.isLinux, chooseServer: chooseServer),
     ),
   );
 }

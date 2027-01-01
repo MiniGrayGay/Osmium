@@ -22,6 +22,7 @@ import '../../session/captcha_webview_page.dart';
 import '../../theme/osmium_mac_theme.dart';
 import '../../widgets/osmium_card.dart';
 import '../../widgets/osmium_dialogs.dart';
+import '../../widgets/server_info_bar.dart';
 import '../account_widgets.dart';
 import '../security_key_dialogs.dart';
 import 'desktop_phone_approval.dart';
@@ -634,6 +635,7 @@ class _AccountAuthState extends ConsumerState<AccountAuthView> {
         final result = snapshot.data;
         final upgradeRequired =
             result?.code == OsmiumErrorCode.versionUnsupported;
+        final certificateFailed = result?.code == OsmiumErrorCode.certificateValidationFailed;
         final canSignIn = ready && !_busy && !upgradeRequired && _service.agreements.accepted;
         final p = result?.data;
         final oauth = [
@@ -647,26 +649,33 @@ class _AccountAuthState extends ConsumerState<AccountAuthView> {
         return SettingsGroup(
           children: [
             if (result?.ok == false)
-              AccountRow(
-                leading: const MacosIcon(
-                  CupertinoIcons.exclamationmark_triangle_fill,
-                  size: 18,
-                  color: OsmiumMacTheme.danger,
-                ),
-                title: upgradeRequired ? context.l10n.clientUpdateRequired : context.l10n.thirdPartySignInIsTemporarilyUnavailable,
-                caption: upgradeRequired
-                    ? result?.message
-                    : context.l10n.alternateSignInHint,
-                trailing: _button(
-                  context.l10n.actionRetry,
-                  snapshot.connectionState == ConnectionState.done
-                      ? () {
-                          final probe = _service.fetchOAuthProviders();
-                          setState(() {
-                            _providers = probe;
-                          });
-                        }
-                      : null,
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: ServerInfoBar(
+                  title: certificateFailed
+                      ? context.l10n.serverPlanCert
+                      : upgradeRequired
+                          ? context.l10n.clientUpdateRequired
+                          : context.l10n.thirdPartySignInIsTemporarilyUnavailable,
+                  message: upgradeRequired || certificateFailed
+                      ? result!.message
+                      : result!.httpStatusCode == 0
+                          ? context.l10n.serverPlanNetworkHelp
+                          : context.l10n.alternateSignInHint,
+                  actions: [
+                    _button(
+                      context.l10n.actionRetry,
+                      snapshot.connectionState == ConnectionState.done
+                          ? () {
+                              final probe = _service.fetchOAuthProviders();
+                              setState(() => _providers = probe);
+                              if (!_service.agreements.accepted) {
+                                unawaited(_service.agreements.load());
+                              }
+                            }
+                          : null,
+                    ),
+                  ],
                 ),
               ),
             for (final m in _Mode.values)

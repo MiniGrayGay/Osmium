@@ -32,6 +32,7 @@ public static class OsmiumErrorCode
     public const int InvalidResponse = -2;
     public const int ParseError = -3;
     public const int UpstreamError = -4;
+    public const int CertificateValidationFailed = -5;
 
     public const int Ok = 0;
     public const int CaptchaRequired = 100;

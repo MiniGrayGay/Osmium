@@ -212,6 +212,8 @@ public sealed partial class AccountService : IDisposable
                         "Password can only be reset once every 24 hours; please try again in {0}", waitText),
             OsmiumErrorCode.ServiceQuotaExceeded or OsmiumErrorCode.ServerMisconfigured or OsmiumErrorCode.InternalError
                 => Tr("Acc_ErrServiceBusy", "Service is temporarily unavailable; please try again later"),
+            OsmiumErrorCode.CertificateValidationFailed
+                => Tr("ServerPlan_CertHelp", OsmiumErrorCode.CertificateValidationFailed.ToString()),
             OsmiumErrorCode.NetworkError
                 => Tr("Acc_ErrNetwork", "Network connection failed; please check your connection"),
             _ when statusCode == 423 => Tr("Acc_ErrLocked", "Account is currently locked"),
@@ -224,6 +226,8 @@ public sealed partial class AccountService : IDisposable
 
     private sealed class RawHttpResponse
     {
+        public ServerFailure? CertificateIssue { get; init; }
+
         public int StatusCode
         {
             get;
@@ -282,7 +286,7 @@ public sealed partial class AccountService : IDisposable
             AgreementsChanged?.Invoke();
 
         return raw.IsNetworkError
-            ? NetworkErrorResult<T>()
+            ? NetworkErrorResult<T>(raw.CertificateIssue)
             : ParseEnvelope<T>(raw.StatusCode, raw.Body, raw.RetryAfter);
     }
 
@@ -322,7 +326,7 @@ public sealed partial class AccountService : IDisposable
 
             if (raw.IsNetworkError)
             {
-                return NetworkErrorResult<T>();
+                return NetworkErrorResult<T>(raw.CertificateIssue);
             }
 
             if (generation != LoginGeneration) return UnauthorizedResult<T>();
@@ -365,9 +369,11 @@ public sealed partial class AccountService : IDisposable
         int maxRetries = retryOnTransientFailure ? TransientRetryDelays.Length : 0;
         for (int attempt = 0; attempt <= maxRetries; attempt++)
         {
+            HttpRequestOptions? requestOptions = null;
             try
             {
                 using var req = requestFactory();
+                requestOptions = req.Options;
                 long mailGeneration = LoginGeneration;
                 using var resp = await _httpClient.SendAsync(req, cancellationToken);
                 string body = await resp.Content.ReadAsStringAsync(cancellationToken);
@@ -390,6 +396,14 @@ public sealed partial class AccountService : IDisposable
                     Body = body,
                     RetryAfter = GetRetryAfter(resp.Headers)
                 };
+            }
+            catch (HttpRequestException) when (requestOptions != null && requestOptions.TryGetValue(CertificateFailure, out var failure))
+            {
+                return new RawHttpResponse { IsNetworkError = true, CertificateIssue = failure };
+            }
+            catch (HttpRequestException error) when (ServerProbe.CertificateIssue(error) is { } issue)
+            {
+                return new RawHttpResponse { IsNetworkError = true, CertificateIssue = issue };
             }
             catch (HttpRequestException) when (attempt < maxRetries)
             {
@@ -417,11 +431,12 @@ public sealed partial class AccountService : IDisposable
     private static TimeSpan? GetRetryAfter(HttpResponseHeaders headers)
         => headers.RetryAfter?.Delta ?? (headers.RetryAfter?.Date - DateTimeOffset.UtcNow);
 
-    private static AccountApiResult<T> NetworkErrorResult<T>() => new()
+    private static AccountApiResult<T> NetworkErrorResult<T>(ServerFailure? issue = null) => new()
     {
         Ok = false,
         HttpStatusCode = 0,
-        Code = OsmiumErrorCode.NetworkError
+        Code = issue is ServerFailure.Cert or ServerFailure.HostMismatch
+            ? OsmiumErrorCode.CertificateValidationFailed : OsmiumErrorCode.NetworkError
     };
 
     private static AccountApiResult<T> UnauthorizedResult<T>() => new()
@@ -620,9 +635,15 @@ public sealed partial class AccountService : IDisposable
 
             var session = JsonSerializer.Deserialize<AccountPersistedSession>(json, JsonOptions);
             if (session == null) return;
-            if (!_settings.IsServiceHostMode) _savedAccounts = session.SavedAccounts ?? [];
-            if (!string.IsNullOrEmpty(session.ServiceUrl) && session.ServiceUrl != GetServiceBaseUri().AbsoluteUri)
-                return;
+            if (!_settings.IsServiceHostMode)
+            {
+                _savedAccounts = session.SavedAccounts ?? [];
+                foreach (var entry in _savedAccounts)
+                    entry.Origin = OfficialServers.AccountOrigin(entry.Origin);
+                _savedAccounts = _savedAccounts.DistinctBy(entry => (entry.Origin, entry.UserId)).ToList();
+            }
+            var source = string.IsNullOrEmpty(session.ServiceUrl) ? OfficialServers.Optimized : session.ServiceUrl;
+            if (OfficialServers.AccountOrigin(source) != AccountOrigin) return;
             _boundDeviceId = session.DeviceId ?? string.Empty;
             _userId = session.UserId ?? string.Empty;
             _hasEmail = session.HasEmail ?? true;
@@ -650,7 +671,7 @@ public sealed partial class AccountService : IDisposable
 
     private AccountPersistedSession AccountSnapshot() => new()
     {
-        ServiceUrl = GetServiceBaseUri().AbsoluteUri,
+        ServiceUrl = AccountOrigin,
         DeviceId = _boundDeviceId,
         UserId = _userId,
         Email = _email,

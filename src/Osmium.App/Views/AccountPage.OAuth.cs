@@ -42,6 +42,7 @@ public sealed partial class AccountPage : Page
             OpenUrlInSystemBrowser("https://github.com/OsmiumRemote/Osmium/releases/latest");
             return;
         }
+        if (_agreementCertificateError) _ = LoadAgreementsAsync();
         _ = RefreshAuthAvailabilityAsync();
     }
 
@@ -65,19 +66,21 @@ public sealed partial class AccountPage : Page
     {
         if (BtnChooseLogin == null) return;
         bool loggedIn = App.Engine.AccountService.IsLoggedIn;
-        bool showUnavailable = !loggedIn && _oauthDiscovery is { } result &&
-                               (ClientUpdateRequired || !result.Ok || result.Data == null);
+        bool showUnavailable = !loggedIn && (_agreementCertificateError ||
+            _oauthDiscovery is { } result && (ClientUpdateRequired || !result.Ok || result.Data == null));
         AuthApiUnavailableBar.Visibility = showUnavailable ? Visibility.Visible : Visibility.Collapsed;
         AuthApiUnavailableBar.IsOpen = showUnavailable;
         if (showUnavailable)
         {
             AuthApiUnavailableBar.Severity = ClientUpdateRequired ? InfoBarSeverity.Error : InfoBarSeverity.Warning;
+            bool untrusted = _agreementCertificateError ||
+                _oauthDiscovery?.Code == OsmiumErrorCode.CertificateValidationFailed;
             AuthApiUnavailableBar.Title = LocalizationService.GetString(ClientUpdateRequired
                 ? "Acc_ClientUpdateRequiredTitle"
-                : "Acc_AuthServiceUnavailableTitle");
+                : untrusted ? "ServerPlan_Cert" : "Acc_AuthServiceUnavailableTitle");
             AuthApiUnavailableBar.Message = LocalizationService.GetString(ClientUpdateRequired
                 ? "Acc_ErrVersionUnsupported"
-                : "Acc_AuthServiceUnavailableDesc");
+                : untrusted ? "ServerPlan_CertHelp" : "Acc_AuthServiceUnavailableDesc");
         }
 
         BtnRetryAuthApi.Content = LocalizationService.GetString(ClientUpdateRequired

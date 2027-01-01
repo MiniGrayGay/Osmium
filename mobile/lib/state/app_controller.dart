@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:osmium_network/official_servers.dart';
 import 'package:osmium_network/account_vault.dart';
 import 'dart:io';
 
@@ -228,7 +229,7 @@ class AppController extends ChangeNotifier {
     });
 
     _sigUnreachableSub = signaling.unreachableStream.listen((_) {
-      if (_signalingEverConnected || !_unreachableAlertArmed) return;
+      if (!_unreachableAlertArmed || (_signalingEverConnected && signaling.certificateIssue == null)) return;
       _unreachableAlertArmed = false;
       _serverUnreachableCtrl.add(null);
     });
@@ -656,7 +657,11 @@ class AppController extends ChangeNotifier {
         : next.copyWith(signalingServerOverride: normalizedOverride);
     final serverChanged =
         effective.signalingServerUrl != _settings.signalingServerUrl;
-    if (serverChanged && accountService.session != null) {
+    final switchingOfficial = serverChanged &&
+        OfficialServers.isOfficial(_settings.signalingServerUrl) &&
+        OfficialServers.isOfficial(effective.signalingServerUrl);
+    if (serverChanged && !canChangeAccount) return;
+    if (serverChanged && !switchingOfficial && accountService.session != null) {
       final detached = await accountService.accounts.change(
         deviceId: _identity.deviceId,
         allowed: () => true,
@@ -667,13 +672,14 @@ class AppController extends ChangeNotifier {
     _settings = effective;
     LanSocket.setBypassLocalProxy(effective.bypassLocalProxy);
     if (serverChanged) {
-      _resetAccountLists();
+      if (!switchingOfficial) _resetAccountLists();
       accountService.setApiBaseUrl(
         SignalingClient.apiBaseUrlFromSignaling(effective.signalingServerUrl),
       );
       _signalingEverConnected = false;
       _unreachableAlertArmed = true;
       signaling.updateServerUrl(effective.signalingServerUrl);
+      if (switchingOfficial) signaling.updateAuthToken(accountService.currentLtoken);
     }
     notifyListeners();
     await settingsRepo.saveSettings(effective);

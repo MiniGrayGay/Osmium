@@ -105,7 +105,7 @@ public sealed partial class SettingsService
             }
             else
             {
-                Settings = new OsmiumSettings();
+                Settings = new OsmiumSettings { ServerSelectionPending = !HasStoredIdentity };
             }
 
             if (Settings.SettingsSchemaVersion < 3)

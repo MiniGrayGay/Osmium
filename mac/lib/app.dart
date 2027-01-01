@@ -12,17 +12,20 @@ import 'core/strings.dart';
 import 'ui/shell/window_language.dart';
 import 'state/app_controller.dart';
 import 'ui/shell/mac_shell.dart';
+import 'ui/settings/server_selection_page.dart';
 import 'ui/theme/osmium_mac_theme.dart';
 
 class OsmiumMacApp extends ConsumerStatefulWidget {
   const OsmiumMacApp({
     super.key,
     this.disableWallpaperTinting = false,
+    this.chooseServer = false,
     this.sessionPage,
     this.sessionTheme,
   });
 
   final bool disableWallpaperTinting;
+  final bool chooseServer;
   final Widget? sessionPage;
   final ThemePreference? sessionTheme;
 
@@ -33,6 +36,7 @@ class OsmiumMacApp extends ConsumerStatefulWidget {
 class _OsmiumMacAppState extends ConsumerState<OsmiumMacApp>
     with WidgetsBindingObserver {
   bool? _nativeEnglish;
+  bool _serverChosen = false;
   final _crashObserver = CrashNavigationObserver();
   @override
   void initState() {
@@ -130,9 +134,10 @@ class _OsmiumMacAppState extends ConsumerState<OsmiumMacApp>
           ),
         ),
       ),
-      home:
-          widget.sessionPage ??
-          MacShell(disableWallpaperTinting: widget.disableWallpaperTinting),
+      home: widget.sessionPage ??
+          (widget.chooseServer && !_serverChosen && !launchMode.isHeadless
+              ? ServerSelectionPage(onSelected: () => setState(() => _serverChosen = true))
+              : MacShell(disableWallpaperTinting: widget.disableWallpaperTinting)),
     );
   }
 }

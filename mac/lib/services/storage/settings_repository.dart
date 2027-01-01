@@ -103,6 +103,18 @@ class SettingsRepository {
     await prefs.setBool(_kCustomDeviceName, true);
   }
 
+  Future<bool> needsInitialServer() async {
+    final prefs = await _ensurePrefs();
+    return !prefs.containsKey(_kSettings) && !prefs.containsKey(_kDeviceId);
+  }
+
+  Future<bool> saveInitialServer(String override) async {
+    final prefs = await _ensurePrefs();
+    final settings = await loadSettings();
+    final next = settings.copyWith(signalingServerOverride: override);
+    return prefs.setString(_kSettings, jsonEncode(next.toJson()));
+  }
+
   Future<OsmiumSettings> loadSettings() async {
     final prefs = await _ensurePrefs();
     final raw = prefs.getString(_kSettings);

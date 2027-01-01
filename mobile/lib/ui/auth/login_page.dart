@@ -177,7 +177,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final account = ref.read(accountServiceProvider);
     var res = await account.fetchOAuthProviders();
     if (!mounted) return;
-    if (isHarmonyOS && !res.ok && res.httpStatusCode == 0) {
+    if (isHarmonyOS && !res.ok && res.httpStatusCode == 0 &&
+        res.code != OsmiumErrorCode.certificateValidationFailed) {
       await Future<void>.delayed(const Duration(milliseconds: 600));
       if (!mounted) return;
       res = await account.fetchOAuthProviders();
@@ -197,6 +198,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         _authApiFailed = true;
         _oauthProviders = const OAuthProvidersData();
       });
+      if (res.httpStatusCode == 0 && ModalRoute.of(context)?.isCurrent == true) {
+        final certificate = res.code == OsmiumErrorCode.certificateValidationFailed;
+        await showMiuixAlertDialog(
+          context: context,
+          title: certificate ? context.l10n.serverPlanCert : context.l10n.serverUnreachableTitle,
+          message: certificate ? res.message : context.l10n.serverPlanNetworkHelp,
+        );
+      }
     }
   }
 
@@ -1446,9 +1455,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                           children: [
                                             Expanded(
                                               child: MiuixText(
-                                                context
-                                                    .l10n
-                                                    .canTReachTheServerRightNowSoSigningInIsnTPossibl,
+                                                context.l10n.canTReachTheServerRightNowSoSigningInIsnTPossibl,
                                                 style: theme.textStyles.body2,
                                                 color: OsmiumColors.dangerFg(
                                                   isDark,

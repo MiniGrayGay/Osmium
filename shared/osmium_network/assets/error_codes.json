@@ -25,6 +25,7 @@
     {"code":"-2","group":"Local","name":"INVALID_RESPONSE","zh":"收到无效的服务器响应，请检查代理或网关。","en":"Invalid server response. Check your proxy or gateway."},
     {"code":"-3","group":"Local","name":"PARSE_ERROR","zh":"无法解析响应内容，请核对客户端和服务端版本。","en":"Unable to parse the response. Check the app and server versions."},
     {"code":"-4","group":"Local","name":"UPSTREAM_ERROR","zh":"上游服务不可用，请稍后重试。","en":"The upstream service is unavailable. Try again later."},
+    {"code":"-5","group":"Local","name":"CERTIFICATE_VALIDATION_FAILED","zh":"SSL证书校验失败。校园网、单位网络或公共WiFi的网关可能替换了证书。请先完成网络认证，检查系统时间和代理设置，或换用可信网络。","en":"SSL certificate verification failed. A campus, workplace or public Wi-Fi gateway may have replaced the certificate. Sign in to the network, check your system clock and proxy, or try a trusted network."},
     {"code":"UP-001","group":"Local","name":"UPDATE_INCOMPLETE","zh":"更新未完成，请重新启动更新。","en":"The update did not finish. Restart the update."},
     {"code":"0","group":"Progress","name":"OK","zh":"操作成功。","en":"The operation succeeded."},
     {"code":"100","group":"Progress","name":"CAPTCHA_REQUIRED","zh":"需要完成人机验证。","en":"Complete human verification."},

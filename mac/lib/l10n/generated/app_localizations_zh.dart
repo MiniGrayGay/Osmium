@@ -7,6 +7,228 @@ import 'app_localizations.dart';
 
 /// The translations for Chinese (`zh`).
 class AppLocalizationsZh extends AppLocalizations {
+  @override
+  String get serverPlanCert => "证书不受信任";
+
+  @override
+  String get serverPlanHostMismatch => "证书域名不匹配";
+
+  @override
+  String get serverPlanCertHelp => "SSL证书校验失败（错误码-5）。校园网、单位网络或公共WiFi的网关可能替换了证书。请先完成网络认证，检查系统时间和代理设置，或换用可信网络。";
+
+  @override
+  String get serverPlanMismatchHelp => "证书与服务器域名不匹配（错误码-5）。校园网登录页或安全网关可能影响连接。请先完成网络认证，检查DNS和代理设置，或换用可信网络。";
+
+  @override
+  String get serverPlanPortalHelp => "当前网络可能需要先登录。请在系统网络设置中完成认证后重试。";
+
+  @override
+  String get serverPlanNetworkHelp => "无法连接当前服务器，可重试或选择其他入口。";
+
+  @override
+  String get serverPlanTryAgain => "重试";
+
+  @override
+  String get serverPlanRestricted => "网络访问提醒";
+
+  @override
+  String get serverPlanRestrictedBody => "当前网络下，国际线路可能受限。请先完成网络认证，必要时联系网络管理员。继续使用仍须通过安全校验。";
+
+  @override
+  String get serverPlanUnsafe => "暂时无法确认连接安全，请检查系统时间、网络登录和证书设置，或换用可信网络。";
+
+  @override
+  String get serverPlanVerify => "服务响应验证失败";
+
+  @override
+  String get serverPlanRegionMismatch => "IPv4与IPv6的出口地区不同。";
+
+  @override
+  String get serverPlanLimited => "受限网络模式";
+
+  @override
+  String get serverPlanRules => "复制直连域名";
+
+  @override
+  String get serverPlanNever => "网络诊断只在此页面显示，不会修改代理设置。";
+
+  @override
+  String get serverPlanClosed => "关闭";
+
+  @override
+  String get serverPlanUnknownDelay => "暂无数据";
+
+  @override
+  String get serverPlanTitle => "选择服务器";
+
+  @override
+  String get serverPlanSubtitle => "两个官方入口共享账户和设备，稍后可在设置中切换。";
+
+  @override
+  String get serverPlanOptimized => "中国大陆兼全球优化";
+
+  @override
+  String get serverPlanInternational => "国际服务器";
+
+  @override
+  String get serverPlanOptimizedDetail => "提供中国大陆CDN加速，重点优化香港、澳门及部分亚太地区，不含台湾。";
+
+  @override
+  String get serverPlanInternationalDetail => "重点优化亚太地区（含台湾）、美国西部和欧洲，不提供中国大陆CDN加速。";
+
+  @override
+  String get serverPlanSelect => "选择此服务器";
+
+  @override
+  String get serverPlanCurrent => "正在使用";
+
+  @override
+  String get serverPlanChange => "切换服务器";
+
+  @override
+  String get serverPlanCustom => "自定义地址";
+
+  @override
+  String get serverPlanCustomTitle => "自定义服务器";
+
+  @override
+  String get serverPlanCustomHint => "请输入可信服务器的HTTPS地址或域名。切换到自建服务器后需单独登录。";
+
+  @override
+  String get serverPlanInvalidAddress => "请输入有效的HTTPS服务器地址。";
+
+  @override
+  String get serverPlanResponse => "API响应";
+
+  @override
+  String get serverPlanChecking => "正在比较线路";
+
+  @override
+  String get serverPlanCheckingShort => "连接中";
+
+  @override
+  String get serverPlanRetry => "重新比较";
+
+  @override
+  String get serverPlanDetails => "网络诊断";
+
+  @override
+  String get serverPlanHide => "收起诊断";
+
+  @override
+  String get serverPlanCopy => "复制结果";
+
+  @override
+  String get serverPlanCopied => "已复制";
+
+  @override
+  String get serverPlanSamples => "成功请求";
+
+  @override
+  String get serverPlanFirst => "首次响应";
+
+  @override
+  String get serverPlanLocal => "网络出口参考";
+
+  @override
+  String get serverPlanVotes => "有效来源";
+
+  @override
+  String get serverPlanGateway => "服务器出口识别";
+
+  @override
+  String get serverPlanMainland => "中国大陆";
+
+  @override
+  String get serverPlanHongKongMacau => "香港或澳门";
+
+  @override
+  String get serverPlanTaiwan => "台湾";
+
+  @override
+  String get serverPlanOther => "其他地区";
+
+  @override
+  String get serverPlanUnknown => "未知";
+
+  @override
+  String get serverPlanDns => "域名解析失败";
+
+  @override
+  String get serverPlanTimeout => "连接超时";
+
+  @override
+  String get serverPlanTls => "证书或安全连接异常";
+
+  @override
+  String get serverPlanRedirect => "网络可能需要登录";
+
+  @override
+  String get serverPlanDenied => "请求受限";
+
+  @override
+  String get serverPlanService => "服务暂不可用";
+
+  @override
+  String get serverPlanNetwork => "连接失败";
+
+  @override
+  String get serverPlanInvalid => "响应异常";
+
+  @override
+  String get serverPlanOffline => "两个入口暂时都无法连接。可重新比较，或先保存选择。";
+
+  @override
+  String get serverPlanSplit => "各线路的网络出口不同，可能与网络分流有关。";
+
+  @override
+  String get serverPlanWarnIntl => "国际服务器访问提醒";
+
+  @override
+  String get serverPlanWarnIntlBody => "国际服务器没有中国大陆CDN加速。在中国大陆网络下，可能出现延迟较高或连接不稳定的情况。";
+
+  @override
+  String get serverPlanWarnProxy => "网络分流提示";
+
+  @override
+  String get serverPlanWarnProxyBody => "网络出口与服务器收到的请求来自不同地区。若您使用规则代理，可将api.osmium.org.cn加入直连列表，减少绕行。";
+
+  @override
+  String get serverPlanWarnSlow => "线路质量提示";
+
+  @override
+  String get serverPlanWarnSlowBody => "此入口响应较慢或连接不稳定，可能影响登录和设备列表加载。";
+
+  @override
+  String get serverPlanWarnUnavailable => "暂时无法连接";
+
+  @override
+  String get serverPlanWarnUnavailableBody => "此入口暂时无法连接，另一个入口可用。您仍可保存此选择，稍后重试。";
+
+  @override
+  String get serverPlanProceed => "继续使用";
+
+  @override
+  String get serverPlanBack => "返回选择";
+
+  @override
+  String get serverPlanCancel => "取消";
+
+  @override
+  String get serverPlanSaveError => "未能保存服务器选择，请重试。";
+
+  @override
+  String get serverPlanBusy => "请在远控会话结束后切换服务器。";
+
+  @override
+  String get serverPlanPrivacy => "打开此页时会向多个网络服务查询出口地区。诊断结果不包含IP地址。";
+
+  @override
+  String get serverPlanSummary => "选择官方入口或配置自建服务器";
+
+  @override
+  String get serverPlanMs => "毫秒";
+
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override

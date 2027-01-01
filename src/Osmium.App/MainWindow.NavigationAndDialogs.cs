@@ -543,6 +543,8 @@ public sealed partial class MainWindow : Window
             _pendingAccountTab = null;
             ap.SelectTab(initialTab);
         }
+        if (ContentFrame.Content is AccountPage accountPage)
+            accountPage.TryHandlePendingLoginTicket();
     }
 
     public void NavigateToSettings(string? initialTab = null)

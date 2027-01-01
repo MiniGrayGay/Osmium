@@ -48,6 +48,8 @@ public partial class App : Application
     private readonly HashSet<string> _handledLoginStates = new(StringComparer.Ordinal);
     private readonly object _remoteWindowsLock = new();
     private readonly object _loginStatesLock = new();
+    private static readonly object _pendingLoginTicketLock = new();
+    private static (string Ticket, string State)? _pendingLoginTicket;
     private int _executingRestart;
 
     public bool IsRemoteControlInProgress =>
@@ -263,9 +265,9 @@ public partial class App : Application
                 window.NavigateToAccount();
                 break;
             case OsmiumUrlRouteKind.Login:
-                window.NavigateToAccount();
                 if (route.Ticket != null && route.State != null && TryUseLoginState(route.State))
-                    _ = ExchangeLoginTicketAsync(route.Ticket, route.State);
+                    QueuePendingLoginTicket(route.Ticket, route.State);
+                window.NavigateToAccount();
                 break;
         }
 
@@ -280,16 +282,27 @@ public partial class App : Application
         }
     }
 
-    private async Task ExchangeLoginTicketAsync(string ticket, string state)
+    internal static void QueuePendingLoginTicket(string ticket, string state)
     {
-        try
+        lock (_pendingLoginTicketLock)
         {
-            await Engine.AccountService.LoginWithTicketAsync(ticket, state).ConfigureAwait(false);
+            _pendingLoginTicket = (ticket, state);
         }
-        catch (Exception error)
+    }
+
+    internal static (string Ticket, string State)? PeekPendingLoginTicket()
+    {
+        lock (_pendingLoginTicketLock)
         {
-            // Never include the ticket or state in diagnostics.
-            Engine.Logging.Warn($"Login ticket exchange failed: {error.GetType().Name}");
+            return _pendingLoginTicket;
+        }
+    }
+
+    internal static void ClearPendingLoginTicket()
+    {
+        lock (_pendingLoginTicketLock)
+        {
+            _pendingLoginTicket = null;
         }
     }
 

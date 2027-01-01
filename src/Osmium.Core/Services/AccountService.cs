@@ -1207,15 +1207,16 @@ public sealed partial class AccountService : IDisposable
             };
         }
 
+        var payload = AccountLoginTicketRequest.Create(
+            ticket,
+            state,
+            _settings.Identity.DeviceId,
+            _settings.Identity.DeviceName,
+            Environment.OSVersion.VersionString,
+            _settings.Identity.DeviceSecret);
+
         var result = await SendAnonymousJsonAsync<AccountLoginSessionData>(HttpMethod.Post,
-            "/api/auth/login/ticket", new
-            {
-                ticket = ticket.Trim(),
-                device_id = _settings.Identity.DeviceId,
-                device_name = _settings.Identity.DeviceName,
-                os_version = Environment.OSVersion.VersionString,
-                device_secret = _settings.Identity.DeviceSecret
-            }, retryOnTransient: false);
+            "/api/auth/login/ticket", payload, retryOnTransient: false);
         if (result.Ok && result.Data != null &&
             !string.IsNullOrWhiteSpace(result.Data.Stoken) &&
             !string.IsNullOrWhiteSpace(result.Data.Ltoken))

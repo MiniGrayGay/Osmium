@@ -7,6 +7,10 @@ type
     ProcessHandle, ThreadHandle: THandle;
     ProcessId, ThreadId: Cardinal;
   end;
+  TSetupIoCounters = record
+    ReadOperations, WriteOperations, OtherOperations: Int64;
+    ReadBytes, WriteBytes, OtherBytes: Int64;
+  end;
 
 var
   FrontendConfirmed: Boolean;
@@ -14,7 +18,15 @@ var
   FrontendPipe: THandle;
   FrontendProcess: TFrontendProcess;
   FrontendCompleted, FrontendRestart, WebViewWarning: Boolean;
-  LastPercentage: Integer;
+  FileSizes: TStringList;
+  InstallFileName: String;
+  InstallFileSize, FileStartBytes, ProgressBytes: Int64;
+  TotalProgress, FilePercent: Integer;
+
+function SetupProcess: THandle;
+  external 'GetCurrentProcess@kernel32.dll stdcall';
+function SetupIoCounters(Process: THandle; var Counters: TSetupIoCounters): Integer;
+  external 'GetProcessIoCounters@kernel32.dll stdcall';
 
 function StartInterface(ApplicationName, CommandLine: String; ProcessAttributes, ThreadAttributes: THandle;
   InheritHandles: Integer; Flags: Cardinal; Environment: THandle; WorkingDirectory: String;
@@ -63,6 +75,11 @@ end;
 
 procedure DisconnectFrontend;
 begin
+  if FileSizes <> nil then
+  begin
+    FileSizes.Free;
+    FileSizes := nil;
+  end;
   if FrontendPipe <> 0 then CloseFrontendHandle(FrontendPipe);
   FrontendPipe := 0;
   if FrontendProcess.ProcessHandle <> 0 then CloseFrontendHandle(FrontendProcess.ProcessHandle);
@@ -74,7 +91,10 @@ var
   Count: Cardinal;
 begin
   if FrontendPipe = 0 then Exit;
-  if WriteFrontend(FrontendPipe, Value, Length(Value) * 2, Count, 0) = 0 then DisconnectFrontend;
+  if WriteFrontend(FrontendPipe, Value, Length(Value) * 2, Count, 0) = 0 then
+    DisconnectFrontend
+  else
+    ProgressBytes := ProgressBytes + Count;
 end;
 
 procedure FinishFrontend;
@@ -306,7 +326,14 @@ begin
     WizardForm.DirEdit.Text := NewPath;
     FrontendFlags := Flags;
     FrontendConfirmed := True;
-    LastPercentage := -1;
+    FileSizes := TStringList.Create;
+    try
+      ExtractTemporaryFile('Osmium.FileSizes');
+      FileSizes.LoadFromFile(ExpandConstant('{tmp}\Osmium.FileSizes'));
+      FileSizes.Sorted := True;
+    except
+      Log('Unable to load installation file sizes: ' + GetExceptionMessage);
+    end;
     Result := True;
     NotifyFrontend('prepare');
   except
@@ -325,15 +352,65 @@ begin
   SelectFrontendTask('autostart', 4);
 end;
 
+procedure ReportInstallFile;
+begin
+  NotifyFrontend('copy:' + IntToStr(TotalProgress) + ':' + IntToStr(FilePercent) + ':' + InstallFileName);
+end;
+
+procedure BeginInstallFile;
+var
+  Path, Root: String;
+  Index: Integer;
+  Counters: TSetupIoCounters;
+begin
+  if (FrontendPipe = 0) or (FileSizes = nil) then Exit;
+  Path := ExpandConstant(CurrentFileName);
+  InstallFileName := ExtractFileName(Path);
+  Root := ExpandConstant('{app}\');
+  if CompareText(Copy(Path, 1, Length(Root)), Root) <> 0 then
+    Root := ExpandConstant('{commonpf64}\{#ServiceFolder}\');
+  Path := Copy(Path, Length(Root) + 1, Length(Path)) + '=';
+  FileSizes.Find(Path, Index);
+  InstallFileSize := 0;
+  if (Index < FileSizes.Count) and (CompareText(Copy(FileSizes[Index], 1, Length(Path)), Path) = 0) then
+    InstallFileSize := StrToInt64Def(Copy(FileSizes[Index], Length(Path) + 1, 20), 0);
+  FilePercent := 0;
+  ReportInstallFile;
+  if (InstallFileSize > 65536) and (SetupIoCounters(SetupProcess, Counters) <> 0) then
+    FileStartBytes := Counters.WriteBytes - ProgressBytes
+  else
+    InstallFileSize := 0;
+end;
+
+procedure EndInstallFile;
+begin
+  if (FrontendPipe = 0) or (InstallFileName = '') then Exit;
+  FilePercent := 100;
+  ReportInstallFile;
+  InstallFileName := '';
+end;
+
 procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
 var
-  Percentage: Integer;
+  Counters: TSetupIoCounters;
+  Position, Percent: Integer;
+  Written: Int64;
 begin
   if (FrontendPipe = 0) or (MaxProgress <= 0) or GServiceInstallAttempted then Exit;
-  Percentage := MulDiv(CurProgress, 100, MaxProgress);
-  if Percentage = LastPercentage then Exit;
-  LastPercentage := Percentage;
-  NotifyFrontend('copy:' + IntToStr(Percentage));
+  Position := MulDiv(CurProgress, 10000, MaxProgress);
+  Percent := FilePercent;
+  if (InstallFileName <> '') and (InstallFileSize > 0) and
+     (SetupIoCounters(SetupProcess, Counters) <> 0) then
+  begin
+    Written := Counters.WriteBytes - ProgressBytes - FileStartBytes;
+    Written := Written - (Written mod 65536);
+    if Written >= InstallFileSize then Percent := 99
+    else if Written > 0 then Percent := (Written * 100) div InstallFileSize;
+  end;
+  if (Position = TotalProgress) and (Percent = FilePercent) then Exit;
+  TotalProgress := Position;
+  FilePercent := Percent;
+  if InstallFileName <> '' then ReportInstallFile;
 end;
 
 function RestoreRemovalInterface(const Dir: String): Boolean;

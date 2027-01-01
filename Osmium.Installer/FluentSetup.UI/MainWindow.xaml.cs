@@ -72,6 +72,7 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) =>
         {
             if (_ready) RootGrid.XamlRoot.Changed -= OnRootChanged;
+            EndFileProgress();
             _closed = true;
             if (!_finished) SendSelection("cancel");
             _pipe.Dispose();

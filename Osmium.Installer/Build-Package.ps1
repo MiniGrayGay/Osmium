@@ -22,6 +22,7 @@ $removal = Join-Path $stage 'Osmium.Remove.exe'
 $list = Join-Path $stage 'Frontend.iss'
 $index = Join-Path $stage 'Frontend.index'
 $frontend = Join-Path $stage 'Frontend.zip'
+$sizes = Join-Path $stage 'Osmium.FileSizes'
 $suffix = if ($Architecture -eq 'arm64') { '_arm64' } else { '' }
 $name = "Osmium_Setup_v$version$suffix.exe"
 $flags = @('/nologo','/optimize+','/target:winexe','/platform:anycpu',"/win32icon:$icon")
@@ -40,7 +41,7 @@ try {
     if ($LASTEXITCODE) { throw 'Compiling the installer launcher failed.' }
     Write-Host "Created $bundle"
 } finally {
-    foreach ($item in @($attributes, $engine, $removal, $list, $index, $frontend)) {
+    foreach ($item in @($attributes, $engine, $removal, $list, $index, $frontend, $sizes)) {
         if (Test-Path -LiteralPath $item -PathType Leaf) { Remove-Item -LiteralPath $item -Force }
     }
     $ui = Join-Path $stage 'NativeUI'

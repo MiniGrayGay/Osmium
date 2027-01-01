@@ -91,7 +91,7 @@ internal static class SetupHost
                 if (engine.HasExited) return;
             updates.EndWaitForConnection(connection);
         }
-        byte[] message = new byte[256];
+        byte[] message = new byte[1024];
         int length;
         while ((length = updates.Read(message, 0, message.Length)) != 0)
         {

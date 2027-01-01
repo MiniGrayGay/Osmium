@@ -29,6 +29,7 @@ $out = (Resolve-Path -LiteralPath $out).ProviderPath.TrimEnd('\')
 $lines = [Collections.Generic.List[string]]::new()
 $index = [Collections.Generic.List[string]]::new()
 $startup = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::OrdinalIgnoreCase)
+$sizes = [Collections.Generic.Dictionary[string,long]]::new([StringComparer]::OrdinalIgnoreCase)
 
 function Add-InterfaceFile([string]$File, [string]$Relative) {
     $dir = Split-Path -Parent $Relative
@@ -38,7 +39,8 @@ function Add-InterfaceFile([string]$File, [string]$Relative) {
     $relativeSource = $Relative
     if ($File -ine (Join-Path $app $Relative)) {
         $relativeSource = 'Installer\' + $Relative
-        $lines.Add(('Source: "' + $File + '"; DestDir: "{app}\' + (Split-Path -Parent $relativeSource) + '"; Flags: ignoreversion'))
+        $lines.Add(('Source: "' + $File + '"; DestDir: "{app}\' + (Split-Path -Parent $relativeSource) + '"; Flags: ignoreversion; BeforeInstall: BeginInstallFile; AfterInstall: EndInstallFile'))
+        $sizes[$relativeSource] = (Get-Item -LiteralPath $File).Length
     }
     $index.Add((Get-FileHash -LiteralPath $File).Hash + '|' + $relativeSource + '|' + $Relative)
     $startup.Add($Relative, $File)
@@ -64,9 +66,26 @@ foreach ($item in Get-ChildItem -LiteralPath $out -Recurse -File) {
 }
 $insights = 'Microsoft.WindowsAppRuntime.Insights.Resource.dll'
 if (!(Test-Path -LiteralPath (Join-Path $out $insights))) { Add-InterfaceFile (Join-Path $app $insights) $insights }
-[IO.File]::WriteAllLines($FileList, $lines, [Text.UTF8Encoding]::new($true))
 $manifest = Join-Path $payload 'Frontend.index'
 [IO.File]::WriteAllLines($manifest, $index, [Text.UTF8Encoding]::new($true))
+foreach ($item in Get-ChildItem -LiteralPath $app -Recurse -File) {
+    $relative = $item.FullName.Substring($app.Length + 1)
+    if ($item.Extension -in '.pdb','.lib','.exp','.xml','.log' -or
+        $relative -match '(^|\\)([^\\]*\.exe\.WebView2|BuildHost-[^\\]*|obj)\\|[\r\n=]' -or
+        ($Architecture -eq 'arm64' -and $relative -like 'drivers\usbip2_ude\*')) { continue }
+    $sizes[$relative] = $item.Length
+}
+foreach ($name in 'Osmium.Remove.exe','Frontend.index') {
+    $sizes["Installer\$name"] = (Get-Item -LiteralPath (Join-Path $payload $name)).Length
+}
+foreach ($name in 'FluentSetup-LICENSE.txt','EatenDLP-LICENSE.txt') {
+    $sizes["licenses\$name"] = (Get-Item -LiteralPath (Join-Path $PSScriptRoot "..\assets\licenses\$name")).Length
+}
+$sizeList = Join-Path $payload 'Osmium.FileSizes'
+$entries = foreach ($pair in $sizes.GetEnumerator()) { $pair.Key + '=' + $pair.Value }
+[IO.File]::WriteAllLines($sizeList, [string[]]$entries, [Text.UTF8Encoding]::new($true))
+$lines.Insert(0, ('Source: "' + $sizeList + '"; DestDir: "{tmp}"; Flags: dontcopy noencryption'))
+[IO.File]::WriteAllLines($FileList, $lines, [Text.UTF8Encoding]::new($true))
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [IO.Compression.ZipFile]::Open((Join-Path $payload 'Frontend.zip'), [IO.Compression.ZipArchiveMode]::Create)
 try {

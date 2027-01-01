@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+umask 077
 
 SUPPORT_DIR="/Library/Application Support/Osmium"
 SNAPSHOT_FILE="${SUPPORT_DIR}/unattended-host.json"
@@ -15,10 +16,29 @@ if [ -z "$CONSOLE_UID" ] || [ -z "$CONSOLE_GID" ] || [ "$CONSOLE_UID" -le 0 ] 2>
   exit 0
 fi
 
-/bin/mkdir -p "$SUPPORT_DIR"
+# The support directory lives under a root-owned parent. Refuse to follow a
+# symlink here even though a non-root console user should not be able to
+# replace the directory entry.
+if [ -L "$SUPPORT_DIR" ]; then
+  exit 0
+fi
+if [ ! -d "$SUPPORT_DIR" ]; then
+  /bin/mkdir -p "$SUPPORT_DIR"
+fi
+if [ -L "$SUPPORT_DIR" ] || [ ! -d "$SUPPORT_DIR" ]; then
+  exit 0
+fi
+
 /usr/sbin/chown "$CONSOLE_UID:$CONSOLE_GID" "$SUPPORT_DIR"
 /bin/chmod 700 "$SUPPORT_DIR"
+
+# The console user owns the directory and can create entries inside it. Use
+# lchown/chmod on the link itself (-h) and skip symlinks so this root helper
+# can never change ownership or mode of a file outside the support directory.
+if [ -L "$SNAPSHOT_FILE" ]; then
+  exit 0
+fi
 if [ -f "$SNAPSHOT_FILE" ]; then
-  /usr/sbin/chown "$CONSOLE_UID:$CONSOLE_GID" "$SNAPSHOT_FILE"
-  /bin/chmod 600 "$SNAPSHOT_FILE"
+  /usr/sbin/chown -h "$CONSOLE_UID:$CONSOLE_GID" "$SNAPSHOT_FILE"
+  /bin/chmod -h 600 "$SNAPSHOT_FILE"
 fi

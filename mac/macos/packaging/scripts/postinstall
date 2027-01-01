@@ -8,7 +8,9 @@ REPAIR_LABEL="com.osmium.osmiumMac.snapshot-repair"
 LOGINWINDOW_PLIST="${LAUNCH_AGENTS_DIR}/${LOGINWINDOW_LABEL}.plist"
 AQUA_PLIST="${LAUNCH_AGENTS_DIR}/${AQUA_LABEL}.plist"
 REPAIR_PLIST="/Library/LaunchDaemons/${REPAIR_LABEL}.plist"
-REPAIR_SCRIPT="/usr/local/libexec/osmium-repair-unattended-host"
+HELPER_DIR="/Library/PrivilegedHelperTools"
+REPAIR_SCRIPT="${HELPER_DIR}/osmium-repair-unattended-host"
+LEGACY_REPAIR_SCRIPT="/usr/local/libexec/osmium-repair-unattended-host"
 SUPPORT_DIR="/Library/Application Support/Osmium"
 SNAPSHOT_FILE="${SUPPORT_DIR}/unattended-host.json"
 
@@ -19,17 +21,27 @@ for plist in "$LOGINWINDOW_PLIST" "$AQUA_PLIST"; do
   fi
 done
 
-if [ -f "$REPAIR_PLIST" ]; then
-  /usr/sbin/chown 0:0 "$REPAIR_PLIST"
-  /bin/chmod 644 "$REPAIR_PLIST"
-fi
-if [ -f "$REPAIR_SCRIPT" ]; then
-  /usr/sbin/chown 0:0 "$REPAIR_SCRIPT"
-  /bin/chmod 755 "$REPAIR_SCRIPT"
-else
-  echo "postinstall: missing snapshot repair helper: $REPAIR_SCRIPT" >&2
+if [ -L "$REPAIR_PLIST" ] || [ ! -f "$REPAIR_PLIST" ]; then
+  echo "postinstall: missing or invalid snapshot repair plist: $REPAIR_PLIST" >&2
   exit 1
 fi
+/usr/sbin/chown 0:0 "$REPAIR_PLIST"
+/bin/chmod 644 "$REPAIR_PLIST"
+
+if [ -L "$HELPER_DIR" ]; then
+  echo "postinstall: refusing symlinked helper directory: $HELPER_DIR" >&2
+  exit 1
+fi
+/bin/mkdir -p "$HELPER_DIR"
+/usr/sbin/chown 0:0 "$HELPER_DIR"
+/bin/chmod 755 "$HELPER_DIR"
+if [ -L "$REPAIR_SCRIPT" ] || [ ! -f "$REPAIR_SCRIPT" ]; then
+  echo "postinstall: missing or invalid snapshot repair helper: $REPAIR_SCRIPT" >&2
+  exit 1
+fi
+/usr/sbin/chown 0:0 "$REPAIR_SCRIPT"
+/bin/chmod 755 "$REPAIR_SCRIPT"
+rm -f "$LEGACY_REPAIR_SCRIPT"
 
 if ! /bin/launchctl bootstrap system "$REPAIR_PLIST" >/dev/null 2>&1; then
   if ! /bin/launchctl print "system/${REPAIR_LABEL}" >/dev/null 2>&1; then
@@ -38,20 +50,26 @@ if ! /bin/launchctl bootstrap system "$REPAIR_PLIST" >/dev/null 2>&1; then
   fi
 fi
 
-/bin/mkdir -p "$SUPPORT_DIR"
-
 CONSOLE_USER="$(stat -f '%Su' /dev/console 2>/dev/null || true)"
 CONSOLE_UID=""
 if [ -n "$CONSOLE_USER" ] && [ "$CONSOLE_USER" != "root" ] && [ "$CONSOLE_USER" != "loginwindow" ]; then
   CONSOLE_UID="$(id -u "$CONSOLE_USER" 2>/dev/null || true)"
 fi
 
+if [ -L "$SUPPORT_DIR" ]; then
+  echo "postinstall: refusing symlinked support directory: $SUPPORT_DIR" >&2
+  exit 1
+fi
+/bin/mkdir -p "$SUPPORT_DIR"
+
 if [ -n "$CONSOLE_UID" ] && [ "$CONSOLE_UID" -gt 0 ] 2>/dev/null; then
   /usr/sbin/chown "${CONSOLE_UID}:0" "$SUPPORT_DIR"
   /bin/chmod 700 "$SUPPORT_DIR"
-  if [ -f "$SNAPSHOT_FILE" ]; then
-    /usr/sbin/chown "${CONSOLE_UID}:0" "$SNAPSHOT_FILE"
-    /bin/chmod 600 "$SNAPSHOT_FILE"
+  if [ -L "$SNAPSHOT_FILE" ]; then
+    rm -f "$SNAPSHOT_FILE"
+  elif [ -f "$SNAPSHOT_FILE" ]; then
+    /usr/sbin/chown -h "${CONSOLE_UID}:0" "$SNAPSHOT_FILE"
+    /bin/chmod -h 600 "$SNAPSHOT_FILE"
   fi
 
   /bin/launchctl bootout "gui/${CONSOLE_UID}/${AQUA_LABEL}" >/dev/null 2>&1 || true
@@ -62,6 +80,12 @@ if [ -n "$CONSOLE_UID" ] && [ "$CONSOLE_UID" -gt 0 ] 2>/dev/null; then
     fi
   fi
 else
+  if [ -L "$SNAPSHOT_FILE" ]; then
+    rm -f "$SNAPSHOT_FILE"
+  elif [ -f "$SNAPSHOT_FILE" ]; then
+    /usr/sbin/chown -h 0:0 "$SNAPSHOT_FILE"
+    /bin/chmod -h 600 "$SNAPSHOT_FILE"
+  fi
   /usr/sbin/chown 0:0 "$SUPPORT_DIR"
   /bin/chmod 700 "$SUPPORT_DIR"
 fi

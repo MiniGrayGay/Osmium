@@ -6,7 +6,7 @@
 	<string>com.osmium.osmiumMac.snapshot-repair</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>/usr/local/libexec/osmium-repair-unattended-host</string>
+		<string>/Library/PrivilegedHelperTools/osmium-repair-unattended-host</string>
 	</array>
 	<key>RunAtLoad</key>
 	<true/>

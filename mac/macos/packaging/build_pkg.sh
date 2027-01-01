@@ -62,7 +62,8 @@ STAGE_SCRIPTS="${WORK_DIR}/scripts"
 COMPONENT_PLIST="${WORK_DIR}/components.plist"
 
 mkdir -p "${STAGE_ROOT}/Applications/Osmium.app/Contents/MacOS" "${STAGE_ROOT}/Library/LaunchAgents" \
-  "${STAGE_ROOT}/Library/LaunchDaemons" "${STAGE_ROOT}/usr/local/bin" "${STAGE_ROOT}/usr/local/libexec" "$STAGE_SCRIPTS"
+  "${STAGE_ROOT}/Library/LaunchDaemons" "${STAGE_ROOT}/Library/PrivilegedHelperTools" \
+  "${STAGE_ROOT}/usr/local/bin" "$STAGE_SCRIPTS"
 ditto "$APP_PATH" "${STAGE_ROOT}/Applications/Osmium.app"
 install -m 755 "$CLI_PATH" "${STAGE_ROOT}/Applications/Osmium.app/Contents/MacOS/osmium-cli"
 ln -s "/Applications/Osmium.app/Contents/MacOS/osmium-cli" "${STAGE_ROOT}/usr/local/bin/osmium-cli"
@@ -70,7 +71,7 @@ ln -s "/Applications/Osmium.app/Contents/MacOS/osmium-cli" "${STAGE_ROOT}/usr/lo
 install -m 644 "$LOGINWINDOW_PLIST" "${STAGE_ROOT}/Library/LaunchAgents/com.osmium.osmiumMac.loginwindow.plist"
 install -m 644 "$AQUA_PLIST" "${STAGE_ROOT}/Library/LaunchAgents/com.osmium.osmiumMac.agent.plist"
 install -m 644 "$SNAPSHOT_REPAIR_PLIST" "${STAGE_ROOT}/Library/LaunchDaemons/com.osmium.osmiumMac.snapshot-repair.plist"
-install -m 755 "$SNAPSHOT_REPAIR_SCRIPT" "${STAGE_ROOT}/usr/local/libexec/osmium-repair-unattended-host"
+install -m 755 "$SNAPSHOT_REPAIR_SCRIPT" "${STAGE_ROOT}/Library/PrivilegedHelperTools/osmium-repair-unattended-host"
 
 install -m 755 "${SCRIPTS_SRC}/preinstall" "${STAGE_SCRIPTS}/preinstall"
 install -m 755 "${SCRIPTS_SRC}/postinstall" "${STAGE_SCRIPTS}/postinstall"
@@ -107,7 +108,7 @@ for expected in \
   "Applications/Osmium.app/Contents/MacOS/osmium-cli" \
   "usr/local/bin/osmium-cli" \
   "Library/LaunchDaemons/com.osmium.osmiumMac.snapshot-repair.plist" \
-  "usr/local/libexec/osmium-repair-unattended-host" \
+  "Library/PrivilegedHelperTools/osmium-repair-unattended-host" \
   "Library/LaunchAgents/com.osmium.osmiumMac.loginwindow.plist" \
   "Library/LaunchAgents/com.osmium.osmiumMac.agent.plist"; do
   if ! printf '%s\n' "$PAYLOAD" | grep -Fq "$expected"; then

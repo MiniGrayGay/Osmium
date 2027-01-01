@@ -135,7 +135,8 @@ class MacOSPackagingContractTests(unittest.TestCase):
         self.assertIn("Contents/MacOS/osmium-cli", pkg)
         self.assertIn("usr/local/bin/osmium-cli", pkg)
         self.assertIn("Library/LaunchDaemons/com.osmium.osmiumMac.snapshot-repair.plist", pkg)
-        self.assertIn("usr/local/libexec/osmium-repair-unattended-host", pkg)
+        self.assertIn("Library/PrivilegedHelperTools/osmium-repair-unattended-host", pkg)
+        self.assertNotIn("usr/local/libexec/osmium-repair-unattended-host", pkg)
         self.assertIn("pkgutil --payload-files", pkg)
 
     def test_first_aqua_login_repairs_snapshot_permissions(self) -> None:
@@ -149,14 +150,24 @@ class MacOSPackagingContractTests(unittest.TestCase):
         self.assertIn("launchctl print", postinstall)
         self.assertIn("launchctl bootout \"system/${REPAIR_LABEL}\"", preinstall)
         self.assertIn("StartInterval", repair_plist)
+        self.assertIn("Library/PrivilegedHelperTools/osmium-repair-unattended-host", repair_plist)
+        self.assertNotIn("/usr/local/libexec", repair_plist)
         self.assertIn("stat -f '%Su' /dev/console", repair_script)
         self.assertIn("chown \"$CONSOLE_UID:$CONSOLE_GID\" \"$SUPPORT_DIR\"", repair_script)
         self.assertIn("chmod 700", repair_script)
+        self.assertIn('[ -L "$SNAPSHOT_FILE" ]', repair_script)
+        self.assertIn("chown -h", repair_script)
+        self.assertIn("chmod -h", repair_script)
+        self.assertNotIn("chown \"$CONSOLE_UID:$CONSOLE_GID\" \"$SNAPSHOT_FILE\"", repair_script)
+        self.assertIn('HELPER_DIR="/Library/PrivilegedHelperTools"', postinstall)
+        self.assertIn("osmium-repair-unattended-host", postinstall)
+        self.assertIn('rm -f "$LEGACY_REPAIR_SCRIPT"', postinstall)
 
         native = (ROOT / "macos" / "Runner" / "OsmiumNativePlugin.swift").read_text(encoding="utf-8")
         self.assertIn("systemServiceSnapshotRepairLabel", native)
         self.assertIn("bootout system/\\(systemServiceSnapshotRepairLabel)", native)
         self.assertIn("systemServiceSnapshotRepairScriptPath", native)
+        self.assertIn("/Library/PrivilegedHelperTools/osmium-repair-unattended-host", native)
 
     def test_workflow_builds_cli_before_signing_dmg_and_pkg(self) -> None:
         workflow = WORKFLOW.read_text(encoding="utf-8")

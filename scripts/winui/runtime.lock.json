@@ -1,0 +1,9 @@
+{
+  "version": "2.7.0",
+  "revision": 1,
+  "source": "1b5b1a0ccc05ce5c8b5931dc303666975b57f498",
+  "sha256": {
+    "x64": "6b3aedfe54c5e9aa85c369681924797fd39c404fbfb64be5e069f0410960dfcd",
+    "arm64": "8e11e5948fb88fec231ffc9c8612e85bb21c185c480b97d08a80b64bd3f0393a"
+  }
+}

@@ -187,12 +187,12 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Cache native WinUI graphics runtime
+      - name: Cache pinned WinUI release
         if: env.BUILD_CONFIGURATION == 'Release'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
-          path: src/Osmium.App/obj/winui-graphics/${{ matrix.rid }}
-          key: winui-graphics-${{ matrix.rid }}-${{ hashFiles('scripts/winui/**', 'src/Osmium.App/Osmium.App.csproj') }}
+          path: src/Osmium.App/obj/winui-graphics/${{ matrix.rid }}/packages
+          key: winui-release-${{ matrix.rid }}-${{ hashFiles('scripts/winui/runtime.lock.json') }}
 
       - name: Configure Windows update trust key
         shell: pwsh

@@ -2,7 +2,7 @@
     <PropertyGroup>
         <OsmiumWinUIGraphics Condition="'$(OsmiumWinUIGraphics)' == '' and '$(Configuration)' == 'Release'">true</OsmiumWinUIGraphics>
         <_UseOsmiumWinUI Condition="'$(OsmiumWinUIGraphics)' == 'true' and '$(DesignTimeBuild)' != 'true' and '$(WindowsAppSDKSelfContained)' == 'true' and '$(OS)' == 'Windows_NT'">true</_UseOsmiumWinUI>
-        <_WinUIGraphicsScript>$(MSBuildThisFileDirectory)Build-WinUIRuntime.ps1</_WinUIGraphicsScript>
+        <_WinUIGraphicsScript>$(MSBuildThisFileDirectory)Get-WinUIRuntime.ps1</_WinUIGraphicsScript>
         <_WinUIGraphicsRoot>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'winui-graphics', '$(RuntimeIdentifier)'))</_WinUIGraphicsRoot>
     </PropertyGroup>
     <Target Name="PrepareOsmiumWinUIRuntime" Condition="'$(_UseOsmiumWinUI)' == 'true'">

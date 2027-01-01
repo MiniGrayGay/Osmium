@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:osmium_mobile/core/models/host_status.dart';
 
 /// Keeps a double click on one host spot.
@@ -203,5 +206,70 @@ class TrackpadPinch {
       for (final (id, x) in [(0, _center.dx - dx), (1, _center.dx + dx)])
         TouchContact(id: id, phase: phase, x: x.clamp(0.0, 1.0), y: _center.dy),
     ]);
+  }
+}
+
+/// Keeps a trackpad scroll going after the fingers lift, slowing down the way
+/// iPadOS does. iPadOS leaves this to the app.
+class ScrollInertia {
+  ScrollInertia(TickerProvider vsync, {required this.onScroll}) {
+    _ticker = vsync.createTicker(_tick);
+  }
+
+  final void Function(Offset delta) onScroll;
+
+  static const _drag = 0.135;
+  static const _minVelocity = 100.0;
+  // Trackpad events of the lifting fingers still trail in for a moment.
+  static const _liftTime = Duration(milliseconds: 100);
+
+  late final Ticker _ticker;
+  VelocityTracker? _tracker;
+  int? _pointer;
+  Offset _direction = Offset.zero;
+  late FrictionSimulation _motion;
+  double _done = 0;
+  Duration _elapsed = Duration.zero;
+
+  /// Takes the scroll's total [pan] so far.
+  void track(int pointer, Offset pan, Duration at) {
+    stop();
+    if (pointer != _pointer || _tracker == null) {
+      _pointer = pointer;
+      _tracker = VelocityTracker.withKind(PointerDeviceKind.trackpad);
+    }
+    _tracker!.addPosition(at, pan);
+  }
+
+  void release(int pointer) {
+    final tracker = _tracker;
+    if (pointer != _pointer || tracker == null) return;
+    _tracker = null;
+    final velocity = tracker.getVelocity().pixelsPerSecond;
+    final speed = velocity.distance;
+    if (speed < _minVelocity) return;
+    _direction = velocity / speed;
+    _motion = FrictionSimulation(_drag, 0, speed);
+    _done = 0;
+    _elapsed = Duration.zero;
+    _ticker.start();
+  }
+
+  /// The pointer moved, so a finger is back on the trackpad.
+  void interrupt() {
+    if (_elapsed > _liftTime) stop();
+  }
+
+  void stop() => _ticker.stop();
+
+  void dispose() => _ticker.dispose();
+
+  void _tick(Duration elapsed) {
+    _elapsed = elapsed;
+    final t = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+    final distance = _motion.x(t);
+    onScroll(_direction * (distance - _done));
+    _done = distance;
+    if (_motion.dx(t) < _minVelocity) stop();
   }
 }

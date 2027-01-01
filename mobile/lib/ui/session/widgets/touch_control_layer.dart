@@ -262,6 +262,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
     onEnd: () => _input.release(_trackpadDragOwner),
   );
   final Object _trackpadDragOwner = Object();
+  late final ScrollInertia _inertia;
   late final TrackpadPinch _pinch = TrackpadPinch(
     send: (contacts) => widget.controller.sendTouch(contacts),
   );
@@ -315,6 +316,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
     WidgetsBinding.instance.addObserver(this);
     _rippleRepaint = _RippleRepaint();
     _rippleTicker = createTicker(_onRippleTick);
+    _inertia = ScrollInertia(this, onScroll: _trackpadScroll);
     _loupe = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 180),
@@ -419,6 +421,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
     _resetSingle();
     _cancelDockPresses();
     _trackpadDrag.end();
+    _inertia.stop();
     _pinch.stop();
     _syncPhysicalMouseButtons(0);
     _fineMoveFadeTimer?.cancel();
@@ -438,6 +441,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
     _input.releaseAll();
     _zoomBadgeTimer?.cancel();
     _rippleTicker.dispose();
+    _inertia.dispose();
     _rippleRepaint.dispose();
     widget.signals.textFocus.removeListener(_updateLift);
     widget.signals.video.removeListener(_onVideoChanged);
@@ -892,6 +896,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
   void _checkPhysicalMouse() {
     if (widget.controller.viewOnly || widget.controller.pointerCaptureActive) {
       _trackpadDrag.end();
+      _inertia.stop();
       _pinch.stop();
       _clicks.reset();
       _syncPhysicalMouseButtons(0);
@@ -927,6 +932,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
         widget.controller.pointerCaptureActive) {
       return;
     }
+    _inertia.interrupt();
     final drag = _trackpadDrag.move(e.localPosition, e.timeStamp);
     if (drag == TapDragMove.waiting) return;
     if (drag == TapDragMove.start) _startTrackpadDrag(e.localPosition);
@@ -935,6 +941,8 @@ class TouchControlLayerState extends State<TouchControlLayer>
   }
 
   void _onPointerSignal(PointerSignalEvent e) {
+    // A finger touched the trackpad again.
+    if (e is PointerScrollInertiaCancelEvent) _inertia.stop();
     if (!_acceptsPointerEvents ||
         e is! PointerScrollEvent ||
         widget.controller.pointerCaptureActive) {
@@ -977,14 +985,24 @@ class TouchControlLayerState extends State<TouchControlLayer>
     widget.onUserInteraction();
     // Fingers drift while pinching; that is not a scroll.
     if (_pinch.active) return;
-    widget.controller.sendExternalMouseWheel(
-      dx: -e.panDelta.dx * _trackpadWheelUnitsPerPixel,
-      dy: e.panDelta.dy * _trackpadWheelUnitsPerPixel,
-    );
+    _inertia.track(e.pointer, e.pan, e.timeStamp);
+    _trackpadScroll(e.panDelta);
   }
+
+  void _onPointerPanZoomEnd(PointerPanZoomEndEvent e) {
+    final pinched = _pinch.active;
+    _pinch.end(e.pointer);
+    if (_acceptsPointerEvents && !pinched) _inertia.release(e.pointer);
+  }
+
+  void _trackpadScroll(Offset delta) => widget.controller.sendExternalMouseWheel(
+    dx: -delta.dx * _trackpadWheelUnitsPerPixel,
+    dy: delta.dy * _trackpadWheelUnitsPerPixel,
+  );
 
   void _onPointerDown(PointerDownEvent e, Size viewport) {
     if (!_acceptsPointerEvents) return;
+    _inertia.stop();
     _pinch.stop();
     widget.onUserInteraction();
     if (_isPhysicalMouse(e)) {
@@ -1902,7 +1920,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
                   onPointerHover: (e) => _onPointerHover(e, viewport),
                   onPointerSignal: _onPointerSignal,
                   onPointerPanZoomUpdate: (e) => _onPointerPanZoomUpdate(e, viewport),
-                  onPointerPanZoomEnd: (e) => _pinch.end(e.pointer),
+                  onPointerPanZoomEnd: _onPointerPanZoomEnd,
                   child: const SizedBox.expand(),
                 ),
               ),

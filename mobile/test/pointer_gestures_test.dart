@@ -207,6 +207,29 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a flick keeps scrolling until the trackpad is touched', (tester) async {
+    final c = await _pump(tester);
+    final pad = await tester.createGesture(kind: PointerDeviceKind.trackpad);
+    await pad.panZoomStart(spot);
+    for (var i = 1; i <= 6; i++) {
+      await pad.panZoomUpdate(spot,
+          pan: Offset(0, -20.0 * i), timeStamp: Duration(milliseconds: 8 * i));
+    }
+    await pad.panZoomEnd(timeStamp: const Duration(milliseconds: 50));
+    final flicked = c.wheels.length;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 200));
+    final glide = c.wheels.skip(flicked).where((w) => w != Offset.zero).toList();
+    expect(glide, hasLength(2));
+    expect(glide.last.dy, allOf(lessThan(0), greaterThan(glide.first.dy)));
+    await tester.sendEventToBinding(const PointerScrollInertiaCancelEvent(position: spot));
+    final stopped = c.wheels.length;
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(c.wheels, hasLength(stopped));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a trackpad pinch moves two fingers on the host', (tester) async {
     final c = await _pump(tester);
     await hover(tester, 900, Offset.zero);

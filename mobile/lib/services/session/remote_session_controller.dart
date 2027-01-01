@@ -706,6 +706,10 @@ class RemoteSessionController extends ChangeNotifier {
   /// When a resting finger was last reported on the trackpad (iPadOS).
   final ValueNotifier<Duration> trackpadContact = ValueNotifier(Duration.zero);
 
+  /// Receives every Apple Pencil sample, ahead of Flutter's pointer events.
+  void Function(List<PencilTouch> touches, {required bool began})? onPencil;
+  void Function(PencilLean? lean)? onPencilHover;
+
   (int, int)? _lastMouseMode;
 
   bool get canChooseCursorSize =>
@@ -3559,6 +3563,12 @@ class RemoteSessionController extends ChangeNotifier {
   void _handleNativeInput(NativeInputEvent event) {
     if (_sessionHandle == null) return;
     switch (event) {
+      case NativePencilEvent(:final touches, :final began):
+        onPencil?.call(touches, began: began);
+        break;
+      case NativePencilHoverEvent(:final lean):
+        onPencilHover?.call(lean);
+        break;
       case NativeFloatingInputEvent():
         _floatingInput(event);
         break;
@@ -4086,6 +4096,18 @@ class RemoteSessionController extends ChangeNotifier {
     if (_viewOnly || _sessionHandle == null) return;
     _touchSeq = (_touchSeq + 1) & 0xFFFF;
     engine.sendTouch(_sessionHandle, seq: _touchSeq, contacts: contacts);
+  }
+
+  int _penSeq = 0;
+  int _penStroke = 0;
+
+  /// Native Windows pen; only for hosts reporting
+  /// [HostSessionStatusDto.penInput].
+  void sendPen(List<PenSample> samples) {
+    if (_viewOnly || _sessionHandle == null) return;
+    _penSeq = (_penSeq + 1) & 0xFFFF;
+    if (samples.first.phase == PenPhase.down) _penStroke = (_penStroke + 1) & 0xFF;
+    engine.sendPen(_sessionHandle, seq: _penSeq, stroke: _penStroke, samples: samples);
   }
 
   bool sendTouchTap(double x, double y) {

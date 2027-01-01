@@ -51,6 +51,7 @@ namespace osmium
             std::lock_guard<std::mutex> lock(m_RectMutex);
             m_DisplayRect = rect;
             if (m_Touch) m_Touch->SetTargetDisplayRect(rect);
+            if (m_Pen) m_Pen->SetTargetDisplayRect(rect);
         }
         m_AgentRectDirty.store(true);
     }
@@ -63,6 +64,7 @@ namespace osmium
             if (m_SuppressTouchFeedback == suppress) return;
             m_SuppressTouchFeedback = suppress;
             if (m_Touch) m_Touch->SetSuppressFeedback(suppress);
+            if (m_Pen) m_Pen->SetSuppressFeedback(suppress);
         }
         if (m_AgentPipe != INVALID_HANDLE_VALUE) SyncAgentTouchFeedbackLocked();
     }
@@ -391,6 +393,7 @@ namespace osmium
             pktType == proto::AppPacketType::InputMouseWheel ||
             pktType == proto::AppPacketType::InputUnicodeText ||
             pktType == proto::AppPacketType::InputTouch ||
+            pktType == proto::AppPacketType::InputPen ||
             pktType == proto::AppPacketType::InputGamepad;
 
         if (!isInputPkt) return;
@@ -454,6 +457,9 @@ namespace osmium
             break;
         case proto::AppPacketType::InputTouch:
             HandleTouch(data, len);
+            break;
+        case proto::AppPacketType::InputPen:
+            HandlePen(data, len);
             break;
         default:
             break;
@@ -839,6 +845,7 @@ namespace osmium
         {
             std::lock_guard<std::mutex> lock(m_RectMutex);
             if (m_Touch) m_Touch->ReleaseAll();
+            if (m_Pen) m_Pen->ReleaseAll();
         }
 
         if (m_AllowAgentForwarding) TryForwardReleaseAllToAgent();
@@ -1256,6 +1263,23 @@ namespace osmium
             m_LoggedSendErr = true;
             OSM_LOG_WARN("Secure desktop touch-to-click injection sent %u of 2 events", sent);
         }
+    }
+
+    void HostInputInjector::HandlePen(const uint8_t* data, size_t len)
+    {
+        HostPenInjector* pen = nullptr;
+        {
+            std::lock_guard<std::mutex> lock(m_RectMutex);
+            if (!m_Pen)
+            {
+                if (!HostPenInjector::IsSupported()) return;
+                m_Pen = std::make_unique<HostPenInjector>();
+                m_Pen->SetTargetDisplayRect(m_DisplayRect);
+                m_Pen->SetSuppressFeedback(m_SuppressTouchFeedback);
+            }
+            pen = m_Pen.get();
+        }
+        pen->Submit(data, len);
     }
 
     void HostInputInjector::HandleGamepad(const proto::InputGamepadPayload& pkt)

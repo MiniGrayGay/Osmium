@@ -959,9 +959,13 @@ class TouchControlLayerState extends State<TouchControlLayer>
         widget.controller.pointerCaptureActive) {
       return;
     }
-    if (_pen.isNear && _hostTakesPen) {
-      _pen.hover(e, _placeCursor(e.localPosition, viewport));
-      return;
+    if (_pen.isNear) {
+      if (_hostTakesPen) {
+        _pen.hover(e, _placeCursor(e.localPosition, viewport));
+        return;
+      }
+      // Moving the mouse along would pull it away from under a tapping finger.
+      if (widget.controller.hostStatus.requiresSecureDesktopInput) return;
     }
     _inertia.interrupt();
     final drag = _trackpadDrag.move(e.localPosition, e.timeStamp);
@@ -1052,7 +1056,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
       _pen.down(e, (at) => _placeCursor(at - origin, viewport));
       return;
     }
-    if (e.kind == PointerDeviceKind.touch && _pen.rejectsTouch(e.timeStamp)) return;
+    if (e.kind == PointerDeviceKind.touch && _hostTakesPen && _pen.rejectsTouch(e.timeStamp)) return;
     if (_isPhysicalMouse(e)) {
       if (widget.controller.pointerCaptureActive) return;
       _forgetTap();
@@ -1485,6 +1489,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
   void _handleHostDesktopChanged() {
     final status = widget.signals.hostStatus.value;
     if (!status.touchInput || status.requiresSecureDesktopInput) _pinch.stop();
+    if (!status.penInput || status.requiresSecureDesktopInput) _pen.cancel();
     if (!status.requiresSecureDesktopInput) return;
     _inertia.stop();
     _trackpadDrag.end();

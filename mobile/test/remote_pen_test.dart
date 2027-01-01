@@ -12,10 +12,11 @@ class _Controller extends ChangeNotifier implements RemoteSessionController {
   final touches = <(TouchPhase, double, double)>[];
   final buttons = <(int, bool)>[];
   final pen = <PenSample>[];
+  final moves = <Offset>[];
+  late final _Signals signals = _Signals(hostStatus);
 
   @override
-  HostSessionStatusDto get hostStatus =>
-      const HostSessionStatusDto(touchInput: true, penInput: true);
+  HostSessionStatusDto hostStatus = const HostSessionStatusDto(touchInput: true, penInput: true);
   @override
   SessionStatsSnapshot get stats => const SessionStatsSnapshot();
   @override
@@ -43,6 +44,10 @@ class _Controller extends ChangeNotifier implements RemoteSessionController {
   final ValueNotifier<Duration> trackpadContact = ValueNotifier(Duration.zero);
   @override
   void sendMouseButton(int button, bool isDown) => buttons.add((button, isDown));
+  @override
+  void sendAbsoluteMouse(double x, double y) => moves.add(Offset(x, y));
+  @override
+  void sendMouseClick(int button, {double? x, double? y}) => buttons.add((button, true));
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -74,7 +79,7 @@ Future<_Controller> _pump(WidgetTester tester) async {
     MaterialApp(
       home: TouchControlLayer(
         controller: controller,
-        signals: _Signals(controller.hostStatus),
+        signals: controller.signals,
         videoReveal: const AlwaysStoppedAnimation(1),
         controlMode: ControlMode.directTouch,
         sensitivity: 1,
@@ -182,6 +187,17 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(c.pen, hasLength(sent));
     expect([...c.touches, ...c.buttons], isEmpty);
+
+    // UAC only takes a mouse, so fingers have to work even under a hovering pen.
+    c.onPencilHover!((tilt: 0, heading: 0));
+    await tester.sendEventToBinding(hover(3300));
+    c.signals.hostStatus.value = c.hostStatus = const HostSessionStatusDto(secureDesktopActive: true);
+    expect(c.pen.last.phase, PenPhase.leave);
+    await tester.sendEventToBinding(hover(3400));
+    expect(c.moves, isEmpty);
+    await tester.tapAt(const Offset(600, 500));
+    await tester.pump(const Duration(seconds: 1));
+    expect(c.buttons, isNotEmpty);
     await tester.pumpWidget(const SizedBox());
   });
 }

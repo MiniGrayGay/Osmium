@@ -238,6 +238,7 @@
         <ClInclude Include="src\HostPrivacyScreen.h"/>
         <ClInclude Include="src\HostSmartMouse.h"/>
         <ClInclude Include="src\HostTouchInjector.h"/>
+        <ClInclude Include="src\HostPenInjector.h"/>
         <ClInclude Include="src\HostTextFocus.h"/>
         <ClInclude Include="src\HostSystemAgent.h"/>
         <ClInclude Include="src\HostVideoEncoder.h"/>
@@ -272,6 +273,7 @@
         <ClCompile Include="src\HostInk.cpp"/>
         <ClCompile Include="src\HostSmartMouse.cpp"/>
         <ClCompile Include="src\HostTouchInjector.cpp"/>
+        <ClCompile Include="src\HostPenInjector.cpp"/>
         <ClCompile Include="src\HostTextFocus.cpp"/>
         <ClCompile Include="src\HostSystemAgent.cpp"/>
         <ClCompile Include="src\HostVideoEncoder.cpp"/>

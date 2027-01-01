@@ -4,6 +4,7 @@
 #include "OsmiumProtocol.h"
 #include <map>
 #include "HostSystemAgent.h"
+#include "HostPenInjector.h"
 #include "HostTouchInjector.h"
 #include <atomic>
 #include <memory>
@@ -102,11 +103,13 @@ namespace osmium
         void HandleUnicodeText(const uint8_t* data, size_t len);
         void HandleTouch(const uint8_t* data, size_t len);
         void HandleSecureTouch(const uint8_t* data, size_t len);
+        void HandlePen(const uint8_t* data, size_t len);
         void HandleGamepad(const proto::InputGamepadPayload& pkt);
 
         RECT m_DisplayRect{0, 0, 1920, 1080};
         bool m_SuppressTouchFeedback = false;
         std::unique_ptr<HostTouchInjector> m_Touch;
+        std::unique_ptr<HostPenInjector> m_Pen;
         std::optional<proto::InputTouchContact> m_SecureTouchDown;
         std::optional<uint16_t> m_LastSecureTouchEdge;
         std::mutex m_RectMutex;

@@ -1326,6 +1326,7 @@ namespace
         flag("privacyScreenActive", ctx->privacyScreen.IsActive());
         flag("touchInput", canInjectTouch);
         flag("touchTap", canInjectTouch);
+        flag("penInput", !locked && !secureDesktop && HostPenInjector::IsSupported());
         flag("mouseClick", !locked && !secureDesktop);
         flag("extendedDisplay", ctx->isExtendedDisplay);
 

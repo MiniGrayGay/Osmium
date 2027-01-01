@@ -61,8 +61,7 @@ class LinuxBrokerHandler {
     final allowed = switch (command) {
       'account' || 'account.whoami' => {'command', 'json'},
       'account.login-key' => {
-        'command', 'login_key', 'code', 'json', 'terms', 'privacy',
-        'accept_agreements'
+        'command', 'login_key', 'code', 'json', 'accept_agreements'
       },
       'account.login-ticket' => {
         'command', 'ticket', 'state', 'json', 'accept_agreements'
@@ -102,27 +101,17 @@ class LinuxBrokerHandler {
     _account.agreements.setCombinedConsent(true);
     final key = request['login_key']?.toString().trim() ?? '';
     final code = request['code']?.toString().trim() ?? '';
-    final terms = request['terms']?.toString().trim() ?? '';
-    final privacy = request['privacy']?.toString().trim() ?? '';
-    final agreementHeaders = terms.isNotEmpty && privacy.isNotEmpty
-        ? <String, String>{
-            'X-Osmium-Terms': terms,
-            'X-Osmium-Privacy': privacy,
-          }
-        : null;
     if (key.isEmpty) return _failure('missing_login_key');
     var result = await _account.loginWithKey(
       loginKey: key,
       code: code.isEmpty ? null : code,
       identity: _identity(),
-      agreementHeaders: agreementHeaders,
     );
     if (result.requiresTwoFa) {
       if (code.isEmpty) return _failure('two_factor_code_required');
       result = await _account.verifyTwoFaLogin(
         twoFaToken: result.twoFaToken,
         code: code,
-        agreementHeaders: agreementHeaders,
       );
     }
     if (!result.ok || !_account.isLoggedIn || _account.session == null) {

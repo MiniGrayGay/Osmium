@@ -136,9 +136,15 @@ class AgreementGate extends Interceptor with ChangeNotifier {
     if (options.method == 'POST' && _protected.contains(options.path)) {
       final explicitTerms = options.headers['X-Osmium-Terms']?.toString();
       final explicitPrivacy = options.headers['X-Osmium-Privacy']?.toString();
-      final explicitConsent = _digest.hasMatch(explicitTerms ?? '') &&
-          _digest.hasMatch(explicitPrivacy ?? '');
-      if (!explicitConsent && (!accepted || options.baseUrl != _server)) {
+      final explicitProvided = explicitTerms != null || explicitPrivacy != null;
+      final explicitConsent = accepted &&
+          options.baseUrl == _server &&
+          _digest.hasMatch(explicitTerms ?? '') &&
+          _digest.hasMatch(explicitPrivacy ?? '') &&
+          explicitTerms == _hashes['terms'] &&
+          explicitPrivacy == _hashes['privacy'];
+      if ((explicitProvided && !explicitConsent) ||
+          (!explicitConsent && (!accepted || options.baseUrl != _server))) {
         handler.resolve(
           Response<dynamic>(
             requestOptions: options,

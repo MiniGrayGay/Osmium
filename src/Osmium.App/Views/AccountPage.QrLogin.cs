@@ -1,11 +1,8 @@
-using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Osmium.App.Helpers;
 using Osmium.App.Services;
 using Osmium.Core.Models;
-using Windows.Storage.Streams;
 
 namespace Osmium.App.Views;
 
@@ -17,7 +14,6 @@ public sealed partial class AccountPage : Page
     private string _qrVisualState = "idle";
     private DateTimeOffset _qrExpiresAtUtc;
     private DispatcherTimer? _qrCountdownTimer;
-    private string? _appliedQrAvatarUri;
 
     private void EnterQrLoginFlow()
     {
@@ -162,7 +158,7 @@ public sealed partial class AccountPage : Page
         var ct = cts.Token;
 
         _qrVisualState = "loading";
-        _appliedQrAvatarUri = null;
+        QrScannedAvatar.AvatarDataUri = null;
         QrCodeImage.Source = null;
         QrOverlayBorder.Visibility = Visibility.Collapsed;
         QrLoadingRing.IsActive = IsLoaded && App.MainWindowInstance?.PresentationPaused != true;
@@ -371,7 +367,7 @@ public sealed partial class AccountPage : Page
                 QrScannedUserText.Visibility = Visibility.Collapsed;
             }
 
-            _ = ApplyQrScannedAvatarAsync(avatarData);
+            QrScannedAvatar.AvatarDataUri = avatarData;
             return;
         }
 
@@ -384,43 +380,6 @@ public sealed partial class AccountPage : Page
         string errMsg = LocalizationService.GetString(state == "cancelled" ? "Acc_QrCancelled" : "Acc_QrExpired");
         QrStatusText.Text = errMsg;
         QrOverlayStatusText.Text = errMsg;
-    }
-
-    private async Task ApplyQrScannedAvatarAsync(string? dataUri)
-    {
-        if (string.IsNullOrWhiteSpace(dataUri) ||
-            !dataUri.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
-        {
-            _appliedQrAvatarUri = null;
-            QrScannedAvatarEllipse.Visibility = Visibility.Collapsed;
-            QrOverlayIcon.Visibility = Visibility.Visible;
-            return;
-        }
-
-        if (string.Equals(_appliedQrAvatarUri, dataUri, StringComparison.Ordinal)) return;
-
-        try
-        {
-            int comma = dataUri.IndexOf(',');
-            if (comma < 0) return;
-            byte[] bytes = Convert.FromBase64String(dataUri[(comma + 1)..]);
-            using var stream = new InMemoryRandomAccessStream();
-            await stream.WriteAsync(bytes.AsBuffer());
-            stream.Seek(0);
-
-            var bmp = new BitmapImage();
-            await bmp.SetSourceAsync(stream);
-            _appliedQrAvatarUri = dataUri;
-            QrScannedAvatarBrush.ImageSource = bmp;
-            QrScannedAvatarEllipse.Visibility = Visibility.Visible;
-            QrOverlayIcon.Visibility = Visibility.Collapsed;
-        }
-        catch
-        {
-            _appliedQrAvatarUri = null;
-            QrScannedAvatarEllipse.Visibility = Visibility.Collapsed;
-            QrOverlayIcon.Visibility = Visibility.Visible;
-        }
     }
 
 }

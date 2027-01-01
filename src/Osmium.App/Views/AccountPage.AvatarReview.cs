@@ -35,7 +35,7 @@ public sealed partial class AccountPage
         if (!IsLoaded) return;
         ProfileAvatarFrame.Width = ProfileAvatarFrame.Height = 62;
         ProfileAvatarFrame.CornerRadius = new CornerRadius(31);
-        AvatarEllipse.Width = AvatarEllipse.Height = 60;
+        SetAvatarSize(60);
         AvatarReviewTitle.Text = LocalizationService.GetString("Acc_AvatarReviewPending");
         AvatarReviewShade.Visibility = Visibility.Visible;
         AvatarReviewTime.Text = review.Elapsed.ToString(@"mm\:ss");
@@ -73,6 +73,6 @@ public sealed partial class AccountPage
         AvatarReviewShade.Visibility = Visibility.Collapsed;
         ProfileAvatarFrame.Width = ProfileAvatarFrame.Height = 38;
         ProfileAvatarFrame.CornerRadius = new CornerRadius(19);
-        AvatarEllipse.Width = AvatarEllipse.Height = 36;
+        SetAvatarSize(36);
     }
 }

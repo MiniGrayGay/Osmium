@@ -1064,7 +1064,7 @@ public sealed partial class AccountPage : Page
             var res = await acc.UpdateProfileAsync(null, compressedDataUri);
             if (res.Ok)
             {
-                await ApplyAvatarPreviewAsync(acc.CurrentAvatarData);
+                ProfileAvatar.AvatarDataUri = acc.CurrentAvatarData;
                 UpdateAvatarReview();
                 if (acc.AvatarReview?.Pending != true)
                     ShowStatus(InfoBarSeverity.Success, LocalizationService.GetString("Acc_MsgProfileUpdated"));

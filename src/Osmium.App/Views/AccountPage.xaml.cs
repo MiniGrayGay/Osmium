@@ -1,19 +1,14 @@
 using System.Runtime.InteropServices;
-using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Navigation;
 using Osmium.App.Helpers;
 using Osmium.App.Services;
 using Osmium.Core.Models;
 using Windows.Foundation;
-using Windows.Graphics.Imaging;
-using Windows.Storage;
-using Windows.Storage.Streams;
 using Windows.System;
 
 namespace Osmium.App.Views;
@@ -30,8 +25,6 @@ public sealed partial class AccountPage : Page
     private int _wizardStep = -1;
     private int _wizardAnimGen;
     private int _tabAnimGen;
-    private string? _appliedAvatarDataUri;
-    private Storyboard? _avatarFadeStoryboard;
     private IReadOnlyList<AccountRemoteHistoryRecordDto>? _cachedRemoteHistory;
     private readonly Dictionary<string, DateTimeOffset> _otpCooldowns = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _otpTimer = new();
@@ -335,11 +328,7 @@ public sealed partial class AccountPage : Page
         if (userChanged)
         {
             ++_oauthBindingsGen;
-            _avatarFadeStoryboard?.Stop();
-            _appliedAvatarDataUri = null;
-            AvatarImageBrush.ImageSource = null;
-            AvatarEllipse.Visibility = Visibility.Collapsed;
-            AvatarFallbackIcon.Visibility = Visibility.Visible;
+            ProfileAvatar.AvatarDataUri = null;
             ProfileUsernameBox.Text = acc.CurrentUsername;
         }
 
@@ -443,7 +432,7 @@ public sealed partial class AccountPage : Page
         TwoFaStatusText.Text = LocalizationService.GetString(twoFa ? "Acc_TwoFaEnabled" : "Acc_TwoFaDisabled");
         BtnManageTwoFa.Content = LocalizationService.GetString(twoFa ? "Acc_RemoveTwoFaBtn" : "Acc_EnableTwoFaBtn");
 
-        _ = ApplyAvatarPreviewAsync(acc.CurrentAvatarData);
+        ProfileAvatar.AvatarDataUri = acc.CurrentAvatarData;
         UpdateAvatarReview();
         RenderDevicesList(acc.SameAccountDevices);
         ApplyHostSecurityLockdown();
@@ -482,78 +471,9 @@ public sealed partial class AccountPage : Page
         ApplyOAuthBindingsUi();
     }
 
-    private async Task ApplyAvatarPreviewAsync(string? dataUri)
+    private void SetAvatarSize(double size)
     {
-        if (string.IsNullOrWhiteSpace(dataUri) ||
-            !dataUri.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
-        {
-            _avatarFadeStoryboard?.Stop();
-            _avatarFadeStoryboard = null;
-            _appliedAvatarDataUri = null;
-            AvatarEllipse.Opacity = 0;
-            AvatarEllipse.Visibility = Visibility.Collapsed;
-            AvatarFallbackIcon.Visibility = Visibility.Visible;
-            return;
-        }
-
-        if (string.Equals(_appliedAvatarDataUri, dataUri, StringComparison.Ordinal) &&
-            AvatarEllipse.Visibility == Visibility.Visible &&
-            AvatarEllipse.Opacity >= 0.99)
-        {
-            return;
-        }
-
-        try
-        {
-            int comma = dataUri.IndexOf(',');
-            if (comma < 0) return;
-            byte[] bytes = Convert.FromBase64String(dataUri[(comma + 1)..]);
-            using var stream = new InMemoryRandomAccessStream();
-            await stream.WriteAsync(bytes.AsBuffer());
-            stream.Seek(0);
-
-            var bmp = new BitmapImage();
-            await bmp.SetSourceAsync(stream);
-            if (App.Engine.AccountService.CurrentAvatarData != dataUri) return;
-
-            _appliedAvatarDataUri = dataUri;
-            _avatarFadeStoryboard?.Stop();
-            AvatarImageBrush.ImageSource = bmp;
-            AvatarEllipse.Opacity = 0;
-            AvatarEllipse.Visibility = Visibility.Visible;
-            AvatarFallbackIcon.Visibility = Visibility.Collapsed;
-
-            var sb = new Storyboard();
-            var fadeAnim = new DoubleAnimation
-            {
-                From = 0,
-                To = 1.0,
-                Duration = new Duration(TimeSpan.FromMilliseconds(280)),
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
-            Storyboard.SetTarget(fadeAnim, AvatarEllipse);
-            Storyboard.SetTargetProperty(fadeAnim, "Opacity");
-            sb.Children.Add(fadeAnim);
-
-            _avatarFadeStoryboard = sb;
-            sb.Completed += (_, _) =>
-            {
-                if (!ReferenceEquals(_avatarFadeStoryboard, sb)) return;
-                AvatarEllipse.Opacity = 1.0;
-                _avatarFadeStoryboard = null;
-            };
-            sb.Begin();
-        }
-        catch
-        {
-            if (App.Engine.AccountService.CurrentAvatarData != dataUri) return;
-            _avatarFadeStoryboard?.Stop();
-            _avatarFadeStoryboard = null;
-            _appliedAvatarDataUri = null;
-            AvatarEllipse.Opacity = 0;
-            AvatarEllipse.Visibility = Visibility.Collapsed;
-            AvatarFallbackIcon.Visibility = Visibility.Visible;
-        }
+        ProfileAvatar.Width = ProfileAvatar.Height = size;
     }
 
     private void ModeChoiceButton_Click(object sender, RoutedEventArgs e)

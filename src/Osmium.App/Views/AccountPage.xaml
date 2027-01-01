@@ -787,22 +787,11 @@
                                                       HorizontalAlignment="Center"
                                                       Visibility="Collapsed">
                                                     <Ellipse Fill="{ThemeResource AccentFillColorDefaultBrush}" />
-                                                    <FontIcon x:Name="QrOverlayIcon"
-                                                              FontFamily="{StaticResource FluentIconsFont}"
-                                                              Glyph="&#xF5BE;"
-                                                              FontSize="20"
-                                                              Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
-                                                              HorizontalAlignment="Center"
-                                                              VerticalAlignment="Center" />
-                                                    <Ellipse x:Name="QrScannedAvatarEllipse"
-                                                             Width="48"
-                                                             Height="48"
-                                                             Visibility="Collapsed">
-                                                        <Ellipse.Fill>
-                                                            <ImageBrush x:Name="QrScannedAvatarBrush"
-                                                                        Stretch="UniformToFill" />
-                                                        </Ellipse.Fill>
-                                                    </Ellipse>
+                                                    <controls:AvatarControl x:Name="QrScannedAvatar"
+                                                                            Width="48"
+                                                                            Height="48"
+                                                                            GlyphSize="20"
+                                                                            GlyphForeground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
                                                 </Grid>
                                                 <TextBlock x:Name="QrScannedUserText"
                                                            FontSize="14"
@@ -951,18 +940,10 @@
                                                 BorderBrush="{ThemeResource OsmiumCardBorderBrush}"
                                                 BorderThickness="1">
                                             <Grid>
-                                                <FontIcon x:Name="AvatarFallbackIcon"
-                                                          FontFamily="{StaticResource FluentIconsFont}"
-                                                          Glyph="&#xF5BE;"
-                                                          FontSize="18"
-                                                          HorizontalAlignment="Center"
-                                                          VerticalAlignment="Center" />
-                                                <Ellipse x:Name="AvatarEllipse" Width="36" Height="36" Opacity="0"
-                                                         Visibility="Collapsed">
-                                                    <Ellipse.Fill>
-                                                        <ImageBrush x:Name="AvatarImageBrush" Stretch="UniformToFill" />
-                                                    </Ellipse.Fill>
-                                                </Ellipse>
+                                                <controls:AvatarControl x:Name="ProfileAvatar"
+                                                                        Width="36"
+                                                                        Height="36"
+                                                                        GlyphSize="18" />
                                                 <Border x:Name="AvatarReviewShade" CornerRadius="32"
                                                         Background="#A8000000" Visibility="Collapsed"
                                                         IsHitTestVisible="False">

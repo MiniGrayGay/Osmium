@@ -188,6 +188,7 @@ public static class AvatarCropDialogHelper
         };
 
         var cornerBrackets = BuildCornerBracketsOverlay();
+        var checkerboard = BuildCheckerboardOverlay();
 
         var viewport = new CursorLockGrid
         {
@@ -198,6 +199,7 @@ public static class AvatarCropDialogHelper
             IsDoubleTapEnabled = true,
             CustomCursor = InputSystemCursor.Create(InputSystemCursorShape.SizeAll)
         };
+        viewport.Children.Add(checkerboard);
         viewport.Children.Add(imageCanvas);
         viewport.Children.Add(outerScrim);
         viewport.Children.Add(cornerScrim);
@@ -465,7 +467,7 @@ public static class AvatarCropDialogHelper
                     finalOffsetY,
                     (int)targetDimension));
 
-                encodedDataUri = await EncodeBgraToJpegDataUriAsync(
+                encodedDataUri = await EncodeBgraToDataUriAsync(
                     croppedBgra,
                     targetDimension,
                     maxCompressedBytes);
@@ -479,6 +481,36 @@ public static class AvatarCropDialogHelper
 
         await dialog.ShowAsync();
         return new AvatarCropResult(confirmed, DecodeFailed: false, DataUri: encodedDataUri);
+    }
+
+    private static Canvas BuildCheckerboardOverlay()
+    {
+        const double cell = 20.0;
+        var canvas = new Canvas
+        {
+            Width = ViewportSize,
+            Height = ViewportSize,
+            IsHitTestVisible = false
+        };
+        var light = new SolidColorBrush(Color.FromArgb(0xFF, 0xF7, 0xF8, 0xFA));
+        var dark = new SolidColorBrush(Color.FromArgb(0xFF, 0xD8, 0xDD, 0xE4));
+        int columns = (int)Math.Ceiling(ViewportSize / cell);
+        for (int y = 0; y < columns; y++)
+        {
+            for (int x = 0; x < columns; x++)
+            {
+                var square = new Rectangle
+                {
+                    Width = cell,
+                    Height = cell,
+                    Fill = ((x + y) & 1) == 0 ? light : dark
+                };
+                Canvas.SetLeft(square, x * cell);
+                Canvas.SetTop(square, y * cell);
+                canvas.Children.Add(square);
+            }
+        }
+        return canvas;
     }
 
     private static Canvas BuildCornerBracketsOverlay()
@@ -597,6 +629,7 @@ public static class AvatarCropDialogHelper
                 double sumB = 0.0;
                 double sumG = 0.0;
                 double sumR = 0.0;
+                double sumA = 0.0;
 
                 for (int sy = 0; sy < samplesPerAxis; sy++)
                 {
@@ -633,7 +666,7 @@ public static class AvatarCropDialogHelper
                         double srcX = rotBackX * invScale + halfSrcW - 0.5;
                         double srcY = rotBackY * invScale + halfSrcH - 0.5;
 
-                        SamplePremulOverWhiteBilinear(
+                        SamplePremulBilinear(
                             srcBgra,
                             srcW,
                             srcH,
@@ -641,25 +674,39 @@ public static class AvatarCropDialogHelper
                             srcY,
                             out double b,
                             out double g,
-                            out double r);
+                            out double r,
+                            out double a);
                         sumB += b;
                         sumG += g;
                         sumR += r;
+                        sumA += a;
                     }
                 }
 
                 int dstIdx = dstRow + ox * 4;
-                dst[dstIdx] = (byte)Math.Clamp((int)Math.Round(sumB * invSampleCount), 0, 255);
-                dst[dstIdx + 1] = (byte)Math.Clamp((int)Math.Round(sumG * invSampleCount), 0, 255);
-                dst[dstIdx + 2] = (byte)Math.Clamp((int)Math.Round(sumR * invSampleCount), 0, 255);
-                dst[dstIdx + 3] = 255;
+                double avgA = sumA * invSampleCount;
+                if (avgA <= 0.5)
+                {
+                    dst[dstIdx] = 0;
+                    dst[dstIdx + 1] = 0;
+                    dst[dstIdx + 2] = 0;
+                    dst[dstIdx + 3] = 0;
+                }
+                else
+                {
+                    double unpremul = 255.0 / avgA;
+                    dst[dstIdx] = (byte)Math.Clamp((int)Math.Round(sumB * invSampleCount * unpremul), 0, 255);
+                    dst[dstIdx + 1] = (byte)Math.Clamp((int)Math.Round(sumG * invSampleCount * unpremul), 0, 255);
+                    dst[dstIdx + 2] = (byte)Math.Clamp((int)Math.Round(sumR * invSampleCount * unpremul), 0, 255);
+                    dst[dstIdx + 3] = (byte)Math.Clamp((int)Math.Round(avgA), 0, 255);
+                }
             }
         }
 
         return dst;
     }
 
-    private static void SamplePremulOverWhiteBilinear(
+    private static void SamplePremulBilinear(
         byte[] srcBgra,
         int srcW,
         int srcH,
@@ -667,7 +714,8 @@ public static class AvatarCropDialogHelper
         double y,
         out double b,
         out double g,
-        out double r)
+        out double r,
+        out double a)
     {
         double clampedX = Math.Clamp(x, 0.0, srcW - 1.0);
         double clampedY = Math.Clamp(y, 0.0, srcH - 1.0);
@@ -693,19 +741,79 @@ public static class AvatarCropDialogHelper
         double pr = srcBgra[i00 + 2] * w00 + srcBgra[i10 + 2] * w10 + srcBgra[i01 + 2] * w01 + srcBgra[i11 + 2] * w11;
         double pa = srcBgra[i00 + 3] * w00 + srcBgra[i10 + 3] * w10 + srcBgra[i01 + 3] * w01 + srcBgra[i11 + 3] * w11;
 
-        double invAlpha = 255.0 - pa;
-        b = Math.Clamp(pb + invAlpha, 0.0, 255.0);
-        g = Math.Clamp(pg + invAlpha, 0.0, 255.0);
-        r = Math.Clamp(pr + invAlpha, 0.0, 255.0);
+        b = Math.Clamp(pb, 0.0, 255.0);
+        g = Math.Clamp(pg, 0.0, 255.0);
+        r = Math.Clamp(pr, 0.0, 255.0);
+        a = Math.Clamp(pa, 0.0, 255.0);
     }
 
-    private static async Task<string?> EncodeBgraToJpegDataUriAsync(
+    private static byte[] FlattenOverWhite(byte[] bgraPixels)
+    {
+        byte[] result = new byte[bgraPixels.Length];
+        for (int i = 0; i < bgraPixels.Length; i += 4)
+        {
+            int a = bgraPixels[i + 3];
+            int inv = 255 - a;
+            result[i] = (byte)((bgraPixels[i] * a + 255 * inv + 127) / 255);
+            result[i + 1] = (byte)((bgraPixels[i + 1] * a + 255 * inv + 127) / 255);
+            result[i + 2] = (byte)((bgraPixels[i + 2] * a + 255 * inv + 127) / 255);
+            result[i + 3] = 255;
+        }
+        return result;
+    }
+
+    private static async Task<string?> EncodeBgraToDataUriAsync(
         byte[] bgraPixels,
         uint dimension,
         int maxCompressedBytes)
     {
+        bool hasTransparency = false;
+        for (int i = 3; i < bgraPixels.Length; i += 4)
+        {
+            if (bgraPixels[i] < 255)
+            {
+                hasTransparency = true;
+                break;
+            }
+        }
+
+        if (hasTransparency)
+        {
+            try
+            {
+                using var outStream = new InMemoryRandomAccessStream();
+                BitmapEncoder encoder = await BitmapEncoder.CreateAsync(
+                    BitmapEncoder.PngEncoderId,
+                    outStream);
+                encoder.SetPixelData(
+                    BitmapPixelFormat.Bgra8,
+                    BitmapAlphaMode.Straight,
+                    dimension,
+                    dimension,
+                    96,
+                    96,
+                    bgraPixels);
+                await encoder.FlushAsync();
+
+                if (outStream.Size <= (ulong)maxCompressedBytes)
+                {
+                    byte[] encoded = new byte[outStream.Size];
+                    outStream.Seek(0);
+                    await outStream.ReadAsync(
+                        encoded.AsBuffer(),
+                        (uint)encoded.Length,
+                        InputStreamOptions.None);
+                    return "data:image/png;base64," + Convert.ToBase64String(encoded);
+                }
+            }
+            catch
+            {
+            }
+        }
+
         try
         {
+            byte[] flattened = FlattenOverWhite(bgraPixels);
             float[] qualities = [0.85f, 0.72f, 0.56f, 0.42f];
             foreach (float q in qualities)
             {
@@ -725,7 +833,7 @@ public static class AvatarCropDialogHelper
                     dimension,
                     96,
                     96,
-                    bgraPixels);
+                    flattened);
                 await encoder.FlushAsync();
 
                 if (outStream.Size <= (ulong)maxCompressedBytes)

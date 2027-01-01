@@ -425,6 +425,7 @@ namespace
     {
         int32_t route = 0;
         uint32_t migration = 0;
+        bool largePackets = false;
         int32_t bitrateKbps = 0;
         uint32_t lossPermille = 0;
         int frameDisplay = 0;
@@ -2140,7 +2141,8 @@ namespace
             return !cancel.load(std::memory_order_acquire) && !ctx->stopFlag.load(std::memory_order_relaxed) &&
                 ctx->privacyScreen.IsActive() == job.privacyActive &&
                 GetVideoRoute(ctx) == job.route &&
-                ctx->transport->GetPathMigrationCount() == job.migration;
+                ctx->transport->GetPathMigrationCount() == job.migration &&
+                (!job.largePackets || ctx->lanPath.LargePackets(job.migration));
         }
 
         void Deliver(HostVideoDelivery& job)
@@ -2163,7 +2165,7 @@ namespace
                     ? proto::kMaxWanCongestedVideoChunkPayload
                     : proto::kMaxWanVideoChunkPayload;
             const size_t chunkLimit = isRelayRoute ? proto::kMaxRelayVideoChunkPayload :
-                (isLanRoute && ctx->lanPath.LargePackets(job.migration) ? proto::kMaxLanVideoChunkPayload : wanChunkPayload);
+                (job.largePackets ? proto::kMaxLanVideoChunkPayload : wanChunkPayload);
 
             const uint32_t firstFrameId = ctx->frameIdCounter.load();
             bool sentAnyPacket = false;
@@ -2605,12 +2607,13 @@ namespace
             else encoder.UpdateBitrate(kbps);
         }
 
-        void RequestRepair(int32_t route, uint32_t migration, int32_t bitrateKbps, bool privacyActive)
+        void RequestRepair(int32_t route, uint32_t migration, int32_t bitrateKbps, bool privacyActive, bool largePackets)
         {
             HostVideoDelivery repair;
             repair.privacyActive = privacyActive;
             repair.route = route;
             repair.migration = migration;
+            repair.largePackets = largePackets;
             repair.bitrateKbps = bitrateKbps;
             delivery.Submit(std::move(repair));
         }
@@ -2771,6 +2774,7 @@ namespace
         int32_t effectiveBitrateKbps = 20000;
         int32_t previousRoute = GetVideoRoute(ctx);
         uint32_t previousMigration = ctx->transport->GetPathMigrationCount();
+        bool previousLargePackets = false;
         bool pipelineInitialized = false;
         std::optional<HostDisplayMirror> mirror;
         if (ctx->allowMirroring)
@@ -3622,6 +3626,7 @@ namespace
             const uint32_t migration = ctx->transport->GetPathMigrationCount();
             const bool relayRoute = route == static_cast<int32_t>(TransportRoute::CloudRelay);
             const bool lanRoute = route == static_cast<int32_t>(TransportRoute::LanIPv4);
+            const bool largePackets = lanRoute && ctx->lanPath.LargePackets(migration);
             if (route != previousRoute || migration != previousMigration)
             {
                 pipeline.Reset();
@@ -3681,6 +3686,12 @@ namespace
                 if (!ctx->reconfigNeeded.load()) pipeline.UpdateBitrate(effectiveBitrateKbps);
                 ctx->Encoder().ForceKeyFrame();
             }
+            else if (previousLargePackets && !largePackets)
+            {
+                pipeline.Reset();
+                ctx->Encoder().ForceKeyFrame();
+            }
+            previousLargePackets = largePackets;
 
             if (ctx->reconfigNeeded.exchange(false))
             {
@@ -3779,7 +3790,7 @@ namespace
             if (pendingRepairs)
             {
                 if (!finishEncoding()) return;
-                pipeline.RequestRepair(route, migration, effectiveBitrateKbps, lastPrivacyActivity);
+                pipeline.RequestRepair(route, migration, effectiveBitrateKbps, lastPrivacyActivity, largePackets);
             }
 
             const bool ipv6Route = route == static_cast<int32_t>(TransportRoute::PublicIPv6);
@@ -4474,6 +4485,7 @@ namespace
                     lastIdleEncodeMs = NowMillis();
                     HostVideoDelivery job;
                     job.route = route;
+                    job.largePackets = largePackets;
                     job.migration = migration;
                     job.bitrateKbps = effectiveBitrateKbps;
                     job.lossPermille = currentLossPermille;

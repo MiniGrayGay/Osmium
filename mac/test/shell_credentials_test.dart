@@ -1,43 +1,12 @@
-import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:osmium_mac/core/models/account_models.dart';
 import 'package:osmium_mac/services/account/account_service.dart';
 import 'package:osmium_mac/services/storage/secure_storage_service.dart';
 import 'package:osmium_mac/services/storage/shell_credential_store.dart';
 
-class _FakeAdapter implements HttpClientAdapter {
-  _FakeAdapter(this._handler);
-
-  final ResponseBody Function(RequestOptions options) _handler;
-  final List<RequestOptions> requests = [];
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    requests.add(options);
-    return _handler(options);
-  }
-
-  @override
-  void close({bool force = false}) {}
-}
-
-ResponseBody _jsonResponse(Map<String, Object?> body, {int statusCode = 200}) {
-  return ResponseBody.fromString(
-    jsonEncode(body),
-    statusCode,
-    headers: {
-      Headers.contentTypeHeader: ['application/json'],
-    },
-  );
-}
+import 'support/account_adapter.dart';
 
 void main() {
   test('ShellCredentialStore validates IDs, lists sorted files, and deletes', () async {
@@ -73,10 +42,10 @@ void main() {
   });
 
   test('AccountService lists and deletes cloud shell credentials', () async {
-    final adapter = _FakeAdapter((options) {
+    final adapter = AccountAdapter((options) {
       if (options.method == 'GET' &&
           options.path == '/api/account/shell-credentials') {
-        return _jsonResponse({
+        return jsonResponse({
           'ok': true,
           'data': {
             'devices': ['123456789', ' 987654321 ', ''],
@@ -85,32 +54,12 @@ void main() {
       }
       if (options.method == 'POST' &&
           options.path == '/api/account/shell-credentials/delete') {
-        return _jsonResponse({'ok': true, 'data': {}});
+        return jsonResponse({'ok': true, 'data': {}});
       }
-      return _jsonResponse({'ok': false, 'message': 'not found'}, statusCode: 404);
+      return jsonResponse({'ok': false, 'message': 'not found'}, statusCode: 404);
     });
 
-    final dio = Dio(
-      BaseOptions(
-        baseUrl: 'https://example.invalid',
-        validateStatus: (_) => true,
-      ),
-    )..httpClientAdapter = adapter;
-
-    final futureExpiry = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600;
-    final account = AccountService(
-      SecureStorageService(),
-      dio: dio,
-      savedSession: AccountSessionData(
-        userId: 'u1',
-        email: 'user@example.com',
-        username: 'user',
-        stoken: 'stoken-1',
-        stokenExpiresAtUnix: futureExpiry,
-        ltoken: 'ltoken-1',
-        ltokenExpiresAtUnix: futureExpiry,
-      ),
-    );
+    final account = await makeAuthedAccount(adapter);
     addTearDown(account.dispose);
 
     final listRes = await account.listShellCredentials();
@@ -122,7 +71,7 @@ void main() {
     expect(delRes.ok, isTrue);
     expect(adapter.requests.last.data, {'device_id': '123456789'});
 
-    final loggedOut = AccountService(SecureStorageService(), dio: dio);
+    final loggedOut = AccountService(SecureStorageService(), dio: Dio());
     addTearDown(loggedOut.dispose);
     final denied = await loggedOut.listShellCredentials();
     expect(denied.ok, isFalse);

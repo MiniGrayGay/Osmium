@@ -15,7 +15,7 @@
 // binary messenger.
 class OsmiumBroker final {
  public:
-  explicit OsmiumBroker(GApplication* application);
+  OsmiumBroker();
   ~OsmiumBroker();
 
   OsmiumBroker(const OsmiumBroker&) = delete;
@@ -62,7 +62,6 @@ class OsmiumBroker final {
   static void Reply(Client* client, const std::string& response);
   static bool IsPeerAllowed(GSocketConnection* connection);
 
-  GApplication* application_ = nullptr;
   GSocketService* service_ = nullptr;
   FlMethodChannel* flutter_channel_ = nullptr;
   bool flutter_ready_ = false;

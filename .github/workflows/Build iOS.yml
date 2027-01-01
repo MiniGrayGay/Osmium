@@ -32,6 +32,29 @@ jobs:
           submodules: recursive
           persist-credentials: false
 
+      - name: Select Xcode 26.1.1 or newer
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          minimum = (26, 1, 1)
+          current = subprocess.check_output(["xcodebuild", "-version"], text=True).split()[1]
+          if tuple(map(int, current.split("."))) < minimum:
+              installed = {}
+              for app in Path("/Applications").glob("Xcode_*.app"):
+                  match = re.fullmatch(r"Xcode_(\d+(?:\.\d+){1,2})\.app", app.name)
+                  developer = app / "Contents" / "Developer"
+                  if match and (developer / "Platforms" / "iPhoneOS.platform").is_dir():
+                      installed[tuple(map(int, match[1].split(".")))] = developer
+              if not installed or max(installed) < minimum:
+                  raise SystemExit("The iOS connectivity plugin requires Xcode 26.1.1 or newer")
+              with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+                  print(f"DEVELOPER_DIR={installed[max(installed)]}", file=env)
+          PY
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.9'
@@ -41,6 +64,7 @@ jobs:
       - name: Check build tools
         run: |
           xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
           cmake --version
           pod --version
 

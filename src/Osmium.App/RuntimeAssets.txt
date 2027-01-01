@@ -19,11 +19,14 @@ Assets/zh-cn-l.ttf
 Assets/icons/afdian.png
 Assets/icons/aliyun.png
 App.xbf
+Controls/AvatarControl.xbf
 Controls/ColorPickerButton.xbf
 Controls/DevicePresenceLabel.xbf
 Controls/DeviceTagColorPicker.xbf
 Controls/LaunchSplashControl.xbf
+Controls/NetworkDiagnosticRow.xbf
 Controls/OsmiumLogoControl.xbf
+Controls/ServerPlanCard.xbf
 Controls/SessionClipboardStatus.xbf
 Controls/SettingsRowCard.xbf
 Controls/TogglePasswordBox.xbf
@@ -37,10 +40,12 @@ Views/FileTransferPage.xbf
 Views/GamepadMapperPage.xbf
 Views/LanDevicesPage.xbf
 Views/MessageCenterPage.xbf
+Views/NetworkDiagnosticsWindow.xbf
 Views/PeerDevicePage.xbf
 Views/PortMappingPage.xbf
 Views/QuickLaunchPage.xbf
 Views/RemoteConnectPage.xbf
 Views/RemoteHomePage.xbf
 Views/RemoteSessionWindow.xbf
+Views/ServerSelectionWindow.xbf
 Views/SettingsPage.xbf

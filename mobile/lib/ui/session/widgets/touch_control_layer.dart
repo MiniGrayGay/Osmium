@@ -263,9 +263,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
   );
   final Object _trackpadDragOwner = Object();
   late final ScrollInertia _inertia;
-  late final TrackpadPinch _pinch = TrackpadPinch(
-    send: (contacts) => widget.controller.sendTouch(contacts),
-  );
+  late TrackpadPinch _pinch = TrackpadPinch(send: widget.controller.sendTouch);
 
   // Subtle tap feedback ripples, animated by one ticker + repaint notifier.
   final List<_TapRipple> _ripples = [];
@@ -358,6 +356,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
     if (controllerChanged) {
       oldWidget.controller.trackpadContact.removeListener(_onTrackpadContact);
       widget.controller.trackpadContact.addListener(_onTrackpadContact);
+      _pinch = TrackpadPinch(send: widget.controller.sendTouch);
       _input.releaseAll();
       _input = _createInputRouter(widget.controller);
     }
@@ -421,6 +420,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
     _resetSingle();
     _cancelDockPresses();
     _trackpadDrag.end();
+    _clicks.reset();
     _inertia.stop();
     _pinch.stop();
     _syncPhysicalMouseButtons(0);
@@ -852,6 +852,8 @@ class TouchControlLayerState extends State<TouchControlLayer>
   }
 
   void _onTrackpadContact() {
+    if (!_acceptsPointerEvents || widget.controller.viewOnly || widget.controller.pointerCaptureActive) return;
+    _inertia.interrupt();
     _trackpadDrag.rest(widget.controller.trackpadContact.value);
   }
 
@@ -963,15 +965,17 @@ class TouchControlLayerState extends State<TouchControlLayer>
   // iPadOS reports trackpad and Magic Mouse scrolling as a pan gesture;
   // [_onPointerSignal] only sees notched wheels.
   void _onPointerPanZoomUpdate(PointerPanZoomUpdateEvent e, Size viewport) {
-    if (!_acceptsPointerEvents || widget.controller.pointerCaptureActive) return;
+    if (!_acceptsPointerEvents || widget.controller.viewOnly || widget.controller.pointerCaptureActive) return;
     final status = widget.controller.hostStatus;
-    if (e.scale != 1 &&
+    if ((_pinch.active || e.scale != 1) &&
         _remoteContacts.isEmpty &&
         _touchPointer == null &&
         status.touchInput &&
         !status.requiresSecureDesktopInput) {
       final rect = _computeVideoRect(viewport);
       if (!rect.isEmpty) {
+        _trackpadDrag.end();
+        _clicks.reset();
         _pinch.update(
           e.pointer,
           e.scale,
@@ -984,7 +988,10 @@ class TouchControlLayerState extends State<TouchControlLayer>
     _trackpadDrag.end();
     widget.onUserInteraction();
     // Fingers drift while pinching; that is not a scroll.
-    if (_pinch.active) return;
+    if (_pinch.active) {
+      _inertia.stop();
+      return;
+    }
     _inertia.track(e.pointer, e.pan, e.timeStamp);
     _trackpadScroll(e.panDelta);
   }
@@ -992,7 +999,12 @@ class TouchControlLayerState extends State<TouchControlLayer>
   void _onPointerPanZoomEnd(PointerPanZoomEndEvent e) {
     final pinched = _pinch.active;
     _pinch.end(e.pointer);
-    if (_acceptsPointerEvents && !pinched) _inertia.release(e.pointer);
+    if (_acceptsPointerEvents && !widget.controller.viewOnly &&
+        !widget.controller.pointerCaptureActive && !pinched) {
+      _inertia.release(e.pointer);
+    } else {
+      _inertia.stop();
+    }
   }
 
   void _trackpadScroll(Offset delta) => widget.controller.sendExternalMouseWheel(
@@ -1423,7 +1435,12 @@ class TouchControlLayerState extends State<TouchControlLayer>
   }
 
   void _handleHostDesktopChanged() {
-    if (!widget.signals.hostStatus.value.requiresSecureDesktopInput) return;
+    final status = widget.signals.hostStatus.value;
+    if (!status.touchInput || status.requiresSecureDesktopInput) _pinch.stop();
+    if (!status.requiresSecureDesktopInput) return;
+    _inertia.stop();
+    _trackpadDrag.end();
+    _clicks.reset();
     _cancelRemoteContacts();
     if (_touchPointer != null) {
       _activePointers.remove(_touchPointer);
@@ -1919,6 +1936,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
                   onPointerCancel: (e) => _onPointerCancel(e, viewport),
                   onPointerHover: (e) => _onPointerHover(e, viewport),
                   onPointerSignal: _onPointerSignal,
+                  onPointerPanZoomStart: (_) => _inertia.stop(),
                   onPointerPanZoomUpdate: (e) => _onPointerPanZoomUpdate(e, viewport),
                   onPointerPanZoomEnd: _onPointerPanZoomEnd,
                   child: const SizedBox.expand(),

@@ -509,6 +509,7 @@ namespace
             std::wstring restoreName;
             bool streamFailed = false;
             bool exclusive = false;
+            int32_t streamFpsLimit = 0;
         };
         std::optional<SessionVirtualDisplay> sessionVirtualDisplay;
         std::optional<proto::ControlSessionVirtualDisplayPayload> pendingSessionVirtualDisplay;
@@ -708,7 +709,8 @@ namespace
             const auto& display = ctx->sessionVirtualDisplay->info;
             settings.width = display.width;
             settings.height = display.height;
-            settings.fps = display.refreshRate;
+            const auto limit = ctx->sessionVirtualDisplay->streamFpsLimit;
+            settings.fps = limit > 0 ? std::min(display.refreshRate, limit) : display.refreshRate;
         }
         return settings;
     }
@@ -5093,15 +5095,26 @@ namespace
                     HostVideoSettings settings = ctx->requestedVideoSettings;
                     if (p->targetWidth >= 0 && accept(lastWidthPosition)) settings.width = p->targetWidth;
                     if (p->targetHeight >= 0 && accept(lastHeightPosition)) settings.height = p->targetHeight;
-                    if (p->fps > 0 && accept(lastFpsPosition)) settings.fps = p->fps;
+                    bool streamLimitChanged = false;
+                    if (p->fps > 0 && accept(lastFpsPosition))
+                    {
+                        if (p->targetWidth == -1 && p->targetHeight == -1 && IsSuperScreen(ctx))
+                        {
+                            auto& limit = ctx->sessionVirtualDisplay->streamFpsLimit;
+                            const int32_t requested = std::clamp<int32_t>(static_cast<int32_t>(p->fps), 10, video::kMaxStreamFps);
+                            streamLimitChanged = limit != requested;
+                            limit = requested;
+                        }
+                        else settings.fps = p->fps;
+                    }
                     if (p->bitrateKbps > 0 && accept(lastBitratePosition)) settings.bitrateKbps = p->bitrateKbps;
                     if (accept(lastColorPosition))
                     {
                         settings.hdr = (p->enableHdr != 0);
                         settings.yuv444 = (p->enableYuv444 != 0);
                     }
-                    if (settings == ctx->requestedVideoSettings) continue;
-                    const bool requestedFpsChanged = ctx->requestedVideoSettings.fps != settings.fps;
+                    if (settings == ctx->requestedVideoSettings && !streamLimitChanged) continue;
+                    const bool requestedFpsChanged = streamLimitChanged || ctx->requestedVideoSettings.fps != settings.fps;
                     ctx->requestedVideoSettings = settings;
                     settings = GetSessionVideoSettings(ctx, ctx->transport->GetTransportRoute());
 

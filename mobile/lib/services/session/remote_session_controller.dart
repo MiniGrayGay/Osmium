@@ -3188,7 +3188,7 @@ class RemoteSessionController extends ChangeNotifier {
               }
               if (superChanged || _settings.frameRateSource != StreamDisplaySource.fixed ||
                   _settings.resolutionSource == StreamDisplaySource.host) {
-                _sendVideoParams(onRelay: _isVideoOnRelay);
+                _sendVideoParams(onRelay: _isVideoOnRelay, displayChanged: superChanged);
               }
               if (sizeChanged ||
                   bitrateChanged ||
@@ -3621,7 +3621,7 @@ class RemoteSessionController extends ChangeNotifier {
         }
         break;
       case NativeTrackpadContactEvent(:final time):
-        trackpadContact.value = time;
+        if (!_disposed && !_cancelling && !_viewOnly) trackpadContact.value = time;
         break;
       case NativePointerWheelEvent(:final dx, :final dy):
         sendExternalMouseWheel(dx: dx, dy: dy);
@@ -4238,7 +4238,11 @@ class RemoteSessionController extends ChangeNotifier {
       return settings.copyWith(
         desiredWidth: display.width,
         desiredHeight: display.height,
-        desiredFps: display.refreshRate,
+        desiredFps: streamFps(
+          display.refreshRate,
+          displayHz: _controllerDisplay.refreshRate,
+          capToDisplay: Platform.isIOS,
+        ),
         enableHdr: !usesAndroidVideoPolicy && settings.enableHdr,
       );
     }
@@ -4335,21 +4339,26 @@ class RemoteSessionController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _sendVideoParams({required bool onRelay, bool keepSizeAndFps = false}) {
+  void _sendVideoParams({
+    required bool onRelay,
+    bool keepSizeAndFps = false,
+    bool displayChanged = false,
+  }) {
     final session = _sessionHandle;
     if (session == null) return;
     final params = _videoParams(_resolveVideoSettings());
     final previous = _lastVideoParams;
     if (!keepSizeAndFps) {
-      if (params == previous) return;
+      if (params == previous && !displayChanged) return;
       _lastVideoParams = params;
     }
-    final preserve = keepSizeAndFps || _hostStatus.sessionVirtualDisplay?.exclusive == true;
+    final exclusive = _hostStatus.sessionVirtualDisplay?.exclusive == true;
+    final preserve = keepSizeAndFps || exclusive;
     engine.updateVideoParams(
       session,
       width: preserve ? -1 : params.width,
       height: preserve ? -1 : params.height,
-      fps: preserve ? 0 : params.fps,
+      fps: keepSizeAndFps || (exclusive && !Platform.isIOS) ? 0 : params.fps,
       bitrateKbps: onRelay
           ? params.bitrateKbps.clamp(
               1,

@@ -23,7 +23,7 @@ class ClickAligner {
   Offset press(Offset pos, Offset norm, Duration at) {
     final last = _last;
     final repeat = last != null &&
-        at - last.at <= _window &&
+        at >= last.at && at - last.at <= _window &&
         (pos - last.pos).distance <= _clickSlop;
     _press = pos;
     _last = repeat
@@ -93,7 +93,8 @@ class TapDrag {
   void release(Offset pos, Offset norm, Duration at) {
     _seenAt = at;
     final pressed = _pressedAt;
-    if (pressed == null || at - pressed > _tapLimit) return;
+    _pressedAt = null;
+    if (pressed == null || at < pressed || at - pressed > _tapLimit) return;
     _tap = (pos: pos, norm: norm, at: at);
     _phase = _TapDragPhase.tapped;
   }
@@ -134,6 +135,8 @@ class TapDrag {
 
   void end() {
     _releaseTimer?.cancel();
+    _pressedAt = null;
+    _tap = null;
     final dragging = _phase == _TapDragPhase.dragging;
     _phase = _TapDragPhase.idle;
     if (dragging) onEnd();
@@ -174,6 +177,10 @@ class TrackpadPinch {
     required Offset center,
     required double reach,
   }) {
+    if (!scale.isFinite || scale <= 0 || !center.isFinite || !reach.isFinite || reach <= 0 || reach > 0.5) {
+      end(pointer);
+      return;
+    }
     if (_pointer == null) {
       if ((scale - 1).abs() < _threshold) return;
       _pointer = pointer;
@@ -233,7 +240,7 @@ class ScrollInertia {
 
   /// Takes the scroll's total [pan] so far.
   void track(int pointer, Offset pan, Duration at) {
-    stop();
+    _ticker.stop();
     if (pointer != _pointer || _tracker == null) {
       _pointer = pointer;
       _tracker = VelocityTracker.withKind(PointerDeviceKind.trackpad);
@@ -247,7 +254,7 @@ class ScrollInertia {
     _tracker = null;
     final velocity = tracker.getVelocity().pixelsPerSecond;
     final speed = velocity.distance;
-    if (speed < _minVelocity) return;
+    if (!speed.isFinite || speed < _minVelocity) return;
     _direction = velocity / speed;
     _motion = FrictionSimulation(_drag, 0, speed);
     _done = 0;
@@ -260,7 +267,11 @@ class ScrollInertia {
     if (_elapsed > _liftTime) stop();
   }
 
-  void stop() => _ticker.stop();
+  void stop() {
+    _ticker.stop();
+    _tracker = null;
+    _pointer = null;
+  }
 
   void dispose() => _ticker.dispose();
 

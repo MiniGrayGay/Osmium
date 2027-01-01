@@ -262,6 +262,9 @@ class TouchControlLayerState extends State<TouchControlLayer>
     onEnd: () => _input.release(_trackpadDragOwner),
   );
   final Object _trackpadDragOwner = Object();
+  late final TrackpadPinch _pinch = TrackpadPinch(
+    send: (contacts) => widget.controller.sendTouch(contacts),
+  );
 
   // Subtle tap feedback ripples, animated by one ticker + repaint notifier.
   final List<_TapRipple> _ripples = [];
@@ -416,6 +419,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
     _resetSingle();
     _cancelDockPresses();
     _trackpadDrag.end();
+    _pinch.stop();
     _syncPhysicalMouseButtons(0);
     _fineMoveFadeTimer?.cancel();
     _isFineMoving = false;
@@ -888,7 +892,8 @@ class TouchControlLayerState extends State<TouchControlLayer>
   void _checkPhysicalMouse() {
     if (widget.controller.viewOnly || widget.controller.pointerCaptureActive) {
       _trackpadDrag.end();
-        _clicks.reset();
+      _pinch.stop();
+      _clicks.reset();
       _syncPhysicalMouseButtons(0);
     }
   }
@@ -949,12 +954,26 @@ class TouchControlLayerState extends State<TouchControlLayer>
 
   // iPadOS reports trackpad and Magic Mouse scrolling as a pan gesture;
   // [_onPointerSignal] only sees notched wheels.
-  void _onPointerPanZoomUpdate(PointerPanZoomUpdateEvent e) {
-    if (!_acceptsPointerEvents ||
-        widget.controller.pointerCaptureActive ||
-        e.panDelta == Offset.zero) {
-      return;
+  void _onPointerPanZoomUpdate(PointerPanZoomUpdateEvent e, Size viewport) {
+    if (!_acceptsPointerEvents || widget.controller.pointerCaptureActive) return;
+    final status = widget.controller.hostStatus;
+    if (e.scale != 1 &&
+        _remoteContacts.isEmpty &&
+        _touchPointer == null &&
+        status.touchInput &&
+        !status.requiresSecureDesktopInput) {
+      final rect = _computeVideoRect(viewport);
+      if (!rect.isEmpty) {
+        _pinch.update(
+          e.pointer,
+          e.scale,
+          center: _cursorNorm.value,
+          reach: math.min(0.25, 80 / rect.width),
+        );
+      }
     }
+    // Fingers drift while pinching; that is not a scroll.
+    if (e.panDelta == Offset.zero || _pinch.active) return;
     _trackpadDrag.end();
     widget.onUserInteraction();
     widget.controller.sendExternalMouseWheel(
@@ -965,6 +984,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
 
   void _onPointerDown(PointerDownEvent e, Size viewport) {
     if (!_acceptsPointerEvents) return;
+    _pinch.stop();
     widget.onUserInteraction();
     if (_isPhysicalMouse(e)) {
       if (widget.controller.pointerCaptureActive) return;
@@ -1880,7 +1900,8 @@ class TouchControlLayerState extends State<TouchControlLayer>
                   onPointerCancel: (e) => _onPointerCancel(e, viewport),
                   onPointerHover: (e) => _onPointerHover(e, viewport),
                   onPointerSignal: _onPointerSignal,
-                  onPointerPanZoomUpdate: _onPointerPanZoomUpdate,
+                  onPointerPanZoomUpdate: (e) => _onPointerPanZoomUpdate(e, viewport),
+                  onPointerPanZoomEnd: (e) => _pinch.end(e.pointer),
                   child: const SizedBox.expand(),
                 ),
               ),

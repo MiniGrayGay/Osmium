@@ -206,4 +206,28 @@ void main() {
     expect(c.wheels.last.dy, lessThan(0));
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('a trackpad pinch moves two fingers on the host', (tester) async {
+    final c = await _pump(tester);
+    await hover(tester, 900, Offset.zero);
+    final pad = await tester.createGesture(kind: PointerDeviceKind.trackpad);
+    await pad.panZoomStart(spot);
+    await pad.panZoomUpdate(spot, scale: 1.02);
+    expect(c.touches, isEmpty);
+    await pad.panZoomUpdate(spot, scale: 1.1);
+    expect(c.touches.map((t) => t.$1), [TouchPhase.down, TouchPhase.down]);
+    expect(c.touches[1].$2 - c.touches[0].$2, closeTo(0.2, 0.001));
+    expect(c.touches[0].$2 + c.touches[1].$2, closeTo(1, 0.001));
+    await pad.panZoomUpdate(spot, scale: 2.2, pan: const Offset(0, 3));
+    expect(c.touches[3].$2 - c.touches[2].$2, closeTo(0.4, 0.001));
+    await tester.pump(const Duration(milliseconds: 260));
+    expect(c.touches.last.$1, TouchPhase.move);
+    await pad.panZoomEnd();
+    expect(c.touches.last.$1, TouchPhase.up);
+    expect(c.wheels, isEmpty);
+    final sent = c.touches.length;
+    await tester.pump(const Duration(seconds: 1));
+    expect(c.touches, hasLength(sent));
+    await tester.pumpWidget(const SizedBox());
+  });
 }

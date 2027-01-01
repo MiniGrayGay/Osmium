@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:osmium_mobile/core/models/host_status.dart';
+
 /// Keeps a double click on one host spot.
 ///
 /// Windows pairs clicks that land within about 2 px of each other. Where one
@@ -138,5 +140,68 @@ class TapDrag {
   void _expectMore() {
     _releaseTimer?.cancel();
     _releaseTimer = Timer(_releaseDelay, end);
+  }
+}
+
+/// Plays a trackpad pinch on the host as two fingers moving apart or together.
+class TrackpadPinch {
+  TrackpadPinch({required this.send});
+
+  final void Function(List<TouchContact> contacts) send;
+
+  // A scroll can report a slight pinch too.
+  static const _threshold = 0.05;
+  // The host drops contacts it has not heard about for 1.5 s.
+  static const _heartbeat = Duration(milliseconds: 250);
+
+  int? _pointer;
+  double _from = 1;
+  Offset _center = Offset.zero;
+  double _reach = 0;
+  double _spread = 1;
+  Timer? _timer;
+
+  bool get active => _pointer != null;
+
+  /// Takes the pinch's total [scale] so far. It starts around [center], with the
+  /// fingers [reach] to either side, both as fractions of the picture.
+  void update(
+    int pointer,
+    double scale, {
+    required Offset center,
+    required double reach,
+  }) {
+    if (_pointer == null) {
+      if ((scale - 1).abs() < _threshold) return;
+      _pointer = pointer;
+      _from = scale;
+      _reach = reach;
+      _center = Offset(center.dx.clamp(reach, 1 - reach), center.dy);
+      _spread = 1;
+      _send(TouchPhase.down);
+      _timer = Timer.periodic(_heartbeat, (_) => _send(TouchPhase.move));
+    } else if (pointer == _pointer) {
+      _spread = scale / _from;
+      _send(TouchPhase.move);
+    }
+  }
+
+  void end(int pointer) {
+    if (pointer == _pointer) stop();
+  }
+
+  void stop() {
+    if (!active) return;
+    _timer?.cancel();
+    _send(TouchPhase.up);
+    _pointer = null;
+  }
+
+  void _send(TouchPhase phase) {
+    final dx = _reach * _spread;
+    send([
+      for (final (id, x) in [(0, _center.dx - dx), (1, _center.dx + dx)])
+        TouchContact(id: id, phase: phase, x: x.clamp(0.0, 1.0), y: _center.dy),
+    ]);
   }
 }

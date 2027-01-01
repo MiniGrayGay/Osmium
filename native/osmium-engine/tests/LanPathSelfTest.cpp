@@ -42,7 +42,8 @@ int main()
     assert(!lan.Remote(1) && !lan.LargePackets(1));
     for (int i = 0; i < 8; ++i) lan.Observe(1, 0, 100);
     assert(lan.Remote(1) && !lan.LargePackets(1));
-    for (int i = 0; i < 3; ++i) lan.Observe(1, 2, 0);
+    for (int i = 0; i < 11; ++i) lan.Observe(1, 2, 0);
+    assert(lan.Remote(1) && !lan.LargePackets(1));
     lan.Observe(1, 2, 0);
     assert(!lan.Remote(1) && !lan.LargePackets(1));
     for (int i = 0; i < 3; ++i) lan.Observe(2, 2, 0);

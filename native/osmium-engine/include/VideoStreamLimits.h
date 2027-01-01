@@ -66,9 +66,10 @@ namespace osmium::video
             if (local && heavyLoss) m_Lossy = true;
             const bool localSample = rttMs > 0 && rttMs <= kLocalRttMs && lossPermille < kCleanLossPermille;
             const bool remoteSample = heavyLoss || rttMs > (local ? kLeaveLocalRttMs : kLocalRttMs);
-            m_NearSamples = localSample ? (std::min)(m_NearSamples + 1, kNearSamples) : 0;
+            const uint32_t nearRequired = m_Lossy && m_State == State::Remote ? kRecoverySamples : kNearSamples;
+            m_NearSamples = localSample ? (std::min)(m_NearSamples + 1, nearRequired) : 0;
             m_FarSamples = remoteSample ? (std::min)(m_FarSamples + 1, kLeaveLocalSamples) : 0;
-            if (m_NearSamples >= kNearSamples) m_State = State::Local;
+            if (m_NearSamples >= nearRequired) m_State = State::Local;
             else if (m_FarSamples >= (local ? kLeaveLocalSamples : kFarSamples)) m_State = State::Remote;
             m_Known.store(uint64_t{path} << 2 | (m_State == State::Local && !m_Lossy ? kLargePackets : 0) |
                 (m_State == State::Remote ? kRemote : 0), std::memory_order_relaxed);
@@ -91,6 +92,7 @@ namespace osmium::video
         static constexpr uint32_t kLocalRttMs = 8;
         static constexpr uint32_t kLeaveLocalRttMs = 16;
         static constexpr uint32_t kNearSamples = 3;
+        static constexpr uint32_t kRecoverySamples = 12;
         static constexpr uint32_t kFarSamples = 4;
         static constexpr uint32_t kLeaveLocalSamples = 8;
         static constexpr uint32_t kCleanLossPermille = 20;

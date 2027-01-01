@@ -3634,6 +3634,8 @@ namespace
                     relayRoute != (previousRoute == static_cast<int32_t>(TransportRoute::CloudRelay));
                 const bool lanChanged =
                     lanRoute != (previousRoute == static_cast<int32_t>(TransportRoute::LanIPv4));
+                const bool samePrivatePath = lanRoute && migration == previousMigration &&
+                    previousRoute == static_cast<int32_t>(TransportRoute::P2pIPv4);
                 previousRoute = route;
                 previousMigration = migration;
                 if (relayChanged || lanChanged)
@@ -3674,7 +3676,9 @@ namespace
                 }
                 else if (lanRoute && lanChanged)
                 {
-                    effectiveBitrateKbps = configuredBitrateKbps;
+                    effectiveBitrateKbps = samePrivatePath
+                        ? std::min(effectiveBitrateKbps, configuredBitrateKbps)
+                        : configuredBitrateKbps;
                     OSM_LOG_INFO("LAN direct path: restarting bitrate at %d kbps (configured %d kbps)",
                                  effectiveBitrateKbps, configuredBitrateKbps);
                 }

@@ -108,7 +108,10 @@ class MacOSPackagingContractTests(unittest.TestCase):
         self.assertIn("ShellDestination.account", shell)
         self.assertIn("LoginTicket.tryParse", shell)
         self.assertIn("loadPendingLoginTickets", shell)
-        self.assertIn("_retryPendingLoginTicket", shell)
+        self.assertIn("_pendingDeepLinks", shell)
+        self.assertIn("_restorePendingLoginTickets", shell)
+        self.assertIn("LoginTicketConfirmSheet(ticket: ticket)", shell)
+        self.assertNotIn("_retryPendingLoginTicket", shell)
 
         qr_sheet = (ROOT / "lib" / "ui" / "account" / "auth" / "qr_login_confirm_sheet.dart").read_text(encoding="utf-8")
         self.assertIn("registerMobileQrLogin", qr_sheet)

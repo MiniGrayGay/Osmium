@@ -27,6 +27,7 @@ import '../../services/session/remote_session_controller.dart';
 import '../../services/signaling/signaling_client.dart';
 import '../../state/app_controller.dart';
 import '../account/account_page.dart';
+import '../account/auth/login_ticket_confirm_sheet.dart';
 import '../account/auth/qr_login_confirm_sheet.dart';
 import '../account/feedback_sheet.dart';
 import '../account/feedback_webview_page.dart';
@@ -141,6 +142,7 @@ class _MacShellState extends ConsumerState<MacShell>
   bool _presentingQrRequest = false;
   bool _showingExtDisplayInvite = false;
   bool _handlingDeepLink = false;
+  final List<String> _pendingDeepLinks = [];
   bool _unreachableShown = false;
   bool _checkingUpdate = false;
   bool _storageCaptchaOpen = false;
@@ -148,7 +150,6 @@ class _MacShellState extends ConsumerState<MacShell>
   late final LanHostService _lan;
   late final _account = ref.read(accountServiceProvider);
   LinuxBrokerHandler? _linuxBroker;
-  LoginTicket? _pendingLoginTicket;
 
   @override
   void initState() {
@@ -183,7 +184,6 @@ class _MacShellState extends ConsumerState<MacShell>
     _deepLinkSub = platform.deepLinks.listen((link) {
       unawaited(_routeDeepLink(link));
     });
-    _account.agreements.addListener(_retryPendingLoginTicket);
     _host.confirmIncoming = _confirmIncoming;
     _account.solveReadCaptcha = _solveReadCaptcha;
     _account.mailDelivery.onRejected = _showMailRejection;
@@ -201,7 +201,7 @@ class _MacShellState extends ConsumerState<MacShell>
         );
         await _linuxBroker!.install();
       }
-      await _restorePendingLoginTicket();
+      await _restorePendingLoginTickets();
       unawaited(_lan.initialize());
       _applyGamepadConfig();
       unawaited(_checkForUpdate());
@@ -235,7 +235,6 @@ class _MacShellState extends ConsumerState<MacShell>
     _extDisplayInviteSub?.cancel();
     _deepLinkSub?.cancel();
     _linuxBroker?.dispose();
-    _account.agreements.removeListener(_retryPendingLoginTicket);
     if (_host.confirmIncoming == _confirmIncoming) _host.confirmIncoming = null;
     if (_account.solveReadCaptcha == _solveReadCaptcha) {
       _account.solveReadCaptcha = null;
@@ -248,85 +247,91 @@ class _MacShellState extends ConsumerState<MacShell>
     super.dispose();
   }
 
-  /// Routes macOS URL events into the account destination. The account page
-  /// owns the login/OAuth flows, while this shell keeps cold-start and running
-  /// instance links from being dropped by the native EventChannel.
+  /// Routes macOS URL events into the account destination. Links are queued
+  /// and processed serially so concurrent activations are never dropped and
+  /// ticket exchanges cannot overlap.
   Future<void> _routeDeepLink(String rawLink) async {
-    if (_handlingDeepLink || !mounted) return;
-    final loginTicket = LoginTicket.tryParse(rawLink);
-    if (loginTicket != null) {
-      await _processLoginTicket(loginTicket);
-      return;
-    }
-    final uri = Uri.tryParse(rawLink);
-    if (uri == null || uri.scheme.toLowerCase() != 'osmium') return;
+    if (!mounted) return;
+    _pendingDeepLinks.add(rawLink);
+    if (_handlingDeepLink) return;
     _handlingDeepLink = true;
     try {
-      final app = ref.read(appControllerProvider);
-      await _ensureAppInitialized(app);
-      if (!mounted) return;
-      final oauthDone = uri.host.toLowerCase() == 'oauth-done';
-      final qrRequest = QrParsedRequest.tryParseExternalDeepLink(
-        rawLink,
-        expectedBaseUrl: app.accountService.apiBaseUrl,
-      );
-      if (!oauthDone && qrRequest == null) return;
-      await ref.read(platformBridgeProvider).showMainWindow();
-      if (qrRequest != null) {
-        if (!app.isLoggedIn) {
-          _pendingQrRequest = qrRequest;
-          if (mounted && _destination != ShellDestination.account) {
-            setState(() => _destination = ShellDestination.account);
-          }
-          return;
+      while (mounted && _pendingDeepLinks.isNotEmpty) {
+        final link = _pendingDeepLinks.removeAt(0);
+        try {
+          await _handleDeepLink(link);
+        } catch (_) {
+          // Continue draining later links if one handler fails.
         }
-        await _presentQrRequest(qrRequest);
-        return;
-      }
-      if (mounted && _destination != ShellDestination.account) {
-        setState(() => _destination = ShellDestination.account);
       }
     } finally {
       _handlingDeepLink = false;
     }
   }
 
-  void _retryPendingLoginTicket() {
-    if (!_account.agreements.accepted) return;
-    final ticket = _pendingLoginTicket;
-    if (ticket == null || !mounted) return;
-    unawaited(_processLoginTicket(ticket));
+  Future<void> _handleDeepLink(String rawLink) async {
+    if (!mounted) return;
+    final app = ref.read(appControllerProvider);
+    final loginTicket = LoginTicket.tryParse(rawLink);
+    if (loginTicket != null) {
+      await _ensureAppInitialized(app);
+      if (!mounted) return;
+      await _processLoginTicket(loginTicket);
+      return;
+    }
+    final uri = Uri.tryParse(rawLink);
+    if (uri == null || uri.scheme.toLowerCase() != 'osmium') return;
+    await _ensureAppInitialized(app);
+    if (!mounted) return;
+    final oauthDone = uri.host.toLowerCase() == 'oauth-done';
+    final qrRequest = QrParsedRequest.tryParseExternalDeepLink(
+      rawLink,
+      expectedBaseUrl: app.accountService.apiBaseUrl,
+    );
+    if (!oauthDone && qrRequest == null) return;
+    await ref.read(platformBridgeProvider).showMainWindow();
+    if (!mounted) return;
+    if (qrRequest != null) {
+      if (!app.isLoggedIn) {
+        _pendingQrRequest = qrRequest;
+        if (_destination != ShellDestination.account) {
+          setState(() => _destination = ShellDestination.account);
+        }
+        return;
+      }
+      await _presentQrRequest(qrRequest);
+      return;
+    }
+    if (_destination != ShellDestination.account) {
+      setState(() => _destination = ShellDestination.account);
+    }
   }
 
-  Future<void> _restorePendingLoginTicket() async {
+  Future<void> _restorePendingLoginTickets() async {
     final pending = await ref.read(secureStorageProvider).loadPendingLoginTickets();
     if (!mounted || pending == null || pending.isEmpty) return;
-    _pendingLoginTicket = pending.first;
-    _retryPendingLoginTicket();
+    for (final ticket in pending) {
+      final link = Uri(
+        scheme: 'osmium',
+        host: 'login',
+        queryParameters: {'ticket': ticket.ticket, 'state': ticket.state},
+      ).toString();
+      unawaited(_routeDeepLink(link));
+    }
   }
 
   Future<void> _processLoginTicket(LoginTicket ticket) async {
-    final app = ref.read(appControllerProvider);
-    await _ensureAppInitialized(app);
     if (!mounted) return;
-    final result = await _account.processLoginTicket(
-      ticket: ticket,
-      identity: app.identity,
+    await ref.read(platformBridgeProvider).showMainWindow();
+    if (!mounted) return;
+    if (_destination != ShellDestination.account) {
+      setState(() => _destination = ShellDestination.account);
+    }
+    await showMacosSheet<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => LoginTicketConfirmSheet(ticket: ticket),
     );
-    if (result.message == 'agreements_required' ||
-        result.challenge != null ||
-        result.needsCaptcha ||
-        result.requiresTwoFa ||
-        result.isPending) {
-      _pendingLoginTicket = ticket;
-    } else if (result.ok || result.message == 'unsupported_ticket_exchange' ||
-        result.message == 'invalid_login_ticket' ||
-        result.message == 'login_ticket_expired_or_consumed') {
-      _pendingLoginTicket = null;
-    }
-    if (mounted && !result.ok && result.message.isNotEmpty) {
-      OsmiumToast.show(context, result.message);
-    }
   }
 
   Future<void> _presentQrRequest(QrParsedRequest request) async {

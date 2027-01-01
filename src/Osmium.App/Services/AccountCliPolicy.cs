@@ -23,6 +23,8 @@ internal static class AccountCliPolicy
         OsmiumErrorCode.LoginKeyInvalid => "LOGIN_KEY_INVALID",
         OsmiumErrorCode.AgreementsRequired => "AGREEMENTS_REQUIRED",
         OsmiumErrorCode.NetworkError => "NETWORK_ERROR",
+        OsmiumErrorCode.InvalidResponse or OsmiumErrorCode.ParseError => "INVALID_RESPONSE",
+        OsmiumErrorCode.UpstreamError => "UPSTREAM_ERROR",
         _ => "AUTH_FAILED"
     };
 

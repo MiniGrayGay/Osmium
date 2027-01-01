@@ -81,6 +81,8 @@ internal static class DeploymentCli
         if (args is ["--help"] or ["-h"])
             return Result(new { help = LocalizationService.GetString("Cli_AccountHelp") });
         if (args.Length == 0) return Error("Cli_Input", 2);
+        using var guard = ServiceAutoStartHelper.AcquireDesktopUiActiveMutex();
+        if (guard == null) return Error("Cli_Busy", 4);
         return args[0].ToLowerInvariant() switch
         {
             "login-key" => RunAccountLoginKey(args[1..]),
@@ -104,8 +106,19 @@ internal static class DeploymentCli
             var settings = new SettingsService();
             using var log = new LoggingService(settings.DataDirectory);
             using var account = new AccountService(settings, log);
-            if (flags.AcceptAgreements && !TryAcceptCurrentAgreements(account))
-                return AgreementsFailure();
+            if (flags.AcceptAgreements)
+            {
+                var agreements = account.GetAgreementsResultAsync().GetAwaiter().GetResult();
+                if (!agreements.Ok || agreements.Data is null)
+                {
+                    if (agreements.Code == OsmiumErrorCode.AgreementsRequired ||
+                        agreements.HttpStatusCode == 428)
+                        return AgreementsFailure();
+                    return AccountFailure(agreements, account);
+                }
+                account.SetAgreementConsent(account.GetServiceBaseUri(), agreements.Data);
+                if (!account.HasAgreementConsent) return AgreementsFailure();
+            }
 
             // Always make the first request without a code.  This lets a
             // passwordless account finish without a second stdin read and
@@ -228,14 +241,6 @@ internal static class DeploymentCli
         return AccountFailure(result, account, factor);
     }
 
-    private static bool TryAcceptCurrentAgreements(AccountService account)
-    {
-        var agreements = account.GetAgreementsAsync().GetAwaiter().GetResult();
-        if (agreements == null) return false;
-        account.SetAgreementConsent(account.GetServiceBaseUri(), agreements);
-        return account.HasAgreementConsent;
-    }
-
     private static int AgreementsFailure() => Result(new
     {
         ok = false,
@@ -262,6 +267,7 @@ internal static class DeploymentCli
             httpStatus = result.HttpStatusCode,
             twoFaRequired = result.RequiresTwoFa,
             captchaRequired = result.RequiresCaptcha,
+            agreementsRequired = result.Code == OsmiumErrorCode.AgreementsRequired,
             factor,
             retryAfterSeconds = result.RetryAfter.HasValue
                 ? (int?)Math.Max(0, (int)Math.Ceiling(result.RetryAfter.Value.TotalSeconds))

@@ -972,12 +972,13 @@ class TouchControlLayerState extends State<TouchControlLayer>
         );
       }
     }
-    // Fingers drift while pinching; that is not a scroll.
-    if (e.panDelta == Offset.zero || _pinch.active) return;
+    if (e.panDelta == Offset.zero && !_pinch.active) return;
     _trackpadDrag.end();
     widget.onUserInteraction();
+    // Fingers drift while pinching; that is not a scroll.
+    if (_pinch.active) return;
     widget.controller.sendExternalMouseWheel(
-      dx: e.panDelta.dx * _trackpadWheelUnitsPerPixel,
+      dx: -e.panDelta.dx * _trackpadWheelUnitsPerPixel,
       dy: e.panDelta.dy * _trackpadWheelUnitsPerPixel,
     );
   }

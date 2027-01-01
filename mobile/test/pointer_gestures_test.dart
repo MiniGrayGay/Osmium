@@ -197,9 +197,9 @@ void main() {
     final c = await _pump(tester);
     final pad = await tester.createGesture(kind: PointerDeviceKind.trackpad);
     await pad.panZoomStart(const Offset(400, 300));
-    await pad.panZoomUpdate(const Offset(400, 300), pan: const Offset(0, -40));
+    await pad.panZoomUpdate(const Offset(400, 300), pan: const Offset(8, -40));
     await pad.panZoomEnd();
-    expect(c.wheels, [const Offset(0, -50)]);
+    expect(c.wheels, [const Offset(-10, -50)]);
     await tester.sendEventToBinding(
       const PointerScrollEvent(position: Offset(400, 300), scrollDelta: Offset(0, 40)),
     );

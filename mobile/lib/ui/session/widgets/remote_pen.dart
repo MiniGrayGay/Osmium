@@ -60,7 +60,7 @@ class RemotePen {
 
   void lean(PencilLean? lean) {
     _lean = lean;
-    if (lean == null) _leave();
+    if (lean == null) leave();
   }
 
   void hover(PointerHoverEvent e, Offset at) {
@@ -76,7 +76,7 @@ class RemotePen {
     final at = hovering.value;
     final last = _last;
     // A pen has to leave before it can come back with its other end.
-    _leave();
+    leave();
     _erasing = !_erasing;
     if (at == null || last == null) return;
     hovering.value = at;
@@ -97,7 +97,8 @@ class RemotePen {
     return true;
   }
 
-  void _leave() {
+  /// Ends the hovering, also when the tip moves on to something beside the picture.
+  void leave() {
     final last = _last;
     if (_pointer != null || last == null) return;
     _timer?.cancel();
@@ -146,7 +147,7 @@ class RemotePen {
 
   void cancel() {
     _finish(PenPhase.cancel, null);
-    _leave();
+    leave();
   }
 
   void _finish(PenPhase phase, Duration? at) {

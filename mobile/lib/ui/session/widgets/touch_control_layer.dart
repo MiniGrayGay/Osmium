@@ -1975,6 +1975,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
               ValueListenableBuilder<int>(
                 valueListenable: widget.signals.cursorShape,
                 builder: (_, shape, child) => MouseRegion(
+                  onExit: (_) => _pen.leave(),
                   cursor: precisionMouse
                       ? SystemMouseCursors.none
                       : switch (shape) {

@@ -75,20 +75,25 @@ class _Signals implements SessionSignals {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<_Controller> _pump(WidgetTester tester) async {
+Future<_Controller> _pump(WidgetTester tester, {Widget? bar}) async {
   final controller = _Controller();
   await tester.pumpWidget(
     MaterialApp(
-      home: TouchControlLayer(
-        controller: controller,
-        signals: controller.signals,
-        videoReveal: const AlwaysStoppedAnimation(1),
-        controlMode: ControlMode.directTouch,
-        sensitivity: 1,
-        precisionMouseAccelerationEnabled: false,
-        magnifierEnabled: false,
-        enableHaptics: false,
-        onUserInteraction: () {},
+      home: Stack(
+        children: [
+          TouchControlLayer(
+            controller: controller,
+            signals: controller.signals,
+            videoReveal: const AlwaysStoppedAnimation(1),
+            controlMode: ControlMode.directTouch,
+            sensitivity: 1,
+            precisionMouseAccelerationEnabled: false,
+            magnifierEnabled: false,
+            enableHaptics: false,
+            onUserInteraction: () {},
+          ),
+          ?bar,
+        ],
       ),
     ),
   );
@@ -229,6 +234,31 @@ void main() {
         timeStamp: Duration(milliseconds: 2100), pointer: 9, kind: PointerDeviceKind.stylus, position: spot));
     expect(c.pen.last.phase, PenPhase.up);
     expect(c.pen.where((s) => s.phase != PenPhase.leave).every((s) => s.eraser), isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the pen is gone from the host once it hovers over a toolbar', (tester) async {
+    final c = await _pump(
+      tester,
+      bar: const Positioned(left: 0, top: 0, width: 100, height: 100, child: ColoredBox(color: Color(0xFF000000))),
+    );
+    c.onPencilHover!((tilt: 0, heading: 0));
+    // Flutter reports the hovering pen as a mouse.
+    final pen = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await pen.addPointer(location: spot);
+    await pen.moveTo(spot + const Offset(10, 0));
+    expect(c.pen.last.phase, PenPhase.hover);
+
+    await pen.moveTo(const Offset(50, 50));
+    await tester.pump();
+    expect(c.pen.last.phase, PenPhase.leave);
+    c.pen.clear();
+    c.onPencilGesture!(PencilGesture.squeeze);
+    expect(c.pen, isEmpty);
+
+    await pen.moveTo(spot);
+    expect(c.pen.single.phase, PenPhase.hover);
+    await pen.removePointer();
     await tester.pumpWidget(const SizedBox());
   });
 }

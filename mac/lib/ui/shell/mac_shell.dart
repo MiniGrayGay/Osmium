@@ -324,6 +324,18 @@ class _MacShellState extends ConsumerState<MacShell>
 
   Future<void> _processLoginTicket(LoginTicket ticket) async {
     if (!mounted) return;
+    final storage = ref.read(secureStorageProvider);
+    final queued = await storage.enqueueLoginTicket(ticket);
+    if (!mounted) return;
+    if (queued != true) {
+      OsmiumToast.show(
+        context,
+        queued == null
+            ? 'ticket_storage_unavailable'
+            : 'login_ticket_expired_or_consumed',
+      );
+      return;
+    }
     await ref.read(platformBridgeProvider).showMainWindow();
     if (!mounted) return;
     if (_destination != ShellDestination.account) {

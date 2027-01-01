@@ -9,6 +9,7 @@
 #include <wtsapi32.h>
 #include <userenv.h>
 #include <shellapi.h>
+#include <shlobj.h>
 #include <sddl.h>
 #include <shlwapi.h>
 #include <algorithm>
@@ -112,6 +113,23 @@ namespace osmium
             return infoA.dwVolumeSerialNumber == infoB.dwVolumeSerialNumber &&
                 infoA.nFileIndexHigh == infoB.nFileIndexHigh &&
                 infoA.nFileIndexLow == infoB.nFileIndexLow;
+        }
+
+        std::wstring GetServiceExePath()
+        {
+            const auto current = GetCurrentExePath();
+            wchar_t programFiles[MAX_PATH]{};
+            if (current.empty() || FAILED(SHGetFolderPathW(nullptr, CSIDL_PROGRAM_FILES, nullptr,
+                                                           SHGFP_TYPE_CURRENT, programFiles))) return {};
+            const std::wstring service = std::wstring(programFiles) + L"\\Osmium.System\\Osmium.exe";
+            if (AreSameFile(current, service)) return service;
+
+            wchar_t installed[1024]{};
+            DWORD size = sizeof(installed);
+            if (RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Osmium\\Setup", L"ClientPath",
+                             RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, nullptr, installed, &size) == ERROR_SUCCESS &&
+                _wcsicmp(current.c_str(), installed) == 0) return {};
+            return current;
         }
 
         std::wstring ExtractExePathFromServiceBinPath(const wchar_t* binPath)
@@ -592,7 +610,7 @@ namespace osmium
 
         bool RunElevatedSelfArg(const wchar_t* arg, DWORD waitMs = 30000)
         {
-            std::wstring exePath = GetCurrentExePath();
+            std::wstring exePath = GetServiceExePath();
             if (exePath.empty()) return false;
 
             SHELLEXECUTEINFOW sei{};
@@ -1314,8 +1332,8 @@ namespace osmium
 
         if (!DriverSetupHelper::IsProcessElevated()) return false;
 
-        wchar_t exePath[MAX_PATH]{};
-        GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+        const auto exePath = GetServiceExePath();
+        if (exePath.empty()) return false;
         std::wstring binCmd = std::wstring(L"\"") + exePath + L"\" --sas-once";
 
         SC_HANDLE scm = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CREATE_SERVICE);
@@ -2545,7 +2563,7 @@ namespace osmium
             return RunElevatedSelfArg(L"--install-service", 30000);
         }
 
-        std::wstring exePath = GetCurrentExePath();
+        std::wstring exePath = GetServiceExePath();
         if (exePath.empty()) return false;
         std::wstring binCmd = L"\"" + exePath + L"\" --service";
 

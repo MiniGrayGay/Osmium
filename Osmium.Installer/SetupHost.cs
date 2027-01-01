@@ -45,7 +45,11 @@ internal static class SetupHost
             using (var engine = Process.Start(new ProcessStartInfo(uninstaller, options) { UseShellExecute = true, WorkingDirectory = Environment.SystemDirectory }))
                 return engine == null ? 1 : 0;
 #else
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (string.IsNullOrWhiteSpace(local) || !Path.IsPathRooted(local)) return 1;
+            options += " " + Quote("/OSMIUMLOCALAPPDATA=" + local);
             var extra = args.Where(s => !s.StartsWith("/OSMIUMUI", StringComparison.OrdinalIgnoreCase) &&
+                                        !s.StartsWith("/OSMIUMLOCALAPPDATA", StringComparison.OrdinalIgnoreCase) &&
                                         !s.Equals("/SILENT", StringComparison.OrdinalIgnoreCase) &&
                                         !s.Equals("/VERYSILENT", StringComparison.OrdinalIgnoreCase));
             options += " " + string.Join(" ", extra.Select(Quote));

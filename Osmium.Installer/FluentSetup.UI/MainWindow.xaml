@@ -49,16 +49,16 @@
                     </Grid>
                 </StackPanel>
                 <StackPanel x:Name="OptionsPage" Visibility="Collapsed" Spacing="8">
-                    <TextBlock x:Name="LocationLabel" Style="{StaticResource BodyStrongTextBlockStyle}" />
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="LocationLine" MaxLength="220" AutomationProperties.LabeledBy="{Binding ElementName=LocationLabel}"
-                                 TextChanged="OnLocationChanged" />
+                        <TextBlock x:Name="LocationLabel" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
                         <Button x:Name="ChangeLink" Grid.Column="1" Click="OnChangeFolder" />
                     </Grid>
+                    <TextBox x:Name="LocationLine" MaxLength="220" TextWrapping="Wrap"
+                             AutomationProperties.LabeledBy="{Binding ElementName=LocationLabel}" TextChanged="OnLocationChanged" />
                     <TextBlock x:Name="PathMessage" TextWrapping="Wrap" Visibility="Collapsed"
                                Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
                     <Grid x:Name="ChoicesPanel" ColumnSpacing="10" RowSpacing="2">

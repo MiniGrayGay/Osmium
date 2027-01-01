@@ -96,11 +96,45 @@ begin
   DisconnectFrontend;
 end;
 
+function UninstallKey: String;
+begin
+  Result := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' + ExpandConstant('{#AppId}') + '_is1';
+end;
+
+const
+  ProfileSuffix = '\AppData\Local\Programs\{#AppName}';
+
+procedure SelectInstallDirectory;
+var
+  I: Integer;
+  Arg, Previous, LocalDir: String;
+begin
+  for I := 1 to ParamCount do
+  begin
+    Arg := Uppercase(ParamStr(I));
+    if (Pos('/DIR=', Arg) = 1) or (Pos('/LOADINF=', Arg) = 1) then Exit;
+  end;
+  LocalDir := ExpandConstant('{param:OSMIUMLOCALAPPDATA|}');
+  if LocalDir <> '' then
+    WizardForm.DirEdit.Text := AddBackslash(LocalDir) + 'Programs\{#AppName}';
+  if not RegQueryStringValue(HKLM64, UninstallKey, 'Inno Setup: App Path', Previous) then Exit;
+  Previous := RemoveBackslashUnlessRoot(Previous);
+  if (Length(Previous) < 4) or (Copy(Previous, 2, 2) <> ':\') then Exit;
+  if Interactive and not HasSwitch('/OSMIUMUPDATE=1') then
+  begin
+    if (CompareText(Previous, ExpandConstant('{commonpf64}\{#AppName}')) = 0) or
+       (CompareText(Previous, ExpandConstant('{commonpf32}\{#AppName}')) = 0) or
+       (CompareText(Copy(Previous, Length(Previous) - Length(ProfileSuffix) + 1, Length(ProfileSuffix)), ProfileSuffix) = 0) then Exit;
+  end;
+  if FileExists(AddBackslash(Previous) + '{#AppExe}') then
+    WizardForm.DirEdit.Text := Previous;
+end;
+
 procedure RegisterRemoval;
 var
   Key, Command: String;
 begin
-  Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\' + ExpandConstant('{#AppId}') + '_is1';
+  Key := UninstallKey;
   Command := '"' + ExpandConstant('{uninstallexe}') + '" /VERYSILENT /NORESTART /SUPPRESSMSGBOXES';
   if RegKeyExists(HKLM64, Key) then
   begin
@@ -306,7 +340,7 @@ begin
   try
     if not VerySilent then
     begin
-      Host := ExpandConstant('{app}\Installer\Osmium.Remove.exe');
+      Host := ExtractFileDir(ExpandConstant('{uninstallexe}')) + '\Installer\Osmium.Remove.exe';
       if not FileExists(Host) or (CompareText(GetSHA256OfFile(Host), '{#RemoveHash}') <> 0) then Exit;
       Params := ExtractFileName(ExpandConstant('{uninstallexe}')) + ' ' + IntToStr(CurrentInstallerPid);
       if UninstallSilent then Params := Params + ' /SILENT';

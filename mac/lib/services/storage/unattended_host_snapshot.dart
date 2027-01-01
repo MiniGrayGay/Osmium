@@ -446,6 +446,12 @@ class EphemeralSecureStorageService extends SecureStorageService {
   }
 
   @override
+  Future<bool> removePendingLoginTicket(LoginTicket ticket) async {
+    _pendingTickets.removeWhere((item) => _same(item, ticket));
+    return true;
+  }
+
+  @override
   Future<bool?> beginLoginTicket(LoginTicket ticket) async {
     _pruneConsumed();
     final identity = ticket.replayKey;

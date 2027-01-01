@@ -341,11 +341,17 @@ class _MacShellState extends ConsumerState<MacShell>
     if (_destination != ShellDestination.account) {
       setState(() => _destination = ShellDestination.account);
     }
-    await showMacosSheet<bool>(
+    final confirmed = await showMacosSheet<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => LoginTicketConfirmSheet(ticket: ticket),
     );
+    // Explicit cancel closes the sheet with false: drop the pending ticket so
+    // it is not re-presented after the next launch. Interrupted flows (app
+    // quit/crash) leave the future unresolved and keep the persisted ticket.
+    if (confirmed == false) {
+      await storage.removePendingLoginTicket(ticket);
+    }
   }
 
   Future<void> _presentQrRequest(QrParsedRequest request) async {

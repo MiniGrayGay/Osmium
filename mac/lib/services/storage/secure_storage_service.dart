@@ -251,6 +251,28 @@ class SecureStorageService {
     }
   }
 
+  Future<bool> removePendingLoginTicket(LoginTicket ticket) =>
+      _serializeTicket<bool>(() async {
+        try {
+          final current = await _loadPendingLoginTicketsUnlocked();
+          if (current == null) return false;
+          final next = current
+              .where((item) => !_sameTicket(item, ticket))
+              .toList(growable: false);
+          if (next.isEmpty) {
+            await _storage.delete(key: _kPendingLoginTicketsKey);
+          } else {
+            await _storage.write(
+              key: _kPendingLoginTicketsKey,
+              value: encodePendingLoginTickets(next),
+            );
+          }
+          return true;
+        } catch (_) {
+          return false;
+        }
+      });
+
   Future<bool?> beginLoginTicket(LoginTicket ticket) async {
     final identity = ticket.replayKey;
     if (_expired(ticket) || _inFlightLoginTickets.contains(identity)) {

@@ -414,6 +414,21 @@ void main() {
       expect(await storage.completeLoginTicket(ticket, consumed: true), isTrue);
       expect(await storage.loadPendingLoginTickets(), isEmpty);
     });
+
+    test('cancelled pending ticket can be removed without consuming it', () async {
+      final storage = EphemeralSecureStorageService();
+      final ticket = LoginTicket(
+        'lticket_EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE',
+        state: 'SSSSSSSSSSSSSSSSSSSSSS',
+        createdAtMs: DateTime.now().millisecondsSinceEpoch,
+      );
+      expect(await storage.enqueueLoginTicket(ticket), isTrue);
+      expect(await storage.removePendingLoginTicket(ticket), isTrue);
+      expect(await storage.loadPendingLoginTickets(), isEmpty);
+      // Cancelling does not consume the ticket, so a fresh delivery works.
+      expect(await storage.enqueueLoginTicket(ticket), isTrue);
+      expect((await storage.loadPendingLoginTickets())?.single.ticket, ticket.ticket);
+    });
   });
 
   group('MacSystemServiceStatus & ActionResult', () {

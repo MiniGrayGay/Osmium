@@ -669,7 +669,7 @@
       }
     }
   },
-  "connecting": " · Connecting…",
+  "connecting": " - Connecting…",
   "connectingLabel": "Connecting…",
   "connectingTo": "Connecting to {device}...",
   "@connectingTo": {
@@ -1085,7 +1085,7 @@
   "fileTransferComplete": "File transfer complete",
   "fileTransferDisconnected": "File transfer disconnected",
   "fileTransferFailed": "File transfer failed",
-  "fileTransferTitle": "File transfer · {device}",
+  "fileTransferTitle": "File transfer - {device}",
   "@fileTransferTitle": {
     "placeholders": {
       "device": {
@@ -1293,7 +1293,7 @@
   "lanVerifyHint": "Check the code on the other computer and allow pairing there. Cancel if the codes differ.",
   "lanVerifying": "Verifying LAN device…",
   "lanWaiting": "Waiting for the paired device to rejoin the network…",
-  "languageName": "English",
+  "languageName": "English (US)",
   "languageSystem": "System",
   "largeFolderLimit": "Large folder. Showing up to {count} items.",
   "@largeFolderLimit": {
@@ -1437,8 +1437,20 @@
   "networkOsdSmall": "Small",
   "osdSignalProtocol": "Signal {protocol}",
   "osdRelayProtocol": "Relay {protocol}",
-  "@osdSignalProtocol": {"placeholders": {"protocol": {"type": "String"}}},
-  "@osdRelayProtocol": {"placeholders": {"protocol": {"type": "String"}}},
+  "@osdSignalProtocol": {
+    "placeholders": {
+      "protocol": {
+        "type": "String"
+      }
+    }
+  },
+  "@osdRelayProtocol": {
+    "placeholders": {
+      "protocol": {
+        "type": "String"
+      }
+    }
+  },
   "networkOsdTitle": "Network",
   "osdLossPercent": "Loss {percent}%",
   "@osdLossPercent": {
@@ -1693,7 +1705,7 @@
   "remoteDirectoryMissing": "The specified directory does not exist on the target computer.",
   "remoteFileLimitReached": "Remote file limit reached",
   "remoteHistoryPastYear": "Remote history (past year)",
-  "remotePermissionsRequired": "Authorize remote access ({count} needed · {permissions})",
+  "remotePermissionsRequired": "Authorize remote access ({count} needed - {permissions})",
   "@remotePermissionsRequired": {
     "placeholders": {
       "count": {
@@ -1830,7 +1842,7 @@
   "screenSharingCancelled": "Sharing permission canceled. Select “Authorize remote access” to request it again.",
   "screenSharingFailed": "Cannot share screen. Check the display connection and Screen Recording and Accessibility permissions.",
   "screenSharingStopped": "Sharing stopped. Check permissions or enable remote control again.",
-  "screenSharingWith": "Sharing screen · {controller}",
+  "screenSharingWith": "Sharing screen - {controller}",
   "@screenSharingWith": {
     "placeholders": {
       "controller": {
@@ -1852,7 +1864,7 @@
   "serviceTemporarilyUnavailable": "The service is temporarily unavailable. Try again later.",
   "sessionAccount": "Session & Account",
   "sessionActionsPaused": "Remote actions paused while someone controls this device",
-  "sessionConnected": "Connected · {device}",
+  "sessionConnected": "Connected - {device}",
   "@sessionConnected": {
     "placeholders": {
       "device": {
@@ -1991,7 +2003,7 @@
     }
   },
   "streamAuthenticationFailed": "Stream authentication failed",
-  "streamStats": "Loss {lossPercent}%  ·  Decode {decodeMillis} ms",
+  "streamStats": "Loss {lossPercent}%  -  Decode {decodeMillis} ms",
   "@streamStats": {
     "placeholders": {
       "lossPercent": {
@@ -2191,7 +2203,7 @@
   "viewThisScreen": "view this screen",
   "virtualAudioAttachFailed": "Could not attach the host virtual audio device. Please retry",
   "virtualDisplayCreationFailed": "Could not create a virtual display on the host. Try again.",
-  "virtualDisplayDetails": "{width} × {height} · {refreshRate} Hz · Virtual display #{index}{suffix}",
+  "virtualDisplayDetails": "{width} × {height} - {refreshRate} Hz - Virtual display #{index}{suffix}",
   "@virtualDisplayDetails": {
     "placeholders": {
       "width": {
@@ -2360,7 +2372,7 @@
   "accentPresets": "Presets",
   "accentHex": "Hex color",
   "shellAssistance": "Shell assistance",
-  "shellWindowTitle": "Remote shell · {device}",
+  "shellWindowTitle": "Remote shell - {device}",
   "@shellWindowTitle": {
     "placeholders": {
       "device": {
@@ -2369,7 +2381,7 @@
     }
   },
   "shellWaitingForApproval": "Waiting for the remote device to allow remote shell access…",
-  "shellConnected": "Remote · {device}",
+  "shellConnected": "Remote - {device}",
   "@shellConnected": {
     "placeholders": {
       "device": {
@@ -2520,5 +2532,39 @@
     }
   },
   "listSeparator": ", ",
-  "loginLinkConfirm": "Sign in with the login link from your browser?"
+  "loginLinkConfirm": "Sign in with the login link from your browser?",
+  "uiQrExternal": "External QR sign-in",
+  "uiQrLocation": "Location: {location}",
+  "@uiQrLocation": {
+    "placeholders": {
+      "location": {
+        "type": "String"
+      }
+    }
+  },
+  "uiQrDevice": "Device: {id}",
+  "@uiQrDevice": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "uiTrayShow": "Show Osmium",
+  "uiTrayQuit": "Quit Osmium",
+  "uiShareFolder": "Allow devices on this account to access this folder",
+  "uiFolderAllow": "Allow",
+  "uiRemoteJoined": "Incoming remote connection",
+  "uiRemoteFrom": "{peer} connected to this Mac.",
+  "@uiRemoteFrom": {
+    "placeholders": {
+      "peer": {
+        "type": "String"
+      }
+    }
+  },
+  "uiPasteChoose": "Choose where to paste",
+  "uiPasteHere": "Paste here",
+  "uiPasteCancel": "Cancel",
+  "uiTextureFailure": "Couldn’t create the video texture."
 }

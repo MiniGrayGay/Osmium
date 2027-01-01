@@ -8,10 +8,13 @@ using System.Text.RegularExpressions;
 
 namespace Osmium.Core.Network;
 
+public enum EdgeSource { Connected, Candidate, Indirect, Unverified }
+
 public sealed record EdgeMetrics(IReadOnlyList<int> Tcp, IReadOnlyList<int> Icmp, string? Region,
-    int Locations = 0, bool Indirect = false)
+    int Locations = 0, EdgeSource Source = EdgeSource.Connected, ServerFailure? Failure = null,
+    bool EchoAttempted = false)
 {
-    internal static readonly EdgeMetrics Empty = new([], [], null);
+    internal static readonly EdgeMetrics Empty = new([], [], null, Source: EdgeSource.Unverified);
     public int? TcpMs => Median(Tcp);
     public int? PingMs => Median(Icmp);
 
@@ -24,10 +27,15 @@ public sealed record EdgeMetrics(IReadOnlyList<int> Tcp, IReadOnlyList<int> Icmp
 
     internal string Describe()
     {
-        if (Indirect) return "CDN peer unavailable on this proxy or non-public route. TCPing and ICMP skipped.";
+        if (Source == EdgeSource.Indirect) return "Proxy or private route. Only API latency was measured.";
+        if (Source == EdgeSource.Unverified) return $"No verified public CDN endpoint ({Failure}).";
+        string peer = Source == EdgeSource.Candidate
+            ? "Virtual address. Measurements use an HTTPS-verified public DNS candidate, not the original peer."
+            : "Measurements use the connected HTTPS peer.";
         static string Times(IReadOnlyList<int> samples) => samples.Count == 0
             ? "unavailable" : string.Join(", ", samples) + " ms";
-        return $"TCPing (443): {Times(Tcp)}\nPing (ICMP echo): {Times(Icmp)}\nCDN region: {Locations} matching address reports.";
+        string echo = EchoAttempted && Icmp.Count == 0 ? "no reply" : Times(Icmp);
+        return $"{peer}\nTCPing (443): {Times(Tcp)}\nPing (ICMP echo): {echo}\nCDN region: {Locations} matching address reports.";
     }
 }
 
@@ -46,56 +54,74 @@ public static partial class ServerProbe
     {
         if (origin is not (OfficialServers.Optimized or OfficialServers.International))
             throw new ArgumentOutOfRangeException(nameof(origin));
-        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        budget.CancelAfter(TimeSpan.FromSeconds(4));
+        var uri = new Uri(origin);
+        var measurement = new Measurement();
         try
         {
-            var uri = new Uri(origin);
-            if (!LocalProxyPolicy.Instance.IsBypassed(uri)) return EdgeMetrics.Empty with { Indirect = true };
-            IPAddress? peer = null;
-            using var client = Client(new Measurement(), connect: async (context, token) =>
+            if (!LocalProxyPolicy.Instance.IsBypassed(uri)) return EdgeMetrics.Empty with { Source = EdgeSource.Indirect };
+            var address = await VerifyEdgeAsync(uri, null, measurement, ct).ConfigureAwait(false);
+            var source = EdgeSource.Connected;
+            if (!PublicPeer(address))
             {
-                var endpoint = context.DnsEndPoint;
-                if (endpoint.Port != 443 || !string.Equals(uri.Host, endpoint.Host, StringComparison.OrdinalIgnoreCase))
-                    throw new CheckError(ServerFailure.Network);
-                var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
-                try
-                {
-                    await socket.ConnectAsync(endpoint, token).ConfigureAwait(false);
-                    peer = (socket.RemoteEndPoint as IPEndPoint)?.Address;
-                    return new NetworkStream(socket, ownsSocket: true);
-                }
-                catch
-                {
-                    socket.Dispose();
-                    throw;
-                }
-            });
-            var nonce = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
-            var json = await ReadAsync(client, origin + "/api/network/ping?probe=" + nonce, budget.Token).ConfigureAwait(false);
-            if (json.GetProperty("ok").ValueKind != JsonValueKind.True || json.GetProperty("code").GetInt32() != 0 ||
-                !json.TryGetProperty("data", out var data) || Field(data, "probe") != nonce || Field(data, "origin") != origin ||
-                peer == null) return EdgeMetrics.Empty;
-            var address = peer.IsIPv4MappedToIPv6 ? peer.MapToIPv4() : peer;
-            if (!PublicPeer(address)) return EdgeMetrics.Empty with { Indirect = true };
-            using var window = CancellationTokenSource.CreateLinkedTokenSource(budget.Token);
-            window.CancelAfter(TimeSpan.FromMilliseconds(2200));
+                if (address.GetAddressBytes() is not [198, 18 or 19, _, _])
+                    return EdgeMetrics.Empty with { Source = EdgeSource.Indirect };
+                address = await ResolveEdgeCandidateAsync(uri, ct).ConfigureAwait(false);
+                source = EdgeSource.Candidate;
+            }
+            using var window = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            window.CancelAfter(TimeSpan.FromMilliseconds(2700));
             var tcp = CollectAsync(address, false, window.Token);
             var ping = CollectAsync(address, true, window.Token);
             var location = EdgeLocationAsync(address, window.Token);
             await Task.WhenAll(tcp, ping, location).ConfigureAwait(false);
             var (name, count) = await location.ConfigureAwait(false);
-            return new(await tcp.ConfigureAwait(false), await ping.ConfigureAwait(false), name, count);
+            var (echo, attempted) = await ping.ConfigureAwait(false);
+            return new((await tcp.ConfigureAwait(false)).Samples, echo, name, count, source, EchoAttempted: attempted);
         }
-        catch (Exception)
+        catch (Exception error)
         {
-            return EdgeMetrics.Empty;
+            return EdgeMetrics.Empty with { Failure = Classify(error, measurement) };
         }
     }
 
-    private static async Task<List<int>> CollectAsync(IPAddress peer, bool icmp, CancellationToken ct)
+    private static async Task<IPAddress> VerifyEdgeAsync(Uri uri, IPAddress? candidate, Measurement measurement, CancellationToken ct)
+    {
+        IPAddress? peer = null;
+        using var client = Client(measurement, connect: async (context, token) =>
+        {
+            var endpoint = context.DnsEndPoint;
+            if (endpoint.Port != 443 || !string.Equals(uri.Host, endpoint.Host, StringComparison.OrdinalIgnoreCase))
+                throw new CheckError(ServerFailure.Network);
+            var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            try
+            {
+                EndPoint destination = candidate == null ? endpoint : new IPEndPoint(candidate, 443);
+                await socket.ConnectAsync(destination, token).ConfigureAwait(false);
+                peer = (socket.RemoteEndPoint as IPEndPoint)?.Address;
+                if (peer?.IsIPv4MappedToIPv6 == true) peer = peer.MapToIPv4();
+                return new NetworkStream(socket, ownsSocket: true);
+            }
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
+        });
+        string origin = uri.GetLeftPart(UriPartial.Authority);
+        var nonce = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
+        var json = await ReadAsync(client, origin + "/api/network/ping?probe=" + nonce, ct).ConfigureAwait(false);
+        if (!json.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True ||
+            !json.TryGetProperty("code", out var code) || !code.TryGetInt32(out int value) || value != 0 ||
+            !json.TryGetProperty("data", out var data) || Field(data, "probe") != nonce || Field(data, "origin") != origin ||
+            peer == null || candidate != null && !peer.Equals(candidate))
+            throw new CheckError(ServerFailure.Verify);
+        return peer;
+    }
+
+    private static async Task<(List<int> Samples, bool Attempted)> CollectAsync(IPAddress peer, bool icmp, CancellationToken ct)
     {
         var samples = new List<int>(3);
+        bool attempted = false;
         for (int i = 0; i < 3 && !ct.IsCancellationRequested; i++)
         {
             using var attempt = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -107,6 +133,7 @@ public static partial class ServerProbe
                 {
                     using var ping = new Ping();
                     var reply = await ping.SendPingAsync(peer, timeout, cancellationToken: attempt.Token).ConfigureAwait(false);
+                    attempted = true;
                     if (reply.Status == IPStatus.Success && peer.Equals(reply.Address))
                         samples.Add((int)Math.Max(1L, reply.RoundtripTime));
                 }
@@ -115,14 +142,15 @@ public static partial class ServerProbe
                     using var socket = new Socket(peer.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
                     var start = Stopwatch.GetTimestamp();
                     await socket.ConnectAsync(peer, 443, attempt.Token).ConfigureAwait(false);
+                    attempted = true;
                     samples.Add(Math.Max(1, (int)Math.Round(Stopwatch.GetElapsedTime(start).TotalMilliseconds)));
                 }
             }
-            catch (OperationCanceledException) { }
+            catch (OperationCanceledException) { attempted |= !ct.IsCancellationRequested; }
             catch (SocketException) { }
             catch (Exception) { break; }
         }
-        return samples;
+        return (samples, attempted);
     }
 
     private static async Task<(string? Name, int Count)> EdgeLocationAsync(IPAddress peer, CancellationToken ct)

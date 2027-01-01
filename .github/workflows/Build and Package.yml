@@ -401,13 +401,11 @@ jobs:
         shell: pwsh
         run: .\scripts\test-windows-protocol.ps1
 
-      - name: Compile Inno Setup script
+      - name: Package WinUI interface and silent Inno engine
         shell: pwsh
         run: |
           $sourceDirectory = Join-Path $env:GITHUB_WORKSPACE "app-build"
-          $fileList = Join-Path $env:RUNNER_TEMP 'FluentSetupFiles.iss'
-          & .\Osmium.Installer\Build-Frontend.ps1 -Architecture $env:TARGET_ARCH -SourceDirectory $sourceDirectory -FileList $fileList
-          & $env:ISCC_PATH "/DTargetArch=$env:TARGET_ARCH" "/DSrcDir=$sourceDirectory" "/DFrontendFiles=$fileList" Osmium.Installer\setup.iss
+          & .\Osmium.Installer\Build-Package.ps1 -Architecture $env:TARGET_ARCH -SourceDirectory $sourceDirectory -Compiler $env:ISCC_PATH
 
       - name: Stage installer artifact
         id: meta

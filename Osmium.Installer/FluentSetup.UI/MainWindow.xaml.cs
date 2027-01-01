@@ -19,11 +19,10 @@ public sealed partial class MainWindow : Window
     private double _scale;
     private bool _options;
     private bool _ready;
-    private string _answer = "cancel";
     private string _directory;
     private string _tasks;
 
-    public MainWindow(string version, string tasks, string directory)
+    public MainWindow(string version, string tasks, string directory, bool removing, string pipeName, uint parentPid)
     {
         _directory = directory;
         _tasks = tasks;
@@ -38,8 +37,9 @@ public sealed partial class MainWindow : Window
         }
         if (MicaController.IsSupported()) SystemBackdrop = new MicaBackdrop();
         else RootGrid.Background = (Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"];
-        Question.Text = GetString("InstallTitle");
-        PublisherLine.Text = GetString("PublisherLine");
+        _removing = removing;
+        Question.Text = GetString(removing ? "RemoveTitle" : "InstallTitle");
+        PublisherLine.Text = GetString(removing ? "RemoveNotice" : "PublisherLine");
         VersionLine.Text = Format("VersionLine", version);
         LocationLabel.Text = GetString("InstallFolder");
         ChangeLink.Content = GetString("BrowseFolder");
@@ -49,7 +49,14 @@ public sealed partial class MainWindow : Window
         StartupCheck.Content = GetString("AutoStart");
         LaunchCheck.Content = GetString("LaunchAfter");
         LaunchCheck.IsChecked = true;
-        PrimaryButton.Content = GetString("Install");
+        PrimaryButton.Content = GetString(removing ? "Remove" : "Install");
+        PrimaryButton.IsEnabled = false;
+        if (removing)
+        {
+            LaunchCheck.Visibility = OptionsButton.Visibility = Visibility.Collapsed;
+            CancelButton.Visibility = Visibility.Visible;
+            CancelButton.Content = GetString("Cancel");
+        }
         ToolTipService.SetToolTip(OptionsButton, GetString("InstallOptions"));
         AutomationProperties.SetName(OptionsButton, GetString("InstallOptions"));
         AppTitleBar.BackRequested += (_, _) => ShowOptions(false);
@@ -61,13 +68,16 @@ public sealed partial class MainWindow : Window
             ApplyFrame();
             ResizeForDisplay(RootGrid.XamlRoot.RasterizationScale, true);
         };
+        AppWindow.Closing += (_, args) => args.Cancel = _running;
         Closed += (_, _) =>
         {
             if (_ready) RootGrid.XamlRoot.Changed -= OnRootChanged;
-            if (!Console.IsOutputRedirected) return;
-            using var output = Console.OpenStandardOutput();
-            output.Write(Encoding.ASCII.GetBytes(_answer + "\r\n"));
+            EndFileProgress();
+            _closed = true;
+            if (!_finished) SendSelection("cancel");
+            _pipe.Dispose();
         };
+        _ = ConnectAsync(pipeName, parentPid);
         ResizeForDisplay(PInvoke.GetDpiForWindow((HWND)WindowNative.GetWindowHandle(this)) / 96d, true);
     }
 
@@ -150,6 +160,7 @@ public sealed partial class MainWindow : Window
 
     private void ShowPathMessage(string key)
     {
+        if (!_options) ShowOptions(true);
         PathMessage.Text = GetString(key);
         PathMessage.Visibility = Visibility.Visible;
         LocationLine.Focus(FocusState.Programmatic);
@@ -160,7 +171,47 @@ public sealed partial class MainWindow : Window
         if (path.Length is < 4 or > 220 || !char.IsAsciiLetter(path[0]) || path[1] != ':' || path[2] != '\\' ||
             path[3..].Split('\\').Any(part => part.Length == 0 || part.EndsWith(' ') || part.EndsWith('.') ||
                 part.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)) return false;
-        return !File.Exists(path) && new DriveInfo(path[..3]).DriveType is DriveType.Fixed or DriveType.Removable;
+        if (new DriveInfo(path[..3]).DriveType is not (DriveType.Fixed or DriveType.Removable)) return false;
+        for (var current = new DirectoryInfo(path); current is not null; current = current.Parent)
+        {
+            if (File.Exists(current.FullName) || current.LinkTarget is not null) return false;
+        }
+        return true;
+    }
+
+    private static bool IsWebViewCache(FileSystemInfo entry)
+    {
+        return entry is DirectoryInfo && entry.Name.Equals("Osmium.exe.WebView2", StringComparison.OrdinalIgnoreCase) &&
+               !entry.Attributes.HasFlag(FileAttributes.ReparsePoint);
+    }
+
+    private bool AcceptDirectory(string path)
+    {
+        try
+        {
+            if (!ValidDirectory(path))
+            {
+                ShowPathMessage("InvalidPath");
+                return false;
+            }
+            var directory = new DirectoryInfo(path);
+            if (!directory.Exists) return true;
+            var app = new FileInfo(Path.Combine(path, "Osmium.exe"));
+            if (app.Exists)
+            {
+                if (!app.Attributes.HasFlag(FileAttributes.ReparsePoint)) return true;
+                var host = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                    "Osmium.System", "Osmium.exe");
+                if (string.Equals(app.ResolveLinkTarget(true)?.FullName, host, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            if (directory.EnumerateFileSystemInfos().All(IsWebViewCache)) return true;
+            ShowPathMessage("NotEmpty");
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ShowPathMessage("FolderUnavailable");
+        }
+        return false;
     }
 
     private static char Flag(CheckBox check) => check.IsChecked == true ? '1' : '0';
@@ -170,18 +221,28 @@ public sealed partial class MainWindow : Window
         if (_options)
         {
             string path = LocationLine.Text.Trim().TrimEnd('\\');
-            if (!ValidDirectory(path))
-            {
-                ShowPathMessage("InvalidPath");
-                return;
-            }
+            if (!AcceptDirectory(path)) return;
             _directory = path;
             _tasks = string.Concat(Flag(DesktopCheck), Flag(StartMenuCheck), Flag(DriversCheck), Flag(StartupCheck));
             ShowOptions(false);
             return;
         }
-        PrimaryButton.IsEnabled = false;
-        _answer = "install:" + _tasks + Flag(LaunchCheck) + ":" + Convert.ToHexString(Encoding.Unicode.GetBytes(_directory));
-        Close();
+        if (_finished)
+        {
+            Close();
+            return;
+        }
+        if (_running) return;
+        if (!_removing && !AcceptDirectory(_directory)) return;
+        _running = true;
+        Question.Text = GetString(_removing ? "Removing" : "Installing");
+        PublisherLine.Text = VersionLine.Text;
+        VersionLine.Visibility = Visibility.Collapsed;
+        PrimaryButton.Visibility = OptionsButton.Visibility = LaunchCheck.Visibility = CancelButton.Visibility = Visibility.Collapsed;
+        ProgressPanel.Visibility = Visibility.Visible;
+        Progress.IsIndeterminate = true;
+        StatusText.Text = GetString(_removing ? "RemovingFiles" : "Preparing");
+        SendSelection(_removing ? "remove" :
+            "install:" + _tasks + Flag(LaunchCheck) + ":" + Convert.ToHexString(Encoding.Unicode.GetBytes(_directory)));
     }
 }

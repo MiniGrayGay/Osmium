@@ -1,19 +1,25 @@
 part of '../server_probe.dart';
 
+enum EdgeSource { connected, candidate, indirect, unverified }
+
 class EdgeMetrics {
   const EdgeMetrics({
     this.tcp = const [],
     this.icmp = const [],
     this.region,
     this.locations = 0,
-    this.indirect = false,
+    this.source = EdgeSource.connected,
+    this.failure,
+    this.echoAttempted = false,
   });
 
   final List<int> tcp;
   final List<int> icmp;
   final String? region;
   final int locations;
-  final bool indirect;
+  final EdgeSource source;
+  final ServerFailure? failure;
+  final bool echoAttempted;
 
   int? get tcpMs => _median(tcp);
   int? get pingMs => _median(icmp);
@@ -25,9 +31,14 @@ class EdgeMetrics {
   }
 
   String get description {
-    if (indirect) return 'CDN peer unavailable on this proxy or non-public route. TCPing and ICMP skipped.';
+    if (source == EdgeSource.indirect) return 'Proxy or private route. Only API latency was measured.';
+    if (source == EdgeSource.unverified) return 'No verified public CDN endpoint (${failure?.name}).';
+    final peer = source == EdgeSource.candidate
+        ? 'Virtual address. Measurements use an HTTPS-verified public DNS candidate, not the original peer.'
+        : 'Measurements use the connected HTTPS peer.';
     String times(List<int> values) => values.isEmpty ? 'unavailable' : '${values.join(', ')} ms';
-    return 'TCPing (443): ${times(tcp)}\nPing (ICMP echo): ${times(icmp)}\n'
+    final echo = echoAttempted && icmp.isEmpty ? 'no reply' : times(icmp);
+    return '$peer\nTCPing (443): ${times(tcp)}\nPing (ICMP echo): $echo\n'
         'CDN region: $locations matching address reports.';
   }
 }
@@ -45,54 +56,77 @@ extension EdgeProbe on ServerProbe {
 
   Future<EdgeMetrics> measureEdge(String origin) async {
     if (!OfficialServers.endpoints.contains(origin)) throw ArgumentError.value(origin);
-    final elapsed = Stopwatch()..start();
     try {
       final uri = Uri.parse(origin);
       if (HttpClient.findProxyFromEnvironment(uri).trim().toUpperCase() != 'DIRECT') {
-        return const EdgeMetrics(indirect: true);
+        return const EdgeMetrics(source: EdgeSource.indirect);
       }
-      final nonce = List.generate(
-        16,
-        (_) => ServerProbe._random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-      ).join();
-      HttpConnectionInfo? peer;
-      final json = await _withClient(
-        (client) => ServerProbe._json(
-          client,
-          uri.resolve('/api/network/ping?probe=$nonce'),
-          onConnection: (value) => peer = value,
-        ),
-      );
-      final data = json['data'];
-      final connection = peer;
-      if (_closed ||
-          json['ok'] != true ||
-          json['code'] != 0 ||
-          data is! Map<String, dynamic> ||
-          data['probe'] != nonce ||
-          data['origin'] != origin ||
-          connection == null ||
-          connection.remotePort != 443) {
-        return const EdgeMetrics();
+      var address = await _verifyEdge(uri);
+      var source = EdgeSource.connected;
+      if (!_publicPeer(address)) {
+        if (address.rawAddress case [198, 18 || 19, _, _]) {
+          address = await _resolveEdgeCandidate(uri);
+          source = EdgeSource.candidate;
+        } else {
+          return const EdgeMetrics(source: EdgeSource.indirect);
+        }
       }
-      final address = connection.remoteAddress;
-      if (!_publicPeer(address)) return const EdgeMetrics(indirect: true);
-      final budget = min(2200, 4000 - elapsed.elapsedMilliseconds);
-      if (budget <= 0) return const EdgeMetrics();
+      const budget = 2700;
       final (tcp, icmp, location) = await (
         _collect(address, budget, icmp: false),
         _collect(address, budget, icmp: true),
         _locate(address, Duration(milliseconds: budget)),
       ).wait;
-      return EdgeMetrics(tcp: tcp, icmp: icmp, region: location.$1, locations: location.$2);
-    } catch (_) {
-      return const EdgeMetrics();
+      return EdgeMetrics(
+        tcp: tcp.samples,
+        icmp: icmp.samples,
+        echoAttempted: icmp.attempted,
+        region: location.$1,
+        locations: location.$2,
+        source: source,
+      );
+    } catch (error) {
+      return EdgeMetrics(source: EdgeSource.unverified, failure: ServerProbe._failure(error));
     }
   }
 
-  Future<List<int>> _collect(InternetAddress address, int budget, {required bool icmp}) async {
+  Future<InternetAddress> _verifyEdge(Uri uri, {InternetAddress? candidate}) async {
+    final nonce = List.generate(
+      16,
+      (_) => ServerProbe._random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    HttpConnectionInfo? peer;
+    Future<Map<String, dynamic>> read(HttpClient client) => ServerProbe._json(
+      client,
+      uri.resolve('/api/network/ping?probe=$nonce'),
+      onConnection: (value) => peer = value,
+    );
+    final json = candidate == null
+        ? await _withClient(read)
+        : await _withDirectClient(uri, read, address: candidate, limit: const Duration(seconds: 3));
+    final data = json['data'];
+    final connection = peer;
+    if (_closed || json['ok'] != true || json['code'] != 0 ||
+        data is! Map<String, dynamic> || data['probe'] != nonce || data['origin'] != uri.origin ||
+        connection == null || connection.remotePort != 443) {
+      throw ServerFailure.verify;
+    }
+    var address = connection.remoteAddress;
+    if (address.rawAddress case [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, _, _, _, _]) {
+      address = InternetAddress.fromRawAddress(address.rawAddress.sublist(12));
+    }
+    if (candidate != null && candidate != address) throw ServerFailure.verify;
+    return address;
+  }
+
+  Future<({List<int> samples, bool attempted})> _collect(
+    InternetAddress address,
+    int budget, {
+    required bool icmp,
+  }) async {
     final clock = Stopwatch()..start();
     final samples = <int>[];
+    var attempted = false;
     for (var i = 0; i < 3 && !_closed; i++) {
       final timeout = min(850, budget - clock.elapsedMilliseconds);
       if (timeout <= 0) break;
@@ -100,11 +134,13 @@ extension EdgeProbe on ServerProbe {
         if (icmp) {
           final result = await _ping(address.rawAddress, timeout);
           if (result < 0) break;
+          attempted = true;
           if (result > 0) samples.add(result);
         } else {
           final timer = Stopwatch()..start();
           final socket = await Socket.connect(address, 443, timeout: Duration(milliseconds: timeout));
           timer.stop();
+          attempted = true;
           socket.destroy();
           samples.add(max(1, (timer.elapsedMicroseconds / 1000).round()));
         }
@@ -116,7 +152,7 @@ extension EdgeProbe on ServerProbe {
         break;
       }
     }
-    return List.unmodifiable(samples);
+    return (samples: List<int>.unmodifiable(samples), attempted: attempted);
   }
 
   static Future<int> _ping(List<int> address, int timeout) {

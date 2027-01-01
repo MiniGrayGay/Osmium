@@ -359,7 +359,11 @@
   <data name="ServerPlan_TcpPing" xml:space="preserve"><value>TCPing</value></data>
   <data name="ServerPlan_Ping" xml:space="preserve"><value>Ping</value></data>
   <data name="ServerPlan_EdgeRegion" xml:space="preserve"><value>CDN region</value></data>
-  <data name="ServerPlan_MetricUnavailable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="ServerPlan_EdgeCandidate" xml:space="preserve"><value>CDN candidate</value></data>
+  <data name="ServerPlan_EdgeIndirect" xml:space="preserve"><value>No public node address on this route</value></data>
+  <data name="ServerPlan_EdgeUnverified" xml:space="preserve"><value>Could not verify the CDN node. Try again.</value></data>
+  <data name="ServerPlan_PingNoReply" xml:space="preserve"><value>No reply</value></data>
+  <data name="ServerPlan_MetricUnavailable" xml:space="preserve"><value>No sample</value></data>
   <data name="ServerPlan_Response" xml:space="preserve"><value>API latency</value></data>
   <data name="ServerPlan_Checking" xml:space="preserve"><value>Comparing routes</value></data>
   <data name="ServerPlan_CheckingShort" xml:space="preserve"><value>Connecting</value></data>

@@ -49,16 +49,16 @@
                     </Grid>
                 </StackPanel>
                 <StackPanel x:Name="OptionsPage" Visibility="Collapsed" Spacing="8">
-                    <TextBlock x:Name="LocationLabel" Style="{StaticResource BodyStrongTextBlockStyle}" />
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="LocationLine" MaxLength="220" AutomationProperties.LabeledBy="{Binding ElementName=LocationLabel}"
-                                 TextChanged="OnLocationChanged" />
+                        <TextBlock x:Name="LocationLabel" Style="{StaticResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" />
                         <Button x:Name="ChangeLink" Grid.Column="1" Click="OnChangeFolder" />
                     </Grid>
+                    <TextBox x:Name="LocationLine" MaxLength="220" TextWrapping="Wrap"
+                             AutomationProperties.LabeledBy="{Binding ElementName=LocationLabel}" TextChanged="OnLocationChanged" />
                     <TextBlock x:Name="PathMessage" TextWrapping="Wrap" Visibility="Collapsed"
                                Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
                     <Grid x:Name="ChoicesPanel" ColumnSpacing="10" RowSpacing="2">
@@ -85,6 +85,42 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <CheckBox x:Name="LaunchCheck" VerticalAlignment="Center" />
+            <Button x:Name="CancelButton" Grid.Column="1" Click="OnCancel" Height="40" MinWidth="96" Visibility="Collapsed" />
+            <Grid x:Name="ProgressPanel" Grid.ColumnSpan="3" Visibility="Collapsed" RowSpacing="10" MinHeight="40">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid x:Name="FileStatus" HorizontalAlignment="Left">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="StatusText" Style="{StaticResource BodyTextBlockStyle}"
+                                   TextTrimming="CharacterEllipsis" MaxLines="1" />
+                        <TextBlock x:Name="FileExtension" Grid.Column="1" Style="{StaticResource BodyTextBlockStyle}" />
+                        <TextBlock x:Name="FilePercentage" Grid.Column="2" Margin="6,0,0,0" Style="{StaticResource BodyStrongTextBlockStyle}"
+                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Visibility="Collapsed" />
+                    </Grid>
+                    <TextBlock x:Name="Percentage" Grid.Column="1" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                </Grid>
+                <Grid Grid.Row="1" ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ProgressBar x:Name="Progress" Maximum="100" VerticalAlignment="Center" />
+                    <TextBlock x:Name="RemainingTime" Grid.Column="1" Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" MinWidth="104"
+                               TextAlignment="Right" Visibility="Collapsed" />
+                </Grid>
+            </Grid>
             <Button x:Name="OptionsButton" Grid.Column="1" Height="40" MinWidth="40" Padding="10,0" Click="OnOptionsClick">
                 <FontIcon Glyph="&#xE713;" FontSize="16" />
             </Button>

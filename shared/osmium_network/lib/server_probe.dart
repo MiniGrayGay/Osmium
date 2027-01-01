@@ -12,6 +12,7 @@ import 'official_servers.dart';
 import 'route_ipv4.dart';
 
 part 'src/edge_probe.dart';
+part 'src/edge_dns.dart';
 
 enum ServerFailure {
   dns,
@@ -253,8 +254,9 @@ class ServerProbe {
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
     request.headers.set(HttpHeaders.cacheControlHeader, 'no-cache');
     request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+    final connection = onConnection != null ? request.connectionInfo : null;
     final response = await request.close();
-    onConnection?.call(response.connectionInfo);
+    onConnection?.call(response.connectionInfo ?? connection);
     onStatus?.call(response.statusCode);
     if (response.statusCode != HttpStatus.ok &&
         !(acceptUnavailable && response.statusCode == HttpStatus.serviceUnavailable)) {
@@ -525,18 +527,26 @@ class ServerProbe {
     );
   }
 
-  Future<AddressFamilyCheck> details(String origin, InternetAddressType family) async {
-    if (!OfficialServers.endpoints.contains(origin)) throw ArgumentError.value(origin);
-    int? dns, tcp, tls;
+  Future<T> _withDirectClient<T>(
+    Uri origin,
+    Future<T> Function(HttpClient) action, {
+    InternetAddress? address,
+    InternetAddressType family = InternetAddressType.any,
+    Duration limit = _timeout,
+    void Function(int dns, int? tcp, int? tls)? onTimings,
+  }) async {
     Socket? socket;
     var cancelled = false;
     try {
-      final data = await _withClient((client) async {
+      return await _withClient((client) {
         client.connectionFactory = (uri, proxyHost, proxyPort) async {
-          if (proxyHost != null) throw ServerFailure.network;
+          if (proxyHost != null || uri.origin != origin.origin) throw ServerFailure.network;
           final watch = Stopwatch()..start();
-          final addresses = await InternetAddress.lookup(uri.host, type: family);
-          dns = watch.elapsedMilliseconds;
+          final addresses = address == null
+              ? await InternetAddress.lookup(uri.host, type: family)
+              : [address];
+          final dns = watch.elapsedMilliseconds;
+          onTimings?.call(dns, null, null);
           if (addresses.isEmpty || cancelled || _closed) throw ServerFailure.dns;
           final pending = await Socket.startConnect(addresses.first, uri.port);
           if (cancelled || _closed) {
@@ -549,9 +559,10 @@ class ServerProbe {
               plain.destroy();
               throw ServerFailure.network;
             }
-            tcp = watch.elapsedMilliseconds - dns!;
+            final tcp = watch.elapsedMilliseconds - dns;
+            onTimings?.call(dns, tcp, null);
             final secure = await SecureSocket.secure(plain, host: uri.host);
-            tls = watch.elapsedMilliseconds - dns! - tcp!;
+            onTimings?.call(dns, tcp, watch.elapsedMilliseconds - dns - tcp);
             socket = secure;
             if (cancelled || _closed) secure.destroy();
             return secure;
@@ -561,14 +572,31 @@ class ServerProbe {
             socket?.destroy();
           });
         };
-        return _regionData(client, origin);
-      });
-      return AddressFamilyCheck(dnsMs: dns, tcpMs: tcp, tlsMs: tls, region: _region(data));
-    } catch (error) {
-      return AddressFamilyCheck(dnsMs: dns, tcpMs: tcp, tlsMs: tls, failure: _failure(error));
+        return action(client);
+      }, limit: limit);
     } finally {
       cancelled = true;
       socket?.destroy();
+    }
+  }
+
+  Future<AddressFamilyCheck> details(String origin, InternetAddressType family) async {
+    if (!OfficialServers.endpoints.contains(origin)) throw ArgumentError.value(origin);
+    int? dns, tcp, tls;
+    try {
+      final data = await _withDirectClient(
+        Uri.parse(origin),
+        (client) => _regionData(client, origin),
+        family: family,
+        onTimings: (resolve, connect, handshake) {
+          dns = resolve;
+          tcp = connect;
+          tls = handshake;
+        },
+      );
+      return AddressFamilyCheck(dnsMs: dns, tcpMs: tcp, tlsMs: tls, region: _region(data));
+    } catch (error) {
+      return AddressFamilyCheck(dnsMs: dns, tcpMs: tcp, tlsMs: tls, failure: _failure(error));
     }
   }
 }

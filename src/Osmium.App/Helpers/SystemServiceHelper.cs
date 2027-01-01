@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Osmium.Core.Interop;
+using Osmium.Update;
 
 namespace Osmium.App.Helpers;
 
@@ -42,7 +43,8 @@ public static class SystemServiceHelper
     {
         try
         {
-            if (IsCurrentProcessElevated())
+            string? host = WindowsUpdateLocation.SeparateServiceExecutable(AppContext.BaseDirectory);
+            if (host == null && IsCurrentProcessElevated())
             {
                 int res = await Task.Run(() => install
                     ? NativeMethods.Osmium_InstallSystemService()
@@ -50,11 +52,12 @@ public static class SystemServiceHelper
                 return res != 0;
             }
 
-            if (!string.IsNullOrEmpty(Environment.ProcessPath))
+            if ((host ?? Environment.ProcessPath) is { Length: > 0 } path)
             {
                 var psi = new ProcessStartInfo
                 {
-                    FileName = Environment.ProcessPath,
+                    FileName = path,
+                    WorkingDirectory = Path.GetDirectoryName(path)!,
                     Arguments = install ? "--install-service" : "--uninstall-service",
                     UseShellExecute = true,
                     Verb = "runas",

@@ -299,7 +299,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverPlanEdgeRegion => "CDN region";
 
   @override
-  String get serverPlanMetricUnavailable => "Unavailable";
+  String get serverPlanEdgeCandidate => "CDN candidate";
+
+  @override
+  String get serverPlanEdgeIndirect => "No public node address on this route";
+
+  @override
+  String get serverPlanEdgeUnverified => "Could not verify the CDN node. Try again.";
+
+  @override
+  String get serverPlanPingNoReply => "No reply";
+
+  @override
+  String get serverPlanMetricUnavailable => "No sample";
 
   @override
   String get serverPlanResponse => "API latency";

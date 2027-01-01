@@ -166,7 +166,7 @@ internal static partial class StartupWindowsUpdate
                 using var setup = Process.Start(new ProcessStartInfo(path)
                 {
                     WorkingDirectory = Environment.SystemDirectory,
-                    Arguments = beginRemoteDownload == null ? string.Empty : "/SP- /SILENT /NORESTART /OSMIUMREMOTEUPDATE=1",
+                    Arguments = beginRemoteDownload == null ? "/OSMIUMUPDATE=1" : "/SP- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /OSMIUMREMOTEUPDATE=1",
                     UseShellExecute = true
                 }) ?? throw new IOException();
                 launched = true;

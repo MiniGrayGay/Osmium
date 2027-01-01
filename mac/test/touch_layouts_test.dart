@@ -1,65 +1,10 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:osmium_mac/core/models/account_models.dart';
 import 'package:osmium_mac/core/models/touch_layout_models.dart';
 import 'package:osmium_mac/services/account/account_service.dart';
 import 'package:osmium_mac/services/storage/secure_storage_service.dart';
 
-class _FakeAdapter implements HttpClientAdapter {
-  _FakeAdapter(this._handler);
-
-  final ResponseBody Function(RequestOptions options) _handler;
-  final List<RequestOptions> requests = [];
-
-  @override
-  Future<ResponseBody> fetch(
-    RequestOptions options,
-    Stream<Uint8List>? requestStream,
-    Future<void>? cancelFuture,
-  ) async {
-    requests.add(options);
-    return _handler(options);
-  }
-
-  @override
-  void close({bool force = false}) {}
-}
-
-ResponseBody _jsonResponse(Map<String, Object?> body, {int statusCode = 200}) {
-  return ResponseBody.fromString(
-    jsonEncode(body),
-    statusCode,
-    headers: {
-      Headers.contentTypeHeader: ['application/json'],
-    },
-  );
-}
-
-AccountService _makeAuthedAccount(_FakeAdapter adapter) {
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: 'https://example.invalid',
-      validateStatus: (_) => true,
-    ),
-  )..httpClientAdapter = adapter;
-  final futureExpiry = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600;
-  return AccountService(
-    SecureStorageService(),
-    dio: dio,
-    savedSession: AccountSessionData(
-      userId: 'u1',
-      email: 'user@example.com',
-      username: 'user',
-      stoken: 'stoken-1',
-      stokenExpiresAtUnix: futureExpiry,
-      ltoken: 'ltoken-1',
-      ltokenExpiresAtUnix: futureExpiry,
-    ),
-  );
-}
+import 'support/account_adapter.dart';
 
 void main() {
   test('TouchLayoutButtonLabels extracts, validates, and deep-copies labels', () {
@@ -104,10 +49,10 @@ void main() {
   });
 
   test('AccountService touch layout endpoints match server protocol', () async {
-    final adapter = _FakeAdapter((options) {
+    final adapter = AccountAdapter((options) {
       if (options.method == 'GET' &&
           options.path == '/api/account/touch-layouts?version=2') {
-        return _jsonResponse({
+        return jsonResponse({
           'ok': true,
           'data': {
             'revision': 7,
@@ -129,18 +74,18 @@ void main() {
           options.path == '/api/account/touch-layouts') {
         final body = options.data as Map<String, dynamic>;
         if (body['revision'] == 1) {
-          return _jsonResponse({
+          return jsonResponse({
             'ok': false,
             'code': 4003,
             'message': 'conflict',
           }, statusCode: 409);
         }
-        return _jsonResponse({'ok': true, 'data': {}});
+        return jsonResponse({'ok': true, 'data': {}});
       }
       if (options.method == 'GET' &&
           options.path ==
               '/api/account/layout-exchange?view=market&cursor=c1&q=fps&game=g1') {
-        return _jsonResponse({
+        return jsonResponse({
           'ok': true,
           'data': {
             'next': 'c2',
@@ -158,7 +103,7 @@ void main() {
       }
       if (options.method == 'GET' &&
           options.path == '/api/account/layout-exchange?view=mine&id=s1') {
-        return _jsonResponse({
+        return jsonResponse({
           'ok': true,
           'data': {
             'id': 's1',
@@ -182,7 +127,7 @@ void main() {
       if (options.method == 'GET' &&
           options.path ==
               '/api/account/layout-exchange?view=games&q=apex') {
-        return _jsonResponse({
+        return jsonResponse({
           'ok': true,
           'data': {
             'next': null,
@@ -194,16 +139,16 @@ void main() {
       }
       if (options.method == 'POST' &&
           options.path == '/api/account/layout-exchange/import') {
-        return _jsonResponse({'ok': true, 'data': {}});
+        return jsonResponse({'ok': true, 'data': {}});
       }
       if (options.method == 'POST' &&
           options.path == '/api/account/layout-exchange/delete') {
-        return _jsonResponse({'ok': true, 'data': {}});
+        return jsonResponse({'ok': true, 'data': {}});
       }
-      return _jsonResponse({'ok': false, 'message': 'not found'}, statusCode: 404);
+      return jsonResponse({'ok': false, 'message': 'not found'}, statusCode: 404);
     });
 
-    final account = _makeAuthedAccount(adapter);
+    final account = await makeAuthedAccount(adapter);
     addTearDown(account.dispose);
 
     final layouts = await account.getTouchLayouts();

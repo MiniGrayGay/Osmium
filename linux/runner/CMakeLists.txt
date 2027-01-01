@@ -27,8 +27,9 @@ add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 pkg_check_modules(XLIB REQUIRED IMPORTED_TARGET x11)
+pkg_check_modules(GIO_UNIX REQUIRED IMPORTED_TARGET gio-unix-2.0)
 pkg_check_modules(WEBKIT REQUIRED IMPORTED_TARGET webkit2gtk-4.1>=2.40)
-target_link_libraries(${BINARY_NAME} PRIVATE osmium_linux_engine PkgConfig::XLIB PkgConfig::WEBKIT)
+target_link_libraries(${BINARY_NAME} PRIVATE osmium_linux_engine PkgConfig::XLIB PkgConfig::GIO_UNIX PkgConfig::WEBKIT)
 target_compile_features(${BINARY_NAME} PRIVATE cxx_std_20)
 
 # Tray icon support is optional so the runner still builds where the library is

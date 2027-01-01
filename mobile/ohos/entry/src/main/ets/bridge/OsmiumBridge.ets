@@ -64,12 +64,31 @@ export class OsmiumBridge {
     if (!link || link.length > 4096 ||
       !/^osmium:\/\/(qr-login|oauth-done|login)(?:[/?#]|$)/i.test(link) ||
       (/^osmium:\/\/login/i.test(link) && !this.safeLoginLink(link)) ||
-      /(?:[?&](?:key|login_key|loginkey|totp|otp|two_fa_token|twofatoken)=)/i.test(link)) return
+      this.hasForbiddenParameter(link)) return
     if (this.links.listening) this.links.send(link)
     else {
       if (this.pendingLinks.length >= this.maxPendingLinks) this.pendingLinks.shift()
       this.pendingLinks.push(link)
     }
+  }
+
+  private hasForbiddenParameter(link: string): boolean {
+    const query = link.indexOf('?')
+    if (query < 0) return false
+    const forbidden = new Set(['key', 'login_key', 'loginkey', 'totp', 'otp', 'two_fa_token', 'twofatoken'])
+    const raw = link.substring(query + 1).split('#')[0]
+    for (const pair of raw.split('&')) {
+      const separator = pair.indexOf('=')
+      if (separator <= 0) continue
+      let name = pair.substring(0, separator)
+      try {
+        name = decodeURIComponent(name.replace(/\+/g, '%2B'))
+      } catch (_) {
+        return true
+      }
+      if (forbidden.has(name.toLowerCase())) return true
+    }
+    return false
   }
 
   private flushLinks(): void {
@@ -84,12 +103,26 @@ export class OsmiumBridge {
     if (!match) return false
     const pairs = match[1].split('&')
     if (pairs.length !== 2) return false
-    const names = pairs.map((pair: string) => pair.split('=')[0])
-    if (names.sort().join('&') !== 'state&ticket') return false
-    return pairs.every((pair: string) => {
+    const names: string[] = []
+    let allValid = true
+    for (const pair of pairs) {
       const index = pair.indexOf('=')
-      return index > 0 && index < pair.length - 1
-    })
+      if (index <= 0 || index >= pair.length - 1) {
+        allValid = false
+        break
+      }
+      try {
+        const name = decodeURIComponent(pair.substring(0, index).replace(/\+/g, '%2B'))
+        const value = decodeURIComponent(pair.substring(index + 1).replace(/\+/g, '%2B'))
+        if (!value) allValid = false
+        names.push(name.toLowerCase())
+      } catch (_) {
+        allValid = false
+        break
+      }
+    }
+    if (!allValid) return false
+    return names.sort().join('&') === 'state&ticket'
   }
 
   backgroundChanged(value: boolean): void {

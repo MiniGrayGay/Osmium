@@ -66,6 +66,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _obscureLoginKey = true;
   String? _loginKeyError;
   bool _loginTicketStarted = false;
+  bool _loginTicketConfirmed = false;
 
   bool _twoFaVisible = false;
   bool _twoFaSubmitting = false;
@@ -216,16 +217,31 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       _loginTicketStarted = false;
       return;
     }
+    final app = ref.read(appControllerProvider);
+    final accountSvc = ref.read(accountServiceProvider);
+    if (!_loginTicketConfirmed) {
+      final confirmed = await showMiuixConfirmDialog(
+        context: context,
+        title: context.l10n.confirmSignIn,
+        message: accountSvc.apiBaseUrl,
+        confirmLabel: context.l10n.actionConfirm,
+        cancelLabel: context.l10n.actionCancel,
+      );
+      if (!mounted) return;
+      if (confirmed != true) {
+        await accountSvc.discardLoginTicket(ticket);
+        if (mounted) Navigator.of(context).pop(true);
+        return;
+      }
+      _loginTicketConfirmed = true;
+    }
     setState(() {
       _loginKeySubmitting = true;
       _error = null;
     });
     try {
-      final app = ref.read(appControllerProvider);
-      final accountSvc = ref.read(accountServiceProvider);
-      final res = await accountSvc.loginWithTicket(
-        ticket: ticket.ticket,
-        state: ticket.state,
+      final res = await accountSvc.processLoginTicket(
+        ticket: ticket,
         identity: app.identity,
       );
       if (!mounted) return;
@@ -240,7 +256,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         if (twoFaToken.isNotEmpty) {
           _openTwoFaDialog(twoFaToken);
         } else if (accountSvc.isLoggedIn) {
-          Navigator.of(context).pop(true);
+          await accountSvc.consumeLoginTicket(ticket);
+          if (mounted) Navigator.of(context).pop(true);
         }
         return;
       }
@@ -248,14 +265,31 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         Navigator.of(context).pop(true);
         return;
       }
-      if (res.message == 'unsupported_ticket_exchange' ||
-          res.message == 'invalid_login_ticket') {
-        // The queue owner treats a true result as consumed. This prevents a
-        // failed one-time ticket from being retried indefinitely.
+      final normalized = res.message.toUpperCase();
+      final terminal = res.message == 'unsupported_ticket_exchange' ||
+          res.message == 'invalid_login_ticket' ||
+          res.message == 'login_ticket_expired_or_consumed' ||
+          res.message == 'ticket_expired' ||
+          res.message == 'forbidden' ||
+          res.code == OsmiumErrorCode.ticketExpired ||
+          res.code == OsmiumErrorCode.forbidden ||
+          res.code == OsmiumErrorCode.invalidInput ||
+          res.httpStatusCode == 400 ||
+          res.httpStatusCode == 401 ||
+          res.httpStatusCode == 403 ||
+          res.httpStatusCode == 410 ||
+          normalized.contains('TICKET_EXPIRED') ||
+          normalized.contains('TICKET_REPLAY') ||
+          normalized.contains('FORBIDDEN');
+      if (terminal) {
+        // processLoginTicket consumed the one-time ticket; return true so the
+        // queue owner drains the next pending ticket immediately.
         Navigator.of(context).pop(true);
         return;
       }
       if (res.message == 'agreements_required') {
+        _loginTicketStarted = false;
+      } else {
         _loginTicketStarted = false;
       }
       setState(() {
@@ -581,6 +615,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           return;
         }
         if (accountSvc.isLoggedIn) {
+          if (widget.initialLoginTicket != null) {
+            await accountSvc.consumeLoginTicket(widget.initialLoginTicket!);
+          }
+          if (!mounted) return;
           setState(() => _twoFaVisible = false);
           Navigator.of(context).pop(true);
         } else {
@@ -589,6 +627,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         return;
       }
       if (res.ok && accountSvc.isLoggedIn) {
+        if (widget.initialLoginTicket != null) {
+          await accountSvc.consumeLoginTicket(widget.initialLoginTicket!);
+        }
+        if (!mounted) return;
         setState(() => _twoFaVisible = false);
         Navigator.of(context).pop(true);
         return;
@@ -1184,15 +1226,17 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         _canLogin && !_submitting && !_oauthBusy && _hasRequiredInput;
     final canTapCta = _canLogin && !_submitting && !_oauthBusy;
 
-    return MiuixScaffold(
-      content: (_) {
-        return ColoredBox(
-          color: OsmiumColors.pageBg(isDark),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              LayoutBuilder(
-                builder: (context, constraints) {
+    return PopScope(
+      canPop: !_loginKeySubmitting && !_twoFaSubmitting && !_submitting,
+      child: MiuixScaffold(
+        content: (_) {
+          return ColoredBox(
+            color: OsmiumColors.pageBg(isDark),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) {
                   final topHeroGap = (constraints.maxHeight * 0.15).clamp(
                     52.0,
                     128.0,
@@ -1669,7 +1713,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   top: pad.top + 6,
                   left: 8,
                   child: MiuixIconButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () {
+                      if (_loginKeySubmitting || _twoFaSubmitting || _submitting) return;
+                      Navigator.of(context).pop();
+                    },
                     minWidth: 40,
                     minHeight: 40,
                     child: Icon(
@@ -1741,13 +1788,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ],
                 ),
               ),
-              _buildLoginKeyDialog(context),
-              _buildTwoFaDialog(context),
-              _buildRecoveryDialog(context),
-            ],
-          ),
-        );
-      },
+                _buildLoginKeyDialog(context),
+                _buildTwoFaDialog(context),
+                _buildRecoveryDialog(context),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 

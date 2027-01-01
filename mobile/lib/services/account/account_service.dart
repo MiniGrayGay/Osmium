@@ -92,6 +92,7 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
     _apiBaseUrl = trimmed;
     _dio.options.baseUrl = trimmed;
     agreements.changeServer();
+    unawaited(_secureStorage.clearLoginTicketQueue());
     CrashReports.changed(this);
   }
 
@@ -2966,10 +2967,18 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       final permanent = !recoverableChallenge && (result.ok ||
           result.message == 'unsupported_ticket_exchange' ||
           result.message == 'invalid_login_ticket' ||
+          result.message == 'ticket_expired' ||
+          result.message == 'forbidden' ||
           result.code == OsmiumErrorCode.ticketExpired ||
+          result.code == OsmiumErrorCode.forbidden ||
+          result.code == OsmiumErrorCode.invalidInput ||
+          result.httpStatusCode == 400 ||
+          result.httpStatusCode == 401 ||
+          result.httpStatusCode == 403 ||
           result.httpStatusCode == 410 ||
           normalizedError.contains('TICKET_EXPIRED') ||
-          normalizedError.contains('TICKET_REPLAY'));
+          normalizedError.contains('TICKET_REPLAY') ||
+          normalizedError.contains('FORBIDDEN'));
       final persisted = await _secureStorage.completeLoginTicket(
         current,
         consumed: permanent,
@@ -2986,6 +2995,14 @@ class AccountService implements FeedbackAccount, CrashAccount, SteamAccess {
       await _secureStorage.completeLoginTicket(current, consumed: false);
       rethrow;
     }
+  }
+
+  Future<void> consumeLoginTicket(LoginTicket ticket) async {
+    await _secureStorage.completeLoginTicket(ticket, consumed: true);
+  }
+
+  Future<void> discardLoginTicket(LoginTicket ticket) async {
+    await _secureStorage.removePendingLoginTicket(ticket);
   }
 
   Future<AccountApiResult<LoginKeysListData>> fetchLoginKeys() async {

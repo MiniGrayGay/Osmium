@@ -375,14 +375,19 @@ class _HomeShellState extends ConsumerState<HomeShell>
     _processingLoginTicket = true;
     try {
       final storage = ref.read(secureStorageProvider);
+      final app = ref.read(appControllerProvider);
       final pending = await storage.loadPendingLoginTickets();
       if (pending == null) {
         if (mounted) showMiuixToast(context, 'ticket_storage_unavailable');
         return;
       }
       if (pending.isEmpty || !mounted) return;
+      if (app.isLoggedIn) {
+        // Never silently replace an active account from a background link.
+        await storage.clearPendingLoginTickets();
+        return;
+      }
       final ticket = pending.first;
-      final app = ref.read(appControllerProvider);
       if (!app.accountService.supportsLoginTicketExchange) {
         // Do not present a login screen for a protocol that the server/client
         // pair cannot exchange yet.  Consume the failed one-time ticket so a
@@ -394,41 +399,21 @@ class _HomeShellState extends ConsumerState<HomeShell>
         if (mounted && result.message.isNotEmpty) {
           showMiuixToast(context, result.message);
         }
-        if (result.ok || result.message == 'unsupported_ticket_exchange' ||
+        final permanent = result.ok ||
+            result.message == 'unsupported_ticket_exchange' ||
             result.message == 'invalid_login_ticket' ||
-            result.message == 'login_ticket_expired_or_consumed') {
-          _pendingLoginTicketDrain = true;
-        }
+            result.message == 'login_ticket_expired_or_consumed' ||
+            result.httpStatusCode == 403 ||
+            result.httpStatusCode == 410;
+        if (permanent) _pendingLoginTicketDrain = true;
         return;
       }
-      final started = await storage.beginLoginTicket(ticket);
-      if (started != true) {
-        if (mounted && started == null) {
-          showMiuixToast(context, 'ticket_storage_unavailable');
-        }
-        return;
-      }
-      var consumed = false;
-      try {
-        final loggedIn = await Navigator.of(context).push<bool>(
-          MaterialPageRoute(
-            builder: (_) => LoginPage(initialLoginTicket: ticket),
-          ),
-        );
-        consumed = loggedIn == true;
-      } finally {
-        // A successful exchange consumes the one-time ticket. Keep it in the
-        // encrypted queue after cancellation or a transient failure so retry
-        // remains possible until the short TTL expires.
-        final persisted = await storage.completeLoginTicket(
-          ticket,
-          consumed: consumed,
-        );
-        if (!persisted && mounted) {
-          showMiuixToast(context, 'ticket_storage_unavailable');
-        }
-        if (consumed && mounted) _pendingLoginTicketDrain = true;
-      }
+      final drained = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => LoginPage(initialLoginTicket: ticket),
+        ),
+      );
+      if (drained == true && mounted) _pendingLoginTicketDrain = true;
     } finally {
       _processingLoginTicket = false;
       if (_pendingLoginTicketDrain && mounted) {

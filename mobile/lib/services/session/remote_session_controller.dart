@@ -703,6 +703,9 @@ class RemoteSessionController extends ChangeNotifier {
   final _pendingMouseClicks = <int, Timer>{};
   bool get pointerCaptureActive => _pointerCaptureActive;
 
+  /// When a resting finger was last reported on the trackpad (iPadOS).
+  final ValueNotifier<Duration> trackpadContact = ValueNotifier(Duration.zero);
+
   (int, int)? _lastMouseMode;
 
   bool get canChooseCursorSize =>
@@ -3617,6 +3620,9 @@ class RemoteSessionController extends ChangeNotifier {
           );
         }
         break;
+      case NativeTrackpadContactEvent(:final time):
+        trackpadContact.value = time;
+        break;
       case NativePointerWheelEvent(:final dx, :final dy):
         sendExternalMouseWheel(dx: dx, dy: dy);
         break;
@@ -5227,6 +5233,7 @@ class RemoteSessionController extends ChangeNotifier {
     inkBoard.dispose();
     _disposed = true;
     _displaySwitch.dispose();
+    trackpadContact.dispose();
     unawaited(_defaultNetwork?.cancel());
     disconnect(notifySignaling: true, resetState: false);
     super.dispose();

@@ -24,7 +24,7 @@ class _Controller extends ChangeNotifier implements RemoteSessionController {
   @override
   bool get viewOnly => false;
   @override
-  bool get pointerCaptureActive => false;
+  bool pointerCaptureActive = false;
   @override
   late final inkBoard = InkBoard((_) => true);
   @override
@@ -38,6 +38,8 @@ class _Controller extends ChangeNotifier implements RemoteSessionController {
   void Function(List<PencilTouch> touches, {required bool began})? onPencil;
   @override
   void Function(PencilLean? lean)? onPencilHover;
+  @override
+  void Function(PencilGesture gesture)? onPencilGesture;
   @override
   void sendPen(List<PenSample> samples) => pen.addAll(samples);
   @override
@@ -73,20 +75,25 @@ class _Signals implements SessionSignals {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-Future<_Controller> _pump(WidgetTester tester) async {
+Future<_Controller> _pump(WidgetTester tester, {Widget? bar}) async {
   final controller = _Controller();
   await tester.pumpWidget(
     MaterialApp(
-      home: TouchControlLayer(
-        controller: controller,
-        signals: controller.signals,
-        videoReveal: const AlwaysStoppedAnimation(1),
-        controlMode: ControlMode.directTouch,
-        sensitivity: 1,
-        precisionMouseAccelerationEnabled: false,
-        magnifierEnabled: false,
-        enableHaptics: false,
-        onUserInteraction: () {},
+      home: Stack(
+        children: [
+          TouchControlLayer(
+            controller: controller,
+            signals: controller.signals,
+            videoReveal: const AlwaysStoppedAnimation(1),
+            controlMode: ControlMode.directTouch,
+            sensitivity: 1,
+            precisionMouseAccelerationEnabled: false,
+            magnifierEnabled: false,
+            enableHaptics: false,
+            onUserInteraction: () {},
+          ),
+          ?bar,
+        ],
       ),
     ),
   );
@@ -198,6 +205,99 @@ void main() {
     await tester.tapAt(const Offset(600, 500));
     await tester.pump(const Duration(seconds: 1));
     expect(c.buttons, isNotEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a double tap turns the pen around and a squeeze clicks right', (tester) async {
+    final c = await _pump(tester);
+    c.onPencilGesture!(PencilGesture.squeeze);
+    expect(c.pen, isEmpty);
+
+    c.onPencilHover!((tilt: 0, heading: 0));
+    await tester.sendEventToBinding(const PointerHoverEvent(
+        timeStamp: Duration(milliseconds: 1000), kind: PointerDeviceKind.mouse, position: spot));
+    c.onPencilGesture!(PencilGesture.squeeze);
+    expect(c.pen.skip(1).map((s) => (s.phase, s.barrel)),
+        [(PenPhase.hover, true), (PenPhase.down, true), (PenPhase.up, true)]);
+    expect(c.buttons, isEmpty);
+    c.pen.removeRange(1, 4);
+
+    c.onPencilGesture!(PencilGesture.doubleTap);
+    expect(c.pen.map((s) => (s.phase, s.eraser)),
+        [(PenPhase.hover, false), (PenPhase.leave, false), (PenPhase.hover, true)]);
+    c.pen.clear();
+    await tester.sendEventToBinding(const PointerDownEvent(
+        timeStamp: Duration(milliseconds: 2000), pointer: 9, kind: PointerDeviceKind.stylus, position: spot));
+    // Turning it around in the middle of a stroke would tear the stroke.
+    c.onPencilGesture!(PencilGesture.doubleTap);
+    await tester.sendEventToBinding(const PointerUpEvent(
+        timeStamp: Duration(milliseconds: 2100), pointer: 9, kind: PointerDeviceKind.stylus, position: spot));
+    expect(c.pen.last.phase, PenPhase.up);
+    expect(c.pen.where((s) => s.phase != PenPhase.leave).every((s) => s.eraser), isTrue);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('letterboxing, video changes and pointer capture end Pencil targeting', (tester) async {
+    final c = await _pump(tester);
+    c.onPencilHover!((tilt: 0, heading: 0));
+    Future<void> hover(Offset at) => tester.sendEventToBinding(
+      PointerHoverEvent(kind: PointerDeviceKind.mouse, position: at),
+    );
+    for (final (size, outside) in const [
+      (Size(1920, 1080), Offset(400, 40)),
+      (Size(600, 800), Offset(30, 300)),
+    ]) {
+      c.signals.video.value = SessionVideoInfo(size: size);
+      await tester.pump();
+      await hover(spot);
+      expect(c.pen.last.phase, PenPhase.hover);
+      await hover(outside);
+      expect(c.pen.last.phase, PenPhase.leave);
+      c.pen.clear();
+      c.onPencilGesture!(PencilGesture.squeeze);
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(c.pen, isEmpty);
+      await hover(spot);
+      c.onPencilGesture!(PencilGesture.squeeze);
+      expect(c.pen.where((s) => s.phase == PenPhase.down && s.barrel), hasLength(1));
+    }
+    c.signals.video.value = const SessionVideoInfo(size: Size(800, 600));
+    expect(c.pen.last.phase, PenPhase.leave);
+    c.pen.clear();
+    c.onPencilGesture!(PencilGesture.squeeze);
+    expect(c.pen, isEmpty);
+    await hover(spot);
+    c.pointerCaptureActive = true;
+    c.signals.revision.value++;
+    expect(c.pen.last.phase, PenPhase.leave);
+    c.pen.clear();
+    c.onPencilGesture!(PencilGesture.squeeze);
+    expect(c.pen, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the pen is gone from the host once it hovers over a toolbar', (tester) async {
+    final c = await _pump(
+      tester,
+      bar: const Positioned(left: 0, top: 0, width: 100, height: 100, child: ColoredBox(color: Color(0xFF000000))),
+    );
+    c.onPencilHover!((tilt: 0, heading: 0));
+    // Flutter reports the hovering pen as a mouse.
+    final pen = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await pen.addPointer(location: spot);
+    await pen.moveTo(spot + const Offset(10, 0));
+    expect(c.pen.last.phase, PenPhase.hover);
+
+    await pen.moveTo(const Offset(50, 50));
+    await tester.pump();
+    expect(c.pen.last.phase, PenPhase.leave);
+    c.pen.clear();
+    c.onPencilGesture!(PencilGesture.squeeze);
+    expect(c.pen, isEmpty);
+
+    await pen.moveTo(spot);
+    expect(c.pen.single.phase, PenPhase.hover);
+    await pen.removePointer();
     await tester.pumpWidget(const SizedBox());
   });
 }

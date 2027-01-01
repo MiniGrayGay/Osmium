@@ -258,6 +258,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
   double _scrollAccumX = 0.0;
   int _physicalMouseButtons = 0;
   late RemotePen _pen = RemotePen(send: widget.controller.sendPen);
+  Rect? _penHoverRect;
 
   final ClickAligner _clicks = ClickAligner();
   late final TapDrag _trackpadDrag = TapDrag(
@@ -334,7 +335,8 @@ class TouchControlLayerState extends State<TouchControlLayer>
     widget.controller.trackpadContact.addListener(_onTrackpadContact);
     widget.controller
       ..onPencil = _pen.sample
-      ..onPencilHover = _pen.lean;
+      ..onPencilHover = _pen.lean
+      ..onPencilGesture = _onPencilGesture;
     widget.keyboardCover?.addListener(_followKeyboard);
   }
 
@@ -364,12 +366,14 @@ class TouchControlLayerState extends State<TouchControlLayer>
       _pinch = TrackpadPinch(send: widget.controller.sendTouch);
       oldWidget.controller
         ..onPencil = null
-        ..onPencilHover = null;
+        ..onPencilHover = null
+        ..onPencilGesture = null;
       _pen.hovering.dispose();
       _pen = RemotePen(send: widget.controller.sendPen);
       widget.controller
         ..onPencil = _pen.sample
-        ..onPencilHover = _pen.lean;
+        ..onPencilHover = _pen.lean
+        ..onPencilGesture = _onPencilGesture;
       _input.releaseAll();
       _input = _createInputRouter(widget.controller);
     }
@@ -453,7 +457,8 @@ class TouchControlLayerState extends State<TouchControlLayer>
     widget.controller.trackpadContact.removeListener(_onTrackpadContact);
     widget.controller
       ..onPencil = null
-      ..onPencilHover = null;
+      ..onPencilHover = null
+      ..onPencilGesture = null;
     _cancelGestures(widget.controller);
     _input.releaseAll();
     _zoomBadgeTimer?.cancel();
@@ -477,6 +482,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
   void _followKeyboard() => _updateLift(trackKeyboard: true);
 
   void _onVideoChanged() {
+    _pen.leave();
     if (widget.controller.displaySwitch.value?.ready == false &&
         !_lastViewport.isEmpty) {
       _pan = _clampPan(_pan, _zoom, _lastViewport);
@@ -764,8 +770,10 @@ class TouchControlLayerState extends State<TouchControlLayer>
     return norm;
   }
 
-  Offset _placeCursor(Offset pos, Size viewport) {
-    final norm = _viewportToNorm(pos, _computeVideoRect(viewport));
+  Offset _placeCursor(Offset pos, Size viewport) => _mapCursor(pos, _computeVideoRect(viewport));
+
+  Offset _mapCursor(Offset pos, Rect rect) {
+    final norm = _viewportToNorm(pos, rect);
     _cursorNorm.value = norm;
     return norm;
   }
@@ -915,6 +923,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
 
   void _checkPhysicalMouse() {
     if (widget.controller.viewOnly || widget.controller.pointerCaptureActive) {
+      _pen.cancel();
       _trackpadDrag.end();
       _inertia.stop();
       _pinch.stop();
@@ -950,7 +959,31 @@ class TouchControlLayerState extends State<TouchControlLayer>
     final status = widget.controller.hostStatus;
     return status.penInput &&
         !status.requiresSecureDesktopInput &&
+        !widget.controller.pointerCaptureActive &&
         !widget.controller.viewOnly;
+  }
+
+  Rect _penRect(Size viewport) {
+    final size = widget.signals.video.value.size;
+    return size.isEmpty ? Rect.zero : _rectForPixels(viewport, size);
+  }
+
+  void _onPencilGesture(PencilGesture gesture) {
+    if (!_acceptsPointerEvents || !_hostTakesPen) return;
+    final tip = _pen.hovering.value;
+    if (tip != null) {
+      final rect = _penRect(_lastViewport);
+      if (rect != _penHoverRect || !rect.contains(tip)) {
+        _pen.leave();
+        return;
+      }
+    }
+    switch (gesture) {
+      case PencilGesture.doubleTap:
+        _pen.toggleEraser();
+      case PencilGesture.squeeze:
+        if (tip != null && _pen.clickRight()) _addRipple(tip, rightClick: true);
+    }
   }
 
   void _onPointerHover(PointerHoverEvent e, Size viewport) {
@@ -961,7 +994,13 @@ class TouchControlLayerState extends State<TouchControlLayer>
     }
     if (_pen.isNear) {
       if (_hostTakesPen) {
-        _pen.hover(e, _placeCursor(e.localPosition, viewport));
+        final rect = _penRect(viewport);
+        if (!rect.contains(e.localPosition)) {
+          _pen.leave();
+          return;
+        }
+        _penHoverRect = rect;
+        _pen.hover(e, _mapCursor(e.localPosition, rect));
         return;
       }
       // Moving the mouse along would pull it away from under a tapping finger.
@@ -1051,9 +1090,14 @@ class TouchControlLayerState extends State<TouchControlLayer>
     _pinch.stop();
     widget.onUserInteraction();
     if (e.kind == PointerDeviceKind.stylus && _hostTakesPen) {
+      final rect = _penRect(viewport);
+      if (!rect.contains(e.localPosition)) {
+        _pen.leave();
+        return;
+      }
       _cancelGestures(widget.controller);
       final origin = e.position - e.localPosition;
-      _pen.down(e, (at) => _placeCursor(at - origin, viewport));
+      _pen.down(e, (at) => _mapCursor(at - origin, rect));
       return;
     }
     if (e.kind == PointerDeviceKind.touch && _hostTakesPen && _pen.rejectsTouch(e.timeStamp)) return;
@@ -1961,6 +2005,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
               ValueListenableBuilder<int>(
                 valueListenable: widget.signals.cursorShape,
                 builder: (_, shape, child) => MouseRegion(
+                  onExit: (_) => _pen.leave(),
                   cursor: precisionMouse
                       ? SystemMouseCursors.none
                       : switch (shape) {
@@ -2028,7 +2073,7 @@ class TouchControlLayerState extends State<TouchControlLayer>
 
             IgnorePointer(
               child: RepaintBoundary(
-                child: CustomPaint(size: viewport, painter: _PenHoverPainter(_pen.hovering)),
+                child: CustomPaint(size: viewport, painter: _PenHoverPainter(_pen)),
               ),
             ),
 
@@ -2674,23 +2719,30 @@ class _PrecisionCursorPainter extends CustomPainter {
       oldDelegate.loupe != loupe;
 }
 
-/// Marks where a hovering pen will land.
+/// Marks where a hovering pen will land, with a ring while it erases.
 class _PenHoverPainter extends CustomPainter {
-  _PenHoverPainter(this.at) : super(repaint: at);
+  _PenHoverPainter(this.pen) : super(repaint: pen.hovering);
 
-  final ValueNotifier<Offset?> at;
+  final RemotePen pen;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = at.value;
+    final center = pen.hovering.value;
     if (center == null) return;
+    if (pen.erasing) {
+      final ring = Paint()..style = PaintingStyle.stroke;
+      canvas
+        ..drawCircle(center, 7, ring..strokeWidth = 4..color = const Color(0xB3FFFFFF))
+        ..drawCircle(center, 7, ring..strokeWidth = 2..color = const Color(0xCC000000));
+      return;
+    }
     canvas
       ..drawCircle(center, 3, Paint()..color = const Color(0xB3FFFFFF))
       ..drawCircle(center, 2, Paint()..color = const Color(0xCC000000));
   }
 
   @override
-  bool shouldRepaint(covariant _PenHoverPainter oldDelegate) => oldDelegate.at != at;
+  bool shouldRepaint(covariant _PenHoverPainter oldDelegate) => oldDelegate.pen != pen;
 }
 
 class _TapRipplePainter extends CustomPainter {

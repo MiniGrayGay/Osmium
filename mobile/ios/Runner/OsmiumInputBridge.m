@@ -6,12 +6,13 @@
 #import <UIKit/UIGestureRecognizerSubclass.h>
 #include <math.h>
 
-@interface OsmiumViewController ()
+@interface OsmiumViewController () <UIPencilInteractionDelegate>
 @property (nonatomic) BOOL requestsPointerLock;
 @end
 
 static NSNotificationName const OsmiumPencilNotification = @"OsmiumPencil";
 static NSNotificationName const OsmiumPencilHoverNotification = @"OsmiumPencilHover";
+static NSNotificationName const OsmiumPencilGestureNotification = @"OsmiumPencilGesture";
 
 /// Reads every sample Apple Pencil takes, which Flutter reduces to one a frame.
 /// It only watches: the touches still reach Flutter, which decides what they mean.
@@ -94,6 +95,30 @@ static NSNotificationName const OsmiumTrackpadContactNotification = @"OsmiumTrac
         initWithTarget:self action:@selector(pencilHover:)];
     pencilHover.allowedTouchTypes = @[@(UITouchTypePencil)];
     [self.view addGestureRecognizer:pencilHover];
+    UIPencilInteraction *pencilGestures = [UIPencilInteraction new];
+    pencilGestures.delegate = self;
+    [self.view addInteraction:pencilGestures];
+}
+
+// Apps are to honor the choice to turn these off in Settings.
+- (void)pencilInteractionDidTap:(UIPencilInteraction *)interaction {
+    if (UIPencilInteraction.preferredTapAction == UIPencilPreferredActionIgnore) return;
+    [NSNotificationCenter.defaultCenter postNotificationName:OsmiumPencilGestureNotification object:self
+        userInfo:@{@"squeeze": @NO}];
+}
+
+- (void)pencilInteraction:(UIPencilInteraction *)interaction
+         didReceiveTap:(UIPencilInteractionTap *)tap API_AVAILABLE(ios(17.5)) {
+    [self pencilInteractionDidTap:interaction];
+}
+
+- (void)pencilInteraction:(UIPencilInteraction *)interaction
+    didReceiveSqueeze:(UIPencilInteractionSqueeze *)squeeze API_AVAILABLE(ios(17.5)) {
+    // The tip drifts while the fingers press and let go.
+    if (squeeze.phase != UIPencilInteractionPhaseBegan ||
+        UIPencilInteraction.preferredSqueezeAction == UIPencilPreferredActionIgnore) return;
+    [NSNotificationCenter.defaultCenter postNotificationName:OsmiumPencilGestureNotification object:self
+        userInfo:@{@"squeeze": @YES}];
 }
 
 // Flutter reports a hovering Apple Pencil as a mouse and leaves out how it leans.
@@ -161,6 +186,7 @@ static NSNotificationName const OsmiumTrackpadContactNotification = @"OsmiumTrac
                       name:OsmiumTrackpadContactNotification object:nil];
         [center addObserver:self selector:@selector(pencilMoved:) name:OsmiumPencilNotification object:nil];
         [center addObserver:self selector:@selector(pencilHovered:) name:OsmiumPencilHoverNotification object:nil];
+        [center addObserver:self selector:@selector(pencilGestured:) name:OsmiumPencilGestureNotification object:nil];
         [center addObserver:self selector:@selector(pointerLockChanged:)
                       name:UIPointerLockStateDidChangeNotification object:nil];
     }
@@ -172,6 +198,12 @@ static NSNotificationName const OsmiumTrackpadContactNotification = @"OsmiumTrac
         _eventSink(@{@"kind": @"pencil_hover", @"near": notification.userInfo[@"near"],
                        @"altitude": notification.userInfo[@"altitude"],
                        @"azimuth": notification.userInfo[@"azimuth"]});
+    }
+}
+
+- (void)pencilGestured:(NSNotification *)notification {
+    if (_eventSink && _foreground) {
+        _eventSink(@{@"kind": @"pencil_gesture", @"squeeze": notification.userInfo[@"squeeze"]});
     }
 }
 

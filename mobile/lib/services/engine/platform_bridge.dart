@@ -109,6 +109,11 @@ class NativePencilHoverEvent extends NativeInputEvent {
   final PencilLean? lean;
 }
 
+class NativePencilGestureEvent extends NativeInputEvent {
+  const NativePencilGestureEvent(this.gesture);
+  final PencilGesture gesture;
+}
+
 class NativePointerWheelEvent extends NativeInputEvent {
   const NativePointerWheelEvent(this.dx, this.dy);
   final double dx;
@@ -507,6 +512,10 @@ class PlatformBridge {
         return time is int
             ? NativeTrackpadContactEvent(Duration(microseconds: time))
             : null;
+      case 'pencil_gesture':
+        return NativePencilGestureEvent(
+          raw['squeeze'] == true ? PencilGesture.squeeze : PencilGesture.doubleTap,
+        );
       case 'pencil_hover':
         return NativePencilHoverEvent(
           raw['near'] == true

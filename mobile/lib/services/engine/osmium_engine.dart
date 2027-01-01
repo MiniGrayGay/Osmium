@@ -873,7 +873,7 @@ class OsmiumEngine {
       final o = i * size;
       data
         ..setUint8(o, sample.phase.index + 1)
-        ..setUint8(o + 1, 0)
+        ..setUint8(o + 1, (sample.eraser ? 1 : 0) | (sample.barrel ? 2 : 0))
         ..setUint16(o + 2, sample.pressure, Endian.little)
         ..setFloat32(o + 4, sample.x, Endian.little)
         ..setFloat32(o + 8, sample.y, Endian.little)

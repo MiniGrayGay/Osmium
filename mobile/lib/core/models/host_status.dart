@@ -339,6 +339,9 @@ class TouchContact {
 /// towards the bottom one.
 typedef PencilLean = ({double tilt, double heading});
 
+/// Gestures on the barrel of an Apple Pencil.
+enum PencilGesture { doubleTap, squeeze }
+
 /// One Apple Pencil sample as the device took it.
 class PencilTouch {
   const PencilTouch({
@@ -375,6 +378,8 @@ class PenSample {
     this.pressure = 0,
     this.tiltX = 0,
     this.tiltY = 0,
+    this.eraser = false,
+    this.barrel = false,
   });
 
   static const byteSize = 16;
@@ -389,6 +394,22 @@ class PenSample {
   /// Degrees from upright, towards the right and the bottom of the display.
   final int tiltX;
   final int tiltY;
+  final bool eraser;
+
+  /// Whether the button on the barrel is pressed, which makes a tap a right click.
+  final bool barrel;
+
+  /// The pen in the same place, in another phase.
+  PenSample as(PenPhase phase, {int pressure = 0, bool? eraser, bool barrel = false}) => PenSample(
+    phase: phase,
+    x: x,
+    y: y,
+    pressure: pressure,
+    tiltX: tiltX,
+    tiltY: tiltY,
+    eraser: eraser ?? this.eraser,
+    barrel: barrel,
+  );
 }
 
 class SessionStatsSnapshot {

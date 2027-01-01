@@ -5,12 +5,15 @@ $installerScript = Join-Path $repositoryRoot 'Osmium.Installer/setup.iss'
 $source = Get-Content -LiteralPath $installerScript -Raw
 
 foreach ($required in @(
-    'Parameters: "--register-protocol"; Flags: runhidden waituntilterminated runasoriginaluser',
-    'ExecAsOriginalUser',
-    '--unregister-protocol',
+    'Parameters: "--register-protocol"; Flags: runhidden waituntilterminated runasoriginaluser; Check: InstallationSucceeded',
     'procedure InstallRequiredComponents',
     'ExecRequiredComponent',
-    'Setup will be aborted',
+    'GInstallFailure := True',
+    'GInstallFailure := False',
+    'Result := GInstallCompleted and not GInstallFailure',
+    'if GInstallFailure then Result := 4 else Result := 0',
+    "if not ExecRequiredComponent('--install-service', ResultCode) then Exit",
+    "if not ExecRequiredComponent('--install-drivers', ResultCode) then Exit",
     'PayloadExcludes',
     'RollbackInstallation',
     'GServiceWasRunning',
@@ -34,8 +37,30 @@ foreach ($required in @(
         throw "Installer protocol smoke check failed. Missing: $required"
     }
 }
-if ($source -like '*Software\Classes\osmium*') {
-    throw 'Installer protocol smoke check failed: registry protocol keys must be registered by the interactive user helper.'
+$normalized = $source -replace '\s+', ' '
+if ($normalized -notmatch 'if GInstallFailure or \(GInstallStarted and not GInstallCompleted\) then RollbackInstallation\b') {
+    throw 'Failed or incomplete installations must trigger rollback.'
+}
+$cleanup = @'
+if SeparateService then
+begin
+  if RegQueryStringValue(HKCU, 'Software\Classes\osmium\shell\open\command', '', Command) and
+     (CompareText(Command, '"' + ExpandConstant('{app}\{#AppExe}') + '" --protocol "%1"') = 0) then
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\osmium');
+end
+else if FileExists(ExpandConstant('{app}\{#AppExe}')) then
+  Exec(ExpandConstant('{app}\{#AppExe}'), '--unregister-protocol',
+    ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
+'@
+$cleanup = $cleanup -replace '\s+', ' '
+$uninstall = $normalized.IndexOf('if CurUninstallStep = usUninstall then begin', [StringComparison]::Ordinal)
+$cleanupStart = $normalized.IndexOf($cleanup, [StringComparison]::Ordinal)
+$postUninstall = $normalized.IndexOf('if CurUninstallStep = usPostUninstall then', [StringComparison]::Ordinal)
+if ($uninstall -lt 0 -or $cleanupStart -lt $uninstall -or $cleanupStart + $cleanup.Length -gt $postUninstall) {
+    throw 'Uninstall must check ownership before removing the current user protocol handler.'
+}
+if ($normalized.Remove($cleanupStart, $cleanup.Length) -like '*Software\Classes\osmium*') {
+    throw 'Only guarded uninstall cleanup may touch the protocol key outside the interactive user helper.'
 }
 
 $registration = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/Osmium.App/Services/ProtocolRegistration.cs') -Raw

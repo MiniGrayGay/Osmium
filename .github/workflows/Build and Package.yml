@@ -37,7 +37,7 @@ jobs:
       matrix: ${{ steps.meta.outputs.matrix }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
 
@@ -91,7 +91,7 @@ jobs:
       TARGET_PLATFORM: ${{ matrix.rid == 'win-arm64' && 'ARM64' || 'x64' }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Prepare FFmpeg SDK
         shell: pwsh
@@ -153,7 +153,7 @@ jobs:
           }
 
       - name: Upload native build output
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: native-build-${{ matrix.rid }}
           path: native/bin/${{ matrix.rid == 'win-arm64' && 'ARM64' || 'x64' }}/${{ env.BUILD_CONFIGURATION }}
@@ -174,7 +174,7 @@ jobs:
       TARGET_PLATFORM: ${{ matrix.rid == 'win-arm64' && 'ARM64' || 'x64' }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Download native build output
         uses: actions/download-artifact@v8
@@ -183,7 +183,7 @@ jobs:
           path: native/bin/${{ matrix.rid == 'win-arm64' && 'ARM64' || 'x64' }}/${{ env.BUILD_CONFIGURATION }}
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
 
@@ -316,7 +316,7 @@ jobs:
           }
 
       - name: Upload app build output
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: app-build-${{ matrix.rid }}
           path: ${{ steps.locate.outputs.output_dir }}
@@ -336,7 +336,7 @@ jobs:
       TARGET_ARCH: ${{ matrix.rid == 'win-arm64' && 'arm64' || 'x64' }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Download app build output
         uses: actions/download-artifact@v8
@@ -436,7 +436,7 @@ jobs:
           "- **Generated Installer**: **$newExeName**" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Upload installer artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ steps.meta.outputs.artifact_name }}
           path: installer-staging/*.exe
@@ -479,7 +479,7 @@ jobs:
           ls -lh "${zip_name}"
 
       - name: Upload portable ZIP artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ steps.pack.outputs.artifact_name }}
           path: Osmium-Portable-*.zip

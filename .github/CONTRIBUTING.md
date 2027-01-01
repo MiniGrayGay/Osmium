@@ -39,7 +39,7 @@ We welcome contributions in many forms:
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) or later.
 - Visual Studio 2026 (18.0+) with the **Desktop development with C++** and **.NET desktop development** workloads.
 - The [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-- FFmpeg n9.0 shared runtime DLLs (`avcodec-63.dll`, `avutil-61.dll`, `swscale-10.dll`, `swresample-7.dll`) placed in `native\deps\ffmpeg\bin\`.
+- FFmpeg n8.1.3 shared runtime DLLs (`avcodec-62.dll`, `avutil-60.dll`, `swscale-9.dll`, `swresample-6.dll`) placed in `native\deps\ffmpeg\bin\`. The SDK is staged by `scripts\setup-ffmpeg.ps1` and the native project consumes the same DLL major versions.
 
 ### Building the Project
 
@@ -51,10 +51,29 @@ We welcome contributions in many forms:
    ```powershell
    msbuild native\osmium-engine\OsmiumEngine.vcxproj /m /p:Configuration=Release /p:Platform=x64
    ```
-3. Open `Osmium.sln` in Visual Studio / Rider, or build from the command line:
+3. Open `Osmium.slnx` in Visual Studio / Rider, or build from the command line:
    ```powershell
    dotnet build src\Osmium.App\Osmium.App.csproj -c Release -p:Platform=x64
    ```
+
+### Windows command-line deployment
+
+The build produces `Osmium-cli.exe` beside `Osmium.exe` in
+`src\Osmium.App\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\`.
+The ARM64 build uses the corresponding `ARM64` and `win-arm64` directories.
+The installer places the same helper at `%ProgramFiles%\Osmium\Osmium-cli.exe`.
+
+Run the helper from an elevated PowerShell after closing the desktop client.
+`--status` reports the current device and service state without changing it.
+Deployment options include `--install`, `--auth temporary|approval|fixed`,
+`--fixed-stdin`, `--rotate`, and `--bitrate-kbps <2000..500000|0>`.
+
+```powershell
+$cli = Join-Path $env:ProgramFiles 'Osmium\Osmium-cli.exe'
+& $cli --status
+'fixed-access-code' | & $cli --install --auth fixed --fixed-stdin
+& $cli --status
+```
 
 ## How to Report a Bug
 

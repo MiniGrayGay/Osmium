@@ -40,7 +40,7 @@ jobs:
       full_version: ${{ steps.meta.outputs.full_version }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
 
@@ -75,7 +75,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -92,6 +92,10 @@ jobs:
         working-directory: mobile
         run: flutter analyze --no-pub
 
+      - name: Run Flutter tests
+        working-directory: mobile
+        run: flutter test --no-pub
+
 
   build-android:
     name: Build Android
@@ -103,12 +107,12 @@ jobs:
       aab_name: ${{ steps.stage.outputs.aab_name }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
@@ -294,7 +298,7 @@ jobs:
           echo "aab_name=${aab_name}" >> "$GITHUB_OUTPUT"
 
       - name: Upload Android artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ steps.stage.outputs.artifact_name }}
           path: mobile-artifacts/*

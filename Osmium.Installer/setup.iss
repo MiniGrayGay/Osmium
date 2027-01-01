@@ -183,10 +183,10 @@ Filename: "{code:ServiceDirectory}\{#AppExe}"; Parameters: "--uninstall-drivers"
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\Cache"
 Type: files; Name: "{app}\resources.pri"
-Type: files; Name: "{app}\avcodec-63.dll"
-Type: files; Name: "{app}\avutil-61.dll"
-Type: files; Name: "{app}\swscale-10.dll"
-Type: files; Name: "{app}\swresample-7.dll"
+Type: files; Name: "{app}\avcodec-62.dll"
+Type: files; Name: "{app}\avutil-60.dll"
+Type: files; Name: "{app}\swscale-9.dll"
+Type: files; Name: "{app}\swresample-6.dll"
 
 [UninstallDelete]
 Type: files; Name: "{app}\{#AppExe}"

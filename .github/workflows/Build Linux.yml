@@ -37,7 +37,7 @@ jobs:
     env:
       FLUTTER_SUPPRESS_ANALYTICS: 'true'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           persist-credentials: false
@@ -92,7 +92,7 @@ jobs:
           tar -C "$bundle" -czf "$out/$name.tar.gz" .
           (cd "$out" && sha256sum "$name.tar.gz" > SHA256SUMS.txt)
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: Osmium-linux-${{ matrix.arch }}
           path: ${{ runner.temp }}/osmium-artifacts/
@@ -130,7 +130,7 @@ jobs:
             libxtst-dev libxkbcommon-dev liblzma-dev libglu1-mesa
           pkg-config --atleast-version=2.40 webkit2gtk-4.1
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           persist-credentials: false
@@ -169,7 +169,7 @@ jobs:
           apt-get --simulate --no-install-recommends install "$deb"
           (cd "$out" && sha256sum *.deb > SHA256SUMS.txt)
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: Osmium-linux-ubuntu22.04-${{ matrix.arch }}
           path: ${{ runner.temp }}/osmium-jammy/

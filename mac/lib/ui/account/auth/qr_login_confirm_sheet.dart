@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:macos_ui/macos_ui.dart';
 
 import '../../../core/strings.dart';
+import '../../../core/constants/osmium_constants.dart';
 import '../../../core/models/account_models.dart';
 import '../../../services/account/account_service.dart';
 import '../../../state/app_controller.dart';

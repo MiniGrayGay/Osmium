@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="InstallTitle" xml:space="preserve"><value>Install Osmium?</value></data>
+  <data name="PublisherLine" xml:space="preserve"><value>Publisher: Osmium</value></data>
+  <data name="VersionLine" xml:space="preserve"><value>Version: {0}</value></data>
+  <data name="InstallOptions" xml:space="preserve"><value>Installation options</value></data>
+  <data name="InstallFolder" xml:space="preserve"><value>Installation folder</value></data>
+  <data name="BrowseFolder" xml:space="preserve"><value>Browse</value></data>
+  <data name="LaunchAfter" xml:space="preserve"><value>Launch when ready</value></data>
+  <data name="DesktopShortcut" xml:space="preserve"><value>Desktop shortcut</value></data>
+  <data name="StartMenuShortcut" xml:space="preserve"><value>Start menu shortcut</value></data>
+  <data name="InstallDrivers" xml:space="preserve"><value>Virtual device and gamepad drivers</value></data>
+  <data name="AutoStart" xml:space="preserve"><value>Start with Windows</value></data>
+  <data name="Install" xml:space="preserve"><value>Install</value></data>
+  <data name="SaveOptions" xml:space="preserve"><value>Done</value></data>
+  <data name="InvalidPath" xml:space="preserve"><value>Choose a folder on a local drive, not the root of a drive.</value></data>
+  <data name="FolderError" xml:space="preserve"><value>The folder picker could not open. Enter the path instead.</value></data>
+  <data name="Product" xml:space="preserve"><value>Osmium</value></data>
+</root>

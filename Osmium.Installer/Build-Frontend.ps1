@@ -1,0 +1,50 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][ValidateSet('x64','arm64')][string]$Architecture,
+    [Parameter(Mandatory)][string]$SourceDirectory,
+    [Parameter(Mandatory)][string]$FileList
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+if ($PSVersionTable.PSEdition -eq 'Desktop') {
+    $env:PSModulePath = Join-Path $PSHOME 'Modules'
+}
+$platform = if ($Architecture -eq 'arm64') { 'ARM64' } else { 'x64' }
+$runtime = "win-$Architecture"
+$app = (Resolve-Path -LiteralPath $SourceDirectory).ProviderPath.TrimEnd('\')
+$project = Join-Path $PSScriptRoot 'FluentSetup.UI\FluentSetup.UI.csproj'
+$properties = @('-p:Configuration=Release', "-p:Platform=$platform", "-p:RuntimeIdentifier=$runtime")
+& dotnet build $project --nologo -v:minimal @properties
+if ($LASTEXITCODE) { throw 'Building the WinUI installer failed.' }
+$out = & dotnet msbuild $project -nologo -getProperty:TargetDir @properties
+if ($LASTEXITCODE -or !$out) { throw 'Missing WinUI installer output.' }
+$out = (Resolve-Path -LiteralPath $out).ProviderPath.TrimEnd('\')
+$lines = [Collections.Generic.List[string]]::new()
+
+function Add-InterfaceFile([string]$File, [string]$Relative) {
+    $dir = Split-Path -Parent $Relative
+    $dest = if ($dir) { '{tmp}\FluentUI\' + $dir } else { '{tmp}\FluentUI' }
+    if ($File -match '["{}\r\n]' -or $dir -match '["{}\r\n]') { throw 'Invalid installer source path.' }
+    $lines.Add(('Source: "' + $File + '"; DestDir: "' + $dest + '"; Flags: dontcopy noencryption'))
+}
+
+foreach ($required in 'Osmium.Setup.UI.exe','Osmium.Setup.UI.pri','MainWindow.xbf','App.xbf') {
+    if (!(Test-Path -LiteralPath (Join-Path $out $required) -PathType Leaf)) { throw "Missing installer file: $required" }
+}
+foreach ($item in Get-ChildItem -LiteralPath $out -Recurse -File) {
+    $name = $item.FullName.Substring($out.Length + 1)
+    if ($name -match '\\' -and $name -notmatch '^(en-us|zh-cn|Microsoft.UI.Xaml|Assets)\\') { continue }
+    if ($name -in 'DirectML.dll','onnxruntime.dll' -or $item.Extension -notin '.dll','.exe','.json','.xbf','.mui','.pri','.png','.ico') { continue }
+    $source = $item.FullName
+    $shared = Join-Path $app $name
+    if ($name -ieq 'Microsoft.ui.xaml.dll' -or
+        ((Test-Path -LiteralPath $shared -PathType Leaf) -and (Get-Item -LiteralPath $shared).Length -eq $item.Length -and
+         (Get-FileHash -LiteralPath $shared).Hash -eq (Get-FileHash -LiteralPath $source).Hash)) {
+        $source = $shared
+    }
+    Add-InterfaceFile $source $name
+}
+$insights = 'Microsoft.WindowsAppRuntime.Insights.Resource.dll'
+if (!(Test-Path -LiteralPath (Join-Path $out $insights))) { Add-InterfaceFile (Join-Path $app $insights) $insights }
+[IO.File]::WriteAllLines($FileList, $lines, [Text.UTF8Encoding]::new($true))

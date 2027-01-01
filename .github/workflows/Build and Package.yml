@@ -344,12 +344,25 @@ jobs:
           name: app-build-${{ matrix.rid }}
           path: app-build
 
+      - name: Set up .NET for the WinUI installer
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
       - name: Ensure Inno Setup is installed
         shell: pwsh
         run: |
-          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) {
+          $compilers = @(
+            "C:\Program Files\Inno Setup 7\ISCC.exe",
+            "C:\Program Files (x86)\Inno Setup 7\ISCC.exe",
+            "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          )
+          if (!($compilers | Where-Object { Test-Path -LiteralPath $_ })) {
               choco install innosetup --no-progress -y
           }
+          $compiler = $compilers | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (!$compiler) { throw 'Inno Setup is missing.' }
+          "ISCC_PATH=$compiler" >> $env:GITHUB_ENV
 
       - name: Verify installer payload architecture
         shell: pwsh
@@ -392,7 +405,9 @@ jobs:
         shell: pwsh
         run: |
           $sourceDirectory = Join-Path $env:GITHUB_WORKSPACE "app-build"
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DTargetArch=$env:TARGET_ARCH" "/DSrcDir=$sourceDirectory" Osmium.Installer\setup.iss
+          $fileList = Join-Path $env:RUNNER_TEMP 'FluentSetupFiles.iss'
+          & .\Osmium.Installer\Build-Frontend.ps1 -Architecture $env:TARGET_ARCH -SourceDirectory $sourceDirectory -FileList $fileList
+          & $env:ISCC_PATH "/DTargetArch=$env:TARGET_ARCH" "/DSrcDir=$sourceDirectory" "/DFrontendFiles=$fileList" Osmium.Installer\setup.iss
 
       - name: Stage installer artifact
         id: meta

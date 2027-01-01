@@ -184,6 +184,9 @@ function Find-DotnetExe {
 
 function Find-IsccExe {
     $candidates = @(
+        (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 7\ISCC.exe"),
+        ("$env:ProgramFiles\Inno Setup 7\ISCC.exe"),
+        (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 7\ISCC.exe"),
         (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe"),
         (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"),
         ("$env:ProgramFiles\Inno Setup 6\ISCC.exe")
@@ -279,7 +282,7 @@ if (-not (Test-Path $msbuild)) { Fail "MSBuild.exe was not found under '$vsDir'.
 $dotnet = Find-DotnetExe
 if (-not $dotnet) { Fail "The .NET SDK ('dotnet') was not found. Install the .NET 10 SDK." }
 $iscc = Find-IsccExe
-if (-not $iscc) { Fail "Inno Setup 6 was not found. Install it with: winget install JRSoftware.InnoSetup" }
+if (-not $iscc) { Fail "Inno Setup 6 or 7 was not found. Install it with: winget install JRSoftware.InnoSetup" }
 
 $env:DOTNET_NOLOGO = "1"
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = "1"

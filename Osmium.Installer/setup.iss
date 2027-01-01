@@ -32,6 +32,13 @@
 #ifndef OutDir
   #define OutDir      "installer"
 #endif
+#ifndef FrontendFiles
+  #define FrontendFiles AddBackslash(GetEnv("TEMP")) + "Osmium-UI-" + TargetArch + "-" + GetDateTimeString("yyyymmddhhnnsszzz", "", "") + ".iss"
+  #if Exec(GetEnv("SystemRoot") + "\System32\WindowsPowerShell\v1.0\powershell.exe", "-NoProfile -NonInteractive -File """ + SourcePath + "Build-Frontend.ps1"" -Architecture " + TargetArch + " -SourceDirectory """ + SrcDir + "\."" -FileList """ + FrontendFiles + """", SourcePath, 1, 0) != 0
+    #error Could not build the WinUI frontend. Run Osmium.Installer\Build-Frontend.ps1 for details.
+  #endif
+  #expr DeleteFile(FrontendFiles)
+#endif
 
 [Setup]
 AppId={#AppId}
@@ -48,7 +55,7 @@ VersionInfoOriginalFileName={#AppName}_Setup_v{#AppVersion}{#OutputArchSuffix}.e
 DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
-DisableDirPage=auto
+DisableDirPage=no
 DisableReadyPage=no
 ShowLanguageDialog=no
 
@@ -160,8 +167,11 @@ Name: "installdrivers"; Description: "{cm:TaskInstallDrivers}"; GroupDescription
 Name: "autostart";      Description: "{cm:TaskAutoStart}";             GroupDescription: "{cm:TaskOtherGroup}"; Flags: unchecked
 
 [Files]
+#include FrontendFiles
+Source: "..\assets\licenses\FluentSetup-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
+Source: "..\assets\licenses\EatenDLP-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 Source: "{#SrcDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SrcDir}\*";          DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,*.lib,*.exp,*.xml,BuildHost-*,obj\*{#PayloadExcludes}"
+Source: "{#SrcDir}\*";          DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb,*.lib,*.exp,*.xml,*.log,*.exe.WebView2\*,BuildHost-*,obj\*{#PayloadExcludes}"
 Source: "{#SrcDir}\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: InstallRequiredComponents
 
 [Icons]
@@ -232,6 +242,8 @@ var
   GRollbackFailed: Boolean;
   GBackupDir: string;
   GBackupCreated: Boolean;
+
+#include "FluentSetup.iss"
 
 function GetWindowsArchitectureName: string;
 begin
@@ -801,7 +813,7 @@ begin
   ShortcutPath := AddBackslash(DesktopPath) + ExpandConstant('{#AppName}') + '.lnk';
   GDesktopIconExists := FileExists(ShortcutPath);
 
-  if GDesktopIconExists and (IsTaskSelected('desktopicon') = False) then
+  if not FrontendConfirmed and GDesktopIconExists and (IsTaskSelected('desktopicon') = False) then
     WizardSelectTasks('desktopicon');
 
   if not StopOsmiumForInstall then
@@ -855,9 +867,10 @@ procedure InitializeWizard;
 begin
   DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc), nil);
   ApplyCustomFontToControl(WizardForm);
+  RunFrontend;
 end;
 
-procedure CurPageChanged(CurPageID: Integer);
+procedure InitializeAutoStart(CurPageID: Integer);
 var
   I: Integer;
   Arg: string;
@@ -876,6 +889,12 @@ begin
     WizardSelectTasks('autostart')
   else
     WizardSelectTasks('!autostart');
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  InitializeAutoStart(CurPageID);
+  ApplyFrontendSelection(CurPageID);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="InstallTitle" xml:space="preserve"><value>安装Osmium？</value></data>
+  <data name="PublisherLine" xml:space="preserve"><value>发布者：Osmium</value></data>
+  <data name="VersionLine" xml:space="preserve"><value>版本：{0}</value></data>
+  <data name="InstallOptions" xml:space="preserve"><value>安装选项</value></data>
+  <data name="InstallFolder" xml:space="preserve"><value>安装位置</value></data>
+  <data name="BrowseFolder" xml:space="preserve"><value>浏览</value></data>
+  <data name="LaunchAfter" xml:space="preserve"><value>完成后启动</value></data>
+  <data name="DesktopShortcut" xml:space="preserve"><value>创建桌面快捷方式</value></data>
+  <data name="StartMenuShortcut" xml:space="preserve"><value>添加到开始菜单</value></data>
+  <data name="InstallDrivers" xml:space="preserve"><value>安装虚拟外设与手柄驱动</value></data>
+  <data name="AutoStart" xml:space="preserve"><value>开机自启动</value></data>
+  <data name="Install" xml:space="preserve"><value>安装</value></data>
+  <data name="SaveOptions" xml:space="preserve"><value>完成</value></data>
+  <data name="InvalidPath" xml:space="preserve"><value>请选择本地磁盘上的文件夹，不能使用磁盘根目录。</value></data>
+  <data name="FolderError" xml:space="preserve"><value>无法打开文件夹选择器，请直接输入安装路径。</value></data>
+  <data name="Product" xml:space="preserve"><value>Osmium</value></data>
+</root>

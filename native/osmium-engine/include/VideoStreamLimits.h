@@ -64,10 +64,10 @@ namespace osmium::video
             if (rttMs == 0 && !heavyLoss) return;
             const bool local = m_State == State::Local;
             if (local && heavyLoss) m_Lossy = true;
-            const bool near = rttMs > 0 && rttMs <= kLocalRttMs && lossPermille < kCleanLossPermille;
-            const bool far = heavyLoss || rttMs > (local ? kLeaveLocalRttMs : kLocalRttMs);
-            m_NearSamples = near ? std::min(m_NearSamples + 1, kNearSamples) : 0;
-            m_FarSamples = far ? std::min(m_FarSamples + 1, kLeaveLocalSamples) : 0;
+            const bool localSample = rttMs > 0 && rttMs <= kLocalRttMs && lossPermille < kCleanLossPermille;
+            const bool remoteSample = heavyLoss || rttMs > (local ? kLeaveLocalRttMs : kLocalRttMs);
+            m_NearSamples = localSample ? (std::min)(m_NearSamples + 1, kNearSamples) : 0;
+            m_FarSamples = remoteSample ? (std::min)(m_FarSamples + 1, kLeaveLocalSamples) : 0;
             if (m_NearSamples >= kNearSamples) m_State = State::Local;
             else if (m_FarSamples >= (local ? kLeaveLocalSamples : kFarSamples)) m_State = State::Remote;
             m_Known.store(uint64_t{path} << 2 | (m_State == State::Local && !m_Lossy ? kLargePackets : 0) |

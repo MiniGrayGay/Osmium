@@ -1,11 +1,9 @@
 import 'dart:io';
 
-import 'package:osmium_network/account_session.dart';
 import 'package:dio/dio.dart';
-
-import '../../core/constants/osmium_constants.dart';
-import '../../core/models/account_models.dart';
-import '../../core/models/device_identity.dart';
+import 'package:osmium_mobile/core/constants/osmium_constants.dart';
+import 'package:osmium_mobile/core/models/account_models.dart';
+import 'package:osmium_mobile/core/models/device_identity.dart';
 
 /// Adapter boundary for the server-side one-time ticket exchange.
 /// Keeping this protocol separate prevents a deep link from being mistaken for
@@ -33,12 +31,10 @@ String loginTicketPlatform(String operatingSystem) =>
 /// CAPTCHA semantics stay identical to password and login-key flows.
 class HttpLoginTicketExchange implements LoginTicketExchangeAdapter {
   HttpLoginTicketExchange({
-    required Dio dio,
-    required String osVersion,
-    required TicketEnvelopeParser parse,
-  }) : _dio = dio,
-       _osVersion = osVersion,
-       _parse = parse;
+    required this._dio,
+    required this._osVersion,
+    required this._parse,
+  });
 
   final Dio _dio;
   final String _osVersion;

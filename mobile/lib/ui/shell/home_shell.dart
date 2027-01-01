@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
-import 'package:osmium_network/account_session.dart';
 import 'package:osmium_network/server_probe.dart';
 import 'package:osmium_mobile/ui/me/server_selection_page.dart';
 

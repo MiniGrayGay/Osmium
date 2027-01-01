@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:osmium_network/account_session.dart';
 import 'package:osmium_network/account_vault.dart';
 import 'package:osmium_network/device_secrets.dart';
 

@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
+import 'package:osmium_mobile/core/theme/osmium_theme.dart';
+import 'package:osmium_mobile/services/signaling/signaling_client.dart';
+import 'package:osmium_mobile/state/app_controller.dart';
+import 'package:osmium_mobile/ui/shared/miuix_dialogs.dart';
 import 'package:osmium_network/official_servers.dart';
 import 'package:osmium_network/server_picker.dart';
-
-import '../../core/i18n/osmium_l10n.dart';
-import '../../core/theme/osmium_theme.dart';
-import '../../services/signaling/signaling_client.dart';
-import '../../state/app_controller.dart';
-import '../shared/miuix_dialogs.dart';
 
 class ServerSelectionPage extends ConsumerWidget {
   const ServerSelectionPage({super.key, this.onSelected});

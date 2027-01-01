@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
+import 'package:osmium_mobile/core/theme/osmium_theme.dart';
+import 'package:osmium_mobile/state/app_controller.dart';
+import 'package:osmium_mobile/ui/shared/miuix_dialogs.dart';
 import 'package:osmium_network/network_diagnostics_view.dart';
-
-import '../../core/i18n/osmium_l10n.dart';
-import '../../core/theme/osmium_theme.dart';
-import '../../state/app_controller.dart';
-import '../shared/miuix_dialogs.dart';
 
 class NetworkDiagnosticsPage extends ConsumerWidget {
   const NetworkDiagnosticsPage({super.key});

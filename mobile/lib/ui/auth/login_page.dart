@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:osmium_network/agreement_webview.dart';
 import 'package:osmium_network/hardware_keys.dart';
 import 'package:osmium_network/login_email.dart';
-import 'package:osmium_network/account_session.dart';
 import 'package:osmium_mobile/services/account/account_service.dart';
 import 'package:osmium_mobile/ui/auth/account_picker.dart';
 import 'package:osmium_mobile/ui/auth/factor_dialogs.dart';

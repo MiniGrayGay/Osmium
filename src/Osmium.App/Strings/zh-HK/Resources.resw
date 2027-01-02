@@ -2419,4 +2419,45 @@
   <data name="ServerPlan_IdentityError" xml:space="preserve"><value>無法確認伺服器身份。請檢查地址和系統時間，或聯絡管理員確認伺服器版本和密鑰。</value></data>
   <data name="ServerPlan_UseHttps" xml:space="preserve"><value>使用HTTPS</value></data>
   <data name="ServerPlan_HttpWarning" xml:space="preserve"><value>HTTP不會加密登入資料。網絡中的其他人可能讀取或竄改密碼、驗證碼和裝置資料。請只在信任的網絡使用，切勿使用官方帳戶密碼。</value></data>
+  <data name="Plugin_Title" xml:space="preserve"><value>外掛程式</value></data>
+  <data name="Plugin_Install" xml:space="preserve"><value>從此電腦安裝</value></data>
+  <data name="Plugin_Online" xml:space="preserve"><value>允許外掛程式連線至網絡</value></data>
+  <data name="Plugin_Empty" xml:space="preserve"><value>尚未安裝外掛程式</value></data>
+  <data name="Plugin_Unsigned" xml:space="preserve"><value>發佈者身份未經驗證。外掛程式可執行程式碼，請只使用來源可信的外掛程式。</value></data>
+  <data name="Plugin_Replace" xml:space="preserve"><value>將取代同一識別碼的外掛程式，並清除原有設定和授權。</value></data>
+  <data name="Plugin_Installed" xml:space="preserve"><value>已安裝。請確認權限並啟用外掛程式。</value></data>
+  <data name="Plugin_Invalid" xml:space="preserve"><value>無法安裝。請檢查外掛程式套件、介面版本及儲存權限。</value></data>
+  <data name="Plugin_Access" xml:space="preserve"><value>權限</value></data>
+  <data name="Plugin_Remember" xml:space="preserve"><value>下次啟動時保留授權</value></data>
+  <data name="Plugin_Enable" xml:space="preserve"><value>啟用外掛程式</value></data>
+  <data name="Plugin_Disable" xml:space="preserve"><value>停用</value></data>
+  <data name="Plugin_On" xml:space="preserve"><value>已啟用</value></data>
+  <data name="Plugin_Off" xml:space="preserve"><value>已停用</value></data>
+  <data name="Plugin_Stopped" xml:space="preserve"><value>多次執行失敗，已停用</value></data>
+  <data name="Plugin_Remove" xml:space="preserve"><value>移除外掛程式並刪除其設定和授權？</value></data>
+  <data name="Plugin_Activity" xml:space="preserve"><value>查看最近的網絡活動</value></data>
+  <data name="Plugin_Share" xml:space="preserve"><value>允許傳送資料後，外掛程式可將獲准讀取的內容傳送至已選地址。</value></data>
+  <data name="Plugin_Exclusive" xml:space="preserve"><value>啟用後會停用接管同一功能的其他外掛程式。</value></data>
+  <data name="Plugin_Locked" xml:space="preserve"><value>受遠端控制或帳戶被鎖定時，外掛程式會暫停運作。</value></data>
+  <data name="Plugin_Safe" xml:space="preserve"><value>安全模式已暫停所有外掛程式。</value></data>
+  <data name="Plugin_Failed" xml:space="preserve"><value>操作未完成，請檢查外掛程式狀態和權限。</value></data>
+  <data name="Plugin_Done" xml:space="preserve"><value>操作已完成</value></data>
+  <data name="Plugin_ReadNow" xml:space="preserve"><value>允許此外掛程式讀取剪貼板上的文字？</value></data>
+  <data name="Plugin_Copy" xml:space="preserve"><value>將以下文字複製至剪貼板？</value></data>
+  <data name="Plugin_ConfirmBitrate" xml:space="preserve"><value>關閉自動位元速率並將這次連線調整為{0} Mbps？</value></data>
+  <data name="Plugin_device_read" xml:space="preserve"><value>讀取所選裝置的名稱、在線狀態及備註</value></data>
+  <data name="Plugin_device_note" xml:space="preserve"><value>建議修改裝置備註</value></data>
+  <data name="Plugin_session_events" xml:space="preserve"><value>接收遠端控制開始和結束通知</value></data>
+  <data name="Plugin_session_stats" xml:space="preserve"><value>讀取延遲、位元速率、丟包率和線路類型</value></data>
+  <data name="Plugin_session_osd" xml:space="preserve"><value>在遠端畫面顯示資訊</value></data>
+  <data name="Plugin_session_bitrate" xml:space="preserve"><value>建議調整連線位元速率</value></data>
+  <data name="Plugin_launcher_order" xml:space="preserve"><value>讀取應用程式名稱並取代快速啟動排序</value></data>
+  <data name="Plugin_clipboard_read" xml:space="preserve"><value>確認後讀取剪貼板文字</value></data>
+  <data name="Plugin_clipboard_write" xml:space="preserve"><value>確認後寫入剪貼板</value></data>
+  <data name="Plugin_network_https" xml:space="preserve"><value>存取互聯網HTTPS服務</value></data>
+  <data name="Plugin_network_lan" xml:space="preserve"><value>存取區域網絡HTTPS服務</value></data>
+  <data name="Plugin_network_loopback" xml:space="preserve"><value>存取本機網絡服務</value></data>
+  <data name="Plugin_network_send" xml:space="preserve"><value>向所選地址傳送資料</value></data>
+  <data name="Plugin_network_background" xml:space="preserve"><value>允許在背景連線至網絡</value></data>
+  <data name="Plugin_session_panel" xml:space="preserve"><value>取代遠端畫面的網絡狀態面板</value></data>
 </root>

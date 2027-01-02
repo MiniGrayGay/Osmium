@@ -35,6 +35,7 @@ public sealed partial class PeerDevicePage : Page
     public PeerDevicePage()
     {
         InitializeComponent();
+        PeerHeaderFlyout.Opening += (_, _) => PopulateDevicePlugins();
         _durationTimer.Interval = TimeSpan.FromSeconds(1);
         _durationTimer.Tick += (_, _) => UpdateControllingDuration();
 

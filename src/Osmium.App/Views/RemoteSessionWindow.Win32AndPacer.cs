@@ -335,6 +335,7 @@ public sealed partial class RemoteSessionWindow : Window
         _isClosed = true;
         App.Engine.SettingsService.SessionClipboardPolicyChanged -= OnSessionClipboardPolicyChanged;
         _remoteSessionEnded = true;
+        StopSessionPlugins();
         if (!HasAttachedSession)
         {
             ClearConnectionProgress();

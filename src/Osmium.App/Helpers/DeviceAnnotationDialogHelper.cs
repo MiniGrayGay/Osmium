@@ -37,7 +37,7 @@ internal static class DeviceAnnotationDialogHelper
         target.Visibility = string.IsNullOrWhiteSpace(note) ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    internal static async Task ShowAsync(XamlRoot root, ElementTheme theme, AccountDeviceDto device)
+    internal static async Task ShowAsync(XamlRoot root, ElementTheme theme, AccountDeviceDto device, string? suggestion = null, Func<bool>? stillAllowed = null)
     {
         var account = App.Engine.AccountService;
         string userId = account.CurrentUserId;
@@ -45,7 +45,7 @@ internal static class DeviceAnnotationDialogHelper
         {
             Header = LocalizationService.GetString("DeviceAnnotation_Note"),
             PlaceholderText = LocalizationService.Format("DeviceAnnotation_NoteLimit", NoteLimit),
-            Text = device.Note ?? string.Empty,
+            Text = suggestion ?? device.Note ?? string.Empty,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
             MinHeight = 80,
@@ -74,7 +74,7 @@ internal static class DeviceAnnotationDialogHelper
         };
         dialog.PrimaryButtonClick += async (_, args) =>
         {
-            if (!account.IsLoggedIn || account.CurrentUserId != userId) return;
+            if (!account.IsLoggedIn || account.CurrentUserId != userId || stillAllowed?.Invoke() == false) return;
             var deferral = args.GetDeferral();
             try
             {

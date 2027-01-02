@@ -748,6 +748,7 @@ public sealed partial class RemoteSessionWindow : Window
     {
         if (_isClosed || _remoteSessionEnded || _firstVideoFrameSeen) return;
         _firstVideoFrameSeen = true;
+        StartSessionPlugins();
         if (_sessionMutuallyEstablished && !_launchArgs.IsLan) App.MainWindowInstance?.RefreshControlStatus();
         if (Continuation is { } continuation) continuation.StartFailures = 0;
         NotifyClientReadyForMutualConfirm();
@@ -847,6 +848,7 @@ public sealed partial class RemoteSessionWindow : Window
 
                 AccumulateOsdReadouts(in copy, sampleTick);
                 SampleNetworkOsd(in copy, sampleTick);
+                SampleSessionPlugins(in copy);
                 UpdateOsdDisplay();
             });
         };

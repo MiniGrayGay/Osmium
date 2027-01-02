@@ -2419,4 +2419,45 @@
   <data name="ServerPlan_IdentityError" xml:space="preserve"><value>サーバーの身元を確認できません。アドレスとシステム時刻を確認するか、管理者にバージョンと鍵をご確認ください。</value></data>
   <data name="ServerPlan_UseHttps" xml:space="preserve"><value>HTTPSを使用</value></data>
   <data name="ServerPlan_HttpWarning" xml:space="preserve"><value>HTTPではログイン情報が暗号化されません。ネットワーク上の第三者がパスワード、確認コード、端末情報を読み取ったり改ざんしたりするおそれがあります。信頼できるネットワークでのみ使用し、公式アカウントのパスワードは使わないでください。</value></data>
+  <data name="Plugin_Title" xml:space="preserve"><value>プラグイン</value></data>
+  <data name="Plugin_Install" xml:space="preserve"><value>このPCからインストール</value></data>
+  <data name="Plugin_Online" xml:space="preserve"><value>プラグインのネットワーク接続を許可</value></data>
+  <data name="Plugin_Empty" xml:space="preserve"><value>プラグインはインストールされていません</value></data>
+  <data name="Plugin_Unsigned" xml:space="preserve"><value>発行元の身元は未確認です。プラグインはコードを実行できるため、信頼できる提供元のものだけを使用してください。</value></data>
+  <data name="Plugin_Replace" xml:space="preserve"><value>同じIDのプラグインが置き換えられ、以前の設定と権限が削除されます。</value></data>
+  <data name="Plugin_Installed" xml:space="preserve"><value>インストールしました。権限を確認してから有効にしてください。</value></data>
+  <data name="Plugin_Invalid" xml:space="preserve"><value>インストールできません。パッケージ、APIのバージョン、保存先の権限を確認してください。</value></data>
+  <data name="Plugin_Access" xml:space="preserve"><value>権限</value></data>
+  <data name="Plugin_Remember" xml:space="preserve"><value>次回の起動時も権限を保持する</value></data>
+  <data name="Plugin_Enable" xml:space="preserve"><value>有効にする</value></data>
+  <data name="Plugin_Disable" xml:space="preserve"><value>無効にする</value></data>
+  <data name="Plugin_On" xml:space="preserve"><value>有効</value></data>
+  <data name="Plugin_Off" xml:space="preserve"><value>無効</value></data>
+  <data name="Plugin_Stopped" xml:space="preserve"><value>失敗が続いたため無効になりました</value></data>
+  <data name="Plugin_Remove" xml:space="preserve"><value>プラグインとその設定、権限を削除しますか？</value></data>
+  <data name="Plugin_Activity" xml:space="preserve"><value>最近の通信履歴を表示</value></data>
+  <data name="Plugin_Share" xml:space="preserve"><value>データ送信を許可すると、プラグインは読み取りを許可された情報を選択した宛先に送信できます。</value></data>
+  <data name="Plugin_Exclusive" xml:space="preserve"><value>同じ機能を置き換える他のプラグインは無効になります。</value></data>
+  <data name="Plugin_Locked" xml:space="preserve"><value>このPCが遠隔操作されている間やアカウントのロック中は、プラグインが一時停止します。</value></data>
+  <data name="Plugin_Safe" xml:space="preserve"><value>セーフモードではすべてのプラグインが一時停止します。</value></data>
+  <data name="Plugin_Failed" xml:space="preserve"><value>操作を完了できませんでした。プラグインの状態と権限を確認してください。</value></data>
+  <data name="Plugin_Done" xml:space="preserve"><value>完了しました</value></data>
+  <data name="Plugin_ReadNow" xml:space="preserve"><value>このプラグインに現在のクリップボードのテキストの読み取りを許可しますか？</value></data>
+  <data name="Plugin_Copy" xml:space="preserve"><value>次のテキストをクリップボードにコピーしますか？</value></data>
+  <data name="Plugin_ConfirmBitrate" xml:space="preserve"><value>自動ビットレートをオフにして、このセッションを{0} Mbpsに変更しますか？</value></data>
+  <data name="Plugin_device_read" xml:space="preserve"><value>選択したデバイスの名前、オンライン状態、メモを読み取る</value></data>
+  <data name="Plugin_device_note" xml:space="preserve"><value>デバイスのメモの変更を提案する</value></data>
+  <data name="Plugin_session_events" xml:space="preserve"><value>遠隔操作の開始と終了の通知を受け取る</value></data>
+  <data name="Plugin_session_stats" xml:space="preserve"><value>遅延、ビットレート、パケット損失率、接続方式を読み取る</value></data>
+  <data name="Plugin_session_osd" xml:space="preserve"><value>リモート画面に情報を表示する</value></data>
+  <data name="Plugin_session_bitrate" xml:space="preserve"><value>セッションのビットレート変更を提案する</value></data>
+  <data name="Plugin_launcher_order" xml:space="preserve"><value>アプリ名を読み取り、クイック起動の並び順を変更する</value></data>
+  <data name="Plugin_clipboard_read" xml:space="preserve"><value>確認後にクリップボードのテキストを読み取る</value></data>
+  <data name="Plugin_clipboard_write" xml:space="preserve"><value>確認後にクリップボードに書き込む</value></data>
+  <data name="Plugin_network_https" xml:space="preserve"><value>インターネット上のHTTPSサービスに接続する</value></data>
+  <data name="Plugin_network_lan" xml:space="preserve"><value>LAN内のHTTPSサービスに接続する</value></data>
+  <data name="Plugin_network_loopback" xml:space="preserve"><value>このPCのネットワークサービスに接続する</value></data>
+  <data name="Plugin_network_send" xml:space="preserve"><value>選択した宛先にデータを送信する</value></data>
+  <data name="Plugin_network_background" xml:space="preserve"><value>バックグラウンド通信を許可する</value></data>
+  <data name="Plugin_session_panel" xml:space="preserve"><value>リモート画面のネットワーク状態パネルを置き換える</value></data>
 </root>

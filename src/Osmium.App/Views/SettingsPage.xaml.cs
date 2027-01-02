@@ -15,12 +15,13 @@ namespace Osmium.App.Views;
 
 public sealed partial class SettingsPage : Page
 {
-    private const int TabCount = 10;
+    private const int TabCount = 11;
     private const int CaptureSecurityTabIndex = 1;
     private const int RemotePowerTabIndex = 2;
     private const int VideoTabIndex = 3;
     private const int DevicesTabIndex = 6;
-    private const int SponsorTabIndex = 8;
+    private const int PluginTabIndex = 8;
+    private const int SponsorTabIndex = 9;
 
     internal static bool CanEditHostVideo => !App.Engine.Coordinator.IsHostSettingsLocked ||
         (App.Engine.SettingsService.Settings.AllowCaptureSettingsWhileControlled &&
@@ -132,6 +133,7 @@ public sealed partial class SettingsPage : Page
         _loading = true;
         ApplyLocalization();
         LoadValues();
+        SubscribePlugins();
         if (IsHostLockedTab(_currentTabIndex))
         {
             _currentTabIndex = 0;
@@ -157,6 +159,7 @@ public sealed partial class SettingsPage : Page
 
     private void SettingsPage_Unloaded(object sender, RoutedEventArgs e)
     {
+        UnsubscribePlugins();
         App.Engine.SettingsService.OsdPositionLockChanged -= RefreshOsdPositionLock;
         InputDriverSetup.StateChanged -= RefreshInputDriverSettings;
         if (App.MainWindowInstance is { } window)
@@ -324,6 +327,7 @@ public sealed partial class SettingsPage : Page
 
         _tabTransitionStoryboard?.Stop();
         _currentTabIndex = targetIndex;
+        if (targetIndex == PluginTabIndex) RenderPluginCards();
 
         StackPanel? targetPanel = null;
         TranslateTransform? targetTranslate = null;
@@ -433,7 +437,8 @@ public sealed partial class SettingsPage : Page
         "Devices" => 6,
         "Advanced" => 7,
         "Sponsor" => SponsorTabIndex,
-        "About" => 9,
+        "Plugins" => PluginTabIndex,
+        "About" => 10,
         _ => -1
     };
 
@@ -447,6 +452,7 @@ public sealed partial class SettingsPage : Page
         5 => NavTabNetwork,
         6 => NavTabDevices,
         7 => NavTabAdvanced,
+        PluginTabIndex => NavTabPlugins,
         SponsorTabIndex => NavTabSponsor,
         _ => NavTabAbout
     };
@@ -461,6 +467,7 @@ public sealed partial class SettingsPage : Page
         5 => (PanelNetwork, PanelNetworkTranslate),
         6 => (PanelDevices, PanelDevicesTranslate),
         7 => (PanelAdvanced, PanelAdvancedTranslate),
+        PluginTabIndex => (PanelPlugins, PanelPluginsTranslate),
         SponsorTabIndex => (PanelSponsor, PanelSponsorTranslate),
         _ => (PanelAbout, PanelAboutTranslate)
     };
@@ -644,6 +651,7 @@ public sealed partial class SettingsPage : Page
         NavTabNetwork.Content = LocalizationService.GetString("Tab_Network");
         NavTabDevices.Content = LocalizationService.GetString("Tab_Devices");
         NavTabAdvanced.Content = LocalizationService.GetString("Tab_Advanced");
+        NavTabPlugins.Content = LocalizationService.GetString("Plugin_Title");
         NavTabSponsor.Content = LocalizationService.GetString("Tab_Sponsor");
         NavTabAbout.Content = LocalizationService.GetString("Tab_About");
         SponsorLink.Content = LocalizationService.GetString("Set_SponsorLink");

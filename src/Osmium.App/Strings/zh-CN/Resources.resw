@@ -2407,4 +2407,45 @@
   <data name="ServerPlan_IdentityError" xml:space="preserve"><value>无法确认服务器身份。请检查地址和系统时间，或联系管理员确认服务器版本和密钥。</value></data>
   <data name="ServerPlan_UseHttps" xml:space="preserve"><value>使用HTTPS</value></data>
   <data name="ServerPlan_HttpWarning" xml:space="preserve"><value>HTTP不会加密登录信息。网络中的其他人可能读取或篡改密码、验证码和设备信息。仅在可信网络中使用，切勿使用官方账号密码。</value></data>
+  <data name="Plugin_Title" xml:space="preserve"><value>插件</value></data>
+  <data name="Plugin_Install" xml:space="preserve"><value>从本机安装</value></data>
+  <data name="Plugin_Online" xml:space="preserve"><value>允许插件联网</value></data>
+  <data name="Plugin_Empty" xml:space="preserve"><value>尚未安装插件</value></data>
+  <data name="Plugin_Unsigned" xml:space="preserve"><value>未验证发布者身份。插件可执行代码，请仅使用来源可信的插件。</value></data>
+  <data name="Plugin_Replace" xml:space="preserve"><value>将替换相同ID的插件并清除原有设置和授权。</value></data>
+  <data name="Plugin_Installed" xml:space="preserve"><value>已安装。请确认权限并启用插件。</value></data>
+  <data name="Plugin_Invalid" xml:space="preserve"><value>无法安装。请检查插件包、接口版本和存储权限。</value></data>
+  <data name="Plugin_Access" xml:space="preserve"><value>权限</value></data>
+  <data name="Plugin_Remember" xml:space="preserve"><value>下次启动时保留授权</value></data>
+  <data name="Plugin_Enable" xml:space="preserve"><value>启用插件</value></data>
+  <data name="Plugin_Disable" xml:space="preserve"><value>停用</value></data>
+  <data name="Plugin_On" xml:space="preserve"><value>已启用</value></data>
+  <data name="Plugin_Off" xml:space="preserve"><value>已停用</value></data>
+  <data name="Plugin_Stopped" xml:space="preserve"><value>多次运行失败，已停用</value></data>
+  <data name="Plugin_Remove" xml:space="preserve"><value>移除插件并删除其设置和授权？</value></data>
+  <data name="Plugin_Activity" xml:space="preserve"><value>查看最近的网络活动</value></data>
+  <data name="Plugin_Share" xml:space="preserve"><value>允许发送数据后，插件可以将获准读取的内容发送到勾选的地址。</value></data>
+  <data name="Plugin_Exclusive" xml:space="preserve"><value>启用后会停用接管同一功能的其他插件。</value></data>
+  <data name="Plugin_Locked" xml:space="preserve"><value>远程受控或账户锁定期间，插件暂停运行。</value></data>
+  <data name="Plugin_Safe" xml:space="preserve"><value>安全模式已暂停所有插件。</value></data>
+  <data name="Plugin_Failed" xml:space="preserve"><value>操作未完成，请检查插件状态和权限。</value></data>
+  <data name="Plugin_Done" xml:space="preserve"><value>操作已完成</value></data>
+  <data name="Plugin_ReadNow" xml:space="preserve"><value>允许此插件读取当前剪贴板中的文本？</value></data>
+  <data name="Plugin_Copy" xml:space="preserve"><value>将以下文本复制到剪贴板？</value></data>
+  <data name="Plugin_ConfirmBitrate" xml:space="preserve"><value>关闭自动码率并将本次会话调整为{0} Mbps？</value></data>
+  <data name="Plugin_device_read" xml:space="preserve"><value>读取所选设备的名称、在线状态和备注</value></data>
+  <data name="Plugin_device_note" xml:space="preserve"><value>建议修改设备备注</value></data>
+  <data name="Plugin_session_events" xml:space="preserve"><value>接收远控开始和结束通知</value></data>
+  <data name="Plugin_session_stats" xml:space="preserve"><value>读取延迟、码率、丢包率和线路类型</value></data>
+  <data name="Plugin_session_osd" xml:space="preserve"><value>在远控画面上显示信息</value></data>
+  <data name="Plugin_session_bitrate" xml:space="preserve"><value>建议调整会话码率</value></data>
+  <data name="Plugin_launcher_order" xml:space="preserve"><value>读取应用名称并替换快捷启动排序</value></data>
+  <data name="Plugin_clipboard_read" xml:space="preserve"><value>经确认后读取剪贴板文本</value></data>
+  <data name="Plugin_clipboard_write" xml:space="preserve"><value>经确认后写入剪贴板</value></data>
+  <data name="Plugin_network_https" xml:space="preserve"><value>访问公网HTTPS服务</value></data>
+  <data name="Plugin_network_lan" xml:space="preserve"><value>访问局域网HTTPS服务</value></data>
+  <data name="Plugin_network_loopback" xml:space="preserve"><value>访问本机网络服务</value></data>
+  <data name="Plugin_network_send" xml:space="preserve"><value>向所选地址发送数据</value></data>
+  <data name="Plugin_network_background" xml:space="preserve"><value>允许在后台请求网络</value></data>
+  <data name="Plugin_session_panel" xml:space="preserve"><value>替换远控画面的网络状态面板</value></data>
 </root>

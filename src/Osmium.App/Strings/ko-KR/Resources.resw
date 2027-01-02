@@ -2419,4 +2419,45 @@
   <data name="ServerPlan_IdentityError" xml:space="preserve"><value>서버 신원을 확인할 수 없습니다. 주소와 시스템 시간을 확인하거나 관리자에게 서버 버전과 키를 문의하세요.</value></data>
   <data name="ServerPlan_UseHttps" xml:space="preserve"><value>HTTPS 사용</value></data>
   <data name="ServerPlan_HttpWarning" xml:space="preserve"><value>HTTP는 로그인 정보를 암호화하지 않습니다. 네트워크의 다른 사람이 비밀번호, 인증 코드 및 기기 정보를 읽거나 변조할 수 있습니다. 신뢰하는 네트워크에서만 사용하고 공식 계정의 비밀번호는 절대 사용하지 마세요.</value></data>
+  <data name="Plugin_Title" xml:space="preserve"><value>플러그인</value></data>
+  <data name="Plugin_Install" xml:space="preserve"><value>이 PC에서 설치</value></data>
+  <data name="Plugin_Online" xml:space="preserve"><value>플러그인 네트워크 액세스 허용</value></data>
+  <data name="Plugin_Empty" xml:space="preserve"><value>설치된 플러그인이 없습니다</value></data>
+  <data name="Plugin_Unsigned" xml:space="preserve"><value>게시자의 신원이 확인되지 않았습니다. 플러그인은 코드를 실행할 수 있으므로 신뢰할 수 있는 출처의 플러그인만 사용하세요.</value></data>
+  <data name="Plugin_Replace" xml:space="preserve"><value>같은 ID의 플러그인을 교체하고 기존 설정과 권한을 삭제합니다.</value></data>
+  <data name="Plugin_Installed" xml:space="preserve"><value>설치했습니다. 권한을 확인한 후 플러그인을 켜세요.</value></data>
+  <data name="Plugin_Invalid" xml:space="preserve"><value>설치할 수 없습니다. 플러그인 패키지, API 버전 및 저장소 권한을 확인하세요.</value></data>
+  <data name="Plugin_Access" xml:space="preserve"><value>권한</value></data>
+  <data name="Plugin_Remember" xml:space="preserve"><value>다음 실행 시에도 권한 유지</value></data>
+  <data name="Plugin_Enable" xml:space="preserve"><value>플러그인 켜기</value></data>
+  <data name="Plugin_Disable" xml:space="preserve"><value>끄기</value></data>
+  <data name="Plugin_On" xml:space="preserve"><value>켜짐</value></data>
+  <data name="Plugin_Off" xml:space="preserve"><value>꺼짐</value></data>
+  <data name="Plugin_Stopped" xml:space="preserve"><value>여러 번 실행에 실패하여 꺼짐</value></data>
+  <data name="Plugin_Remove" xml:space="preserve"><value>플러그인과 해당 설정 및 권한을 삭제할까요?</value></data>
+  <data name="Plugin_Activity" xml:space="preserve"><value>최근 네트워크 활동 보기</value></data>
+  <data name="Plugin_Share" xml:space="preserve"><value>데이터 전송을 허용하면 플러그인이 읽을 수 있는 정보를 선택한 주소로 전송할 수 있습니다.</value></data>
+  <data name="Plugin_Exclusive" xml:space="preserve"><value>같은 기능을 대체하는 다른 플러그인이 꺼집니다.</value></data>
+  <data name="Plugin_Locked" xml:space="preserve"><value>이 PC가 원격으로 제어되거나 계정이 잠긴 동안에는 플러그인이 일시 중지됩니다.</value></data>
+  <data name="Plugin_Safe" xml:space="preserve"><value>안전 모드에서는 모든 플러그인이 일시 중지됩니다.</value></data>
+  <data name="Plugin_Failed" xml:space="preserve"><value>작업을 완료할 수 없습니다. 플러그인 상태와 권한을 확인하세요.</value></data>
+  <data name="Plugin_Done" xml:space="preserve"><value>완료했습니다</value></data>
+  <data name="Plugin_ReadNow" xml:space="preserve"><value>이 플러그인이 현재 클립보드의 텍스트를 읽도록 허용할까요?</value></data>
+  <data name="Plugin_Copy" xml:space="preserve"><value>다음 텍스트를 클립보드에 복사할까요?</value></data>
+  <data name="Plugin_ConfirmBitrate" xml:space="preserve"><value>자동 비트 전송률을 끄고 현재 세션을 {0} Mbps로 변경할까요?</value></data>
+  <data name="Plugin_device_read" xml:space="preserve"><value>선택한 기기의 이름, 온라인 상태 및 메모 읽기</value></data>
+  <data name="Plugin_device_note" xml:space="preserve"><value>기기 메모 변경 제안</value></data>
+  <data name="Plugin_session_events" xml:space="preserve"><value>원격 제어 시작 및 종료 알림 받기</value></data>
+  <data name="Plugin_session_stats" xml:space="preserve"><value>지연 시간, 비트 전송률, 패킷 손실률 및 연결 유형 읽기</value></data>
+  <data name="Plugin_session_osd" xml:space="preserve"><value>원격 화면에 정보 표시</value></data>
+  <data name="Plugin_session_bitrate" xml:space="preserve"><value>세션 비트 전송률 변경 제안</value></data>
+  <data name="Plugin_launcher_order" xml:space="preserve"><value>앱 이름 읽기 및 빠른 실행 정렬 순서 변경</value></data>
+  <data name="Plugin_clipboard_read" xml:space="preserve"><value>확인 후 클립보드 텍스트 읽기</value></data>
+  <data name="Plugin_clipboard_write" xml:space="preserve"><value>확인 후 클립보드에 쓰기</value></data>
+  <data name="Plugin_network_https" xml:space="preserve"><value>인터넷의 HTTPS 서비스에 연결</value></data>
+  <data name="Plugin_network_lan" xml:space="preserve"><value>로컬 네트워크의 HTTPS 서비스에 연결</value></data>
+  <data name="Plugin_network_loopback" xml:space="preserve"><value>이 PC의 네트워크 서비스에 연결</value></data>
+  <data name="Plugin_network_send" xml:space="preserve"><value>선택한 주소로 데이터 전송</value></data>
+  <data name="Plugin_network_background" xml:space="preserve"><value>백그라운드 네트워크 요청 허용</value></data>
+  <data name="Plugin_session_panel" xml:space="preserve"><value>원격 세션의 네트워크 상태 패널 대체</value></data>
 </root>

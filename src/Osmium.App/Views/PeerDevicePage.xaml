@@ -69,6 +69,7 @@
                             <MenuFlyoutItem x:Name="MenuRenameItem" Click="RenamePeerDevice_Click" />
                             <MenuFlyoutItem x:Name="MenuDeviceAnnotationsItem" Click="EditDeviceAnnotations_Click" />
                             <MenuFlyoutItem x:Name="MenuCopyIdItem" Click="CopyDeviceId_Click" />
+                            <MenuFlyoutSubItem x:Name="DevicePlugins" Visibility="Collapsed" />
                             <MenuFlyoutItem x:Name="MenuRefreshItem" Click="RefreshDevice_Click" />
                         </MenuFlyout>
                     </Button.Flyout>

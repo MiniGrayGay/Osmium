@@ -2419,4 +2419,45 @@
   <data name="ServerPlan_IdentityError" xml:space="preserve"><value>सर्वर की पहचान की पुष्टि नहीं हुई। पता और सिस्टम का समय जाँचें या एडमिन से सर्वर वर्शन और कुंजी की पुष्टि करें।</value></data>
   <data name="ServerPlan_UseHttps" xml:space="preserve"><value>HTTPS इस्तेमाल करें</value></data>
   <data name="ServerPlan_HttpWarning" xml:space="preserve"><value>HTTP साइन इन जानकारी एन्क्रिप्ट नहीं करता। नेटवर्क पर दूसरे लोग पासवर्ड, पुष्टि कोड और डिवाइस की जानकारी पढ़ या बदल सकते हैं। सिर्फ़ भरोसेमंद नेटवर्क पर इस्तेमाल करें। आधिकारिक खाते का पासवर्ड कभी न डालें।</value></data>
+  <data name="Plugin_Title" xml:space="preserve"><value>प्लगइन</value></data>
+  <data name="Plugin_Install" xml:space="preserve"><value>इस कंप्यूटर से इंस्टॉल करें</value></data>
+  <data name="Plugin_Online" xml:space="preserve"><value>प्लगइन को नेटवर्क का इस्तेमाल करने दें</value></data>
+  <data name="Plugin_Empty" xml:space="preserve"><value>कोई प्लगइन इंस्टॉल नहीं है</value></data>
+  <data name="Plugin_Unsigned" xml:space="preserve"><value>प्रकाशक की पहचान सत्यापित नहीं है। प्लगइन कोड चला सकते हैं। केवल भरोसेमंद स्रोत से मिले प्लगइन इस्तेमाल करें।</value></data>
+  <data name="Plugin_Replace" xml:space="preserve"><value>इसी आईडी वाला प्लगइन बदल दिया जाएगा और उसकी सेटिंग व अनुमतियाँ मिट जाएँगी।</value></data>
+  <data name="Plugin_Installed" xml:space="preserve"><value>प्लगइन इंस्टॉल हो गया। अनुमतियाँ जाँचकर इसे चालू करें।</value></data>
+  <data name="Plugin_Invalid" xml:space="preserve"><value>इंस्टॉल नहीं हो सका। प्लगइन पैकेज, API संस्करण और स्टोरेज की अनुमतियाँ जाँचें।</value></data>
+  <data name="Plugin_Access" xml:space="preserve"><value>अनुमतियाँ</value></data>
+  <data name="Plugin_Remember" xml:space="preserve"><value>अगली बार भी अनुमतियाँ याद रखें</value></data>
+  <data name="Plugin_Enable" xml:space="preserve"><value>प्लगइन चालू करें</value></data>
+  <data name="Plugin_Disable" xml:space="preserve"><value>बंद करें</value></data>
+  <data name="Plugin_On" xml:space="preserve"><value>चालू</value></data>
+  <data name="Plugin_Off" xml:space="preserve"><value>बंद</value></data>
+  <data name="Plugin_Stopped" xml:space="preserve"><value>बार-बार विफल होने के कारण बंद है</value></data>
+  <data name="Plugin_Remove" xml:space="preserve"><value>प्लगइन हटाकर उसकी सेटिंग और अनुमतियाँ मिटाएँ?</value></data>
+  <data name="Plugin_Activity" xml:space="preserve"><value>हाल की नेटवर्क गतिविधि देखें</value></data>
+  <data name="Plugin_Share" xml:space="preserve"><value>डेटा भेजने की अनुमति मिलने पर प्लगइन वह जानकारी चुने हुए पतों पर भेज सकता है जिसे पढ़ने की अनुमति उसे है।</value></data>
+  <data name="Plugin_Exclusive" xml:space="preserve"><value>इसे चालू करने से इसी सुविधा की जगह काम करने वाले अन्य प्लगइन बंद हो जाएँगे।</value></data>
+  <data name="Plugin_Locked" xml:space="preserve"><value>जब इस कंप्यूटर को दूर से नियंत्रित किया जा रहा हो या खाता लॉक हो, तब प्लगइन रुके रहते हैं।</value></data>
+  <data name="Plugin_Safe" xml:space="preserve"><value>सुरक्षित मोड में सभी प्लगइन रुके हुए हैं।</value></data>
+  <data name="Plugin_Failed" xml:space="preserve"><value>काम पूरा नहीं हुआ। प्लगइन की स्थिति और अनुमतियाँ जाँचें।</value></data>
+  <data name="Plugin_Done" xml:space="preserve"><value>पूरा हुआ</value></data>
+  <data name="Plugin_ReadNow" xml:space="preserve"><value>इस प्लगइन को क्लिपबोर्ड पर मौजूद टेक्स्ट पढ़ने दें?</value></data>
+  <data name="Plugin_Copy" xml:space="preserve"><value>नीचे का टेक्स्ट क्लिपबोर्ड पर कॉपी करें?</value></data>
+  <data name="Plugin_ConfirmBitrate" xml:space="preserve"><value>अपने आप बिटरेट बदलना बंद करके इस सत्र के लिए {0} Mbps सेट करें?</value></data>
+  <data name="Plugin_device_read" xml:space="preserve"><value>चुने गए डिवाइस का नाम, ऑनलाइन स्थिति और नोट पढ़ना</value></data>
+  <data name="Plugin_device_note" xml:space="preserve"><value>डिवाइस का नोट बदलने का सुझाव देना</value></data>
+  <data name="Plugin_session_events" xml:space="preserve"><value>रिमोट सत्र शुरू और खत्म होने की सूचना पाना</value></data>
+  <data name="Plugin_session_stats" xml:space="preserve"><value>विलंब, बिटरेट, पैकेट हानि और कनेक्शन का प्रकार पढ़ना</value></data>
+  <data name="Plugin_session_osd" xml:space="preserve"><value>रिमोट स्क्रीन पर जानकारी दिखाना</value></data>
+  <data name="Plugin_session_bitrate" xml:space="preserve"><value>सत्र की बिटरेट बदलने का सुझाव देना</value></data>
+  <data name="Plugin_launcher_order" xml:space="preserve"><value>ऐप के नाम पढ़ना और त्वरित लॉन्च का क्रम बदलना</value></data>
+  <data name="Plugin_clipboard_read" xml:space="preserve"><value>पुष्टि के बाद क्लिपबोर्ड का टेक्स्ट पढ़ना</value></data>
+  <data name="Plugin_clipboard_write" xml:space="preserve"><value>पुष्टि के बाद क्लिपबोर्ड पर लिखना</value></data>
+  <data name="Plugin_network_https" xml:space="preserve"><value>इंटरनेट पर HTTPS सेवाओं से कनेक्ट करना</value></data>
+  <data name="Plugin_network_lan" xml:space="preserve"><value>स्थानीय नेटवर्क पर HTTPS सेवाओं से कनेक्ट करना</value></data>
+  <data name="Plugin_network_loopback" xml:space="preserve"><value>इस कंप्यूटर की नेटवर्क सेवाओं से कनेक्ट करना</value></data>
+  <data name="Plugin_network_send" xml:space="preserve"><value>चुने हुए पतों पर डेटा भेजना</value></data>
+  <data name="Plugin_network_background" xml:space="preserve"><value>बैकग्राउंड में नेटवर्क अनुरोध भेजना</value></data>
+  <data name="Plugin_session_panel" xml:space="preserve"><value>रिमोट सत्र में नेटवर्क की स्थिति का पैनल बदलना</value></data>
 </root>

@@ -2419,4 +2419,45 @@ Recupera atualizações incompletas e inicia o Osmium. O programa principal cham
   <data name="ServerPlan_IdentityError" xml:space="preserve"><value>Não foi possível confirmar a identidade do servidor. Confira o endereço e a hora do sistema ou fale com o administrador para verificar a versão e a chave do servidor.</value></data>
   <data name="ServerPlan_UseHttps" xml:space="preserve"><value>Usar HTTPS</value></data>
   <data name="ServerPlan_HttpWarning" xml:space="preserve"><value>O HTTP não criptografa os dados de login. Outras pessoas na rede podem ler ou alterar a senha, os códigos de verificação e os dados do dispositivo. Use apenas em redes confiáveis e nunca use a senha da conta oficial.</value></data>
+  <data name="Plugin_Title" xml:space="preserve"><value>Plugins</value></data>
+  <data name="Plugin_Install" xml:space="preserve"><value>Instalar de um arquivo</value></data>
+  <data name="Plugin_Online" xml:space="preserve"><value>Permitir que os plugins usem a rede</value></data>
+  <data name="Plugin_Empty" xml:space="preserve"><value>Nenhum plugin instalado</value></data>
+  <data name="Plugin_Unsigned" xml:space="preserve"><value>O desenvolvedor não foi verificado. Os plugins podem executar código. Use apenas fontes confiáveis.</value></data>
+  <data name="Plugin_Replace" xml:space="preserve"><value>O plugin com o mesmo ID será substituído e as configurações e permissões serão apagadas.</value></data>
+  <data name="Plugin_Installed" xml:space="preserve"><value>Instalação concluída. Revise as permissões e ative o plugin.</value></data>
+  <data name="Plugin_Invalid" xml:space="preserve"><value>Falha na instalação. Verifique o pacote, a versão da API e as permissões de gravação.</value></data>
+  <data name="Plugin_Access" xml:space="preserve"><value>Permissões</value></data>
+  <data name="Plugin_Remember" xml:space="preserve"><value>Manter as permissões após reiniciar</value></data>
+  <data name="Plugin_Enable" xml:space="preserve"><value>Ativar plugin</value></data>
+  <data name="Plugin_Disable" xml:space="preserve"><value>Desativar</value></data>
+  <data name="Plugin_On" xml:space="preserve"><value>Ativado</value></data>
+  <data name="Plugin_Off" xml:space="preserve"><value>Desativado</value></data>
+  <data name="Plugin_Stopped" xml:space="preserve"><value>Desativado após várias falhas</value></data>
+  <data name="Plugin_Remove" xml:space="preserve"><value>Remover o plugin, as configurações e as permissões?</value></data>
+  <data name="Plugin_Activity" xml:space="preserve"><value>Atividade recente da rede</value></data>
+  <data name="Plugin_Share" xml:space="preserve"><value>Ao permitir o envio de dados, o plugin poderá enviar as informações que consegue ler aos endereços selecionados.</value></data>
+  <data name="Plugin_Exclusive" xml:space="preserve"><value>Outros plugins que substituem esta função serão desativados.</value></data>
+  <data name="Plugin_Locked" xml:space="preserve"><value>Os plugins ficam pausados durante o controle remoto deste PC ou quando a conta está bloqueada.</value></data>
+  <data name="Plugin_Safe" xml:space="preserve"><value>O modo de segurança pausou todos os plugins.</value></data>
+  <data name="Plugin_Failed" xml:space="preserve"><value>Não foi possível concluir a ação. Confira o plugin e as permissões.</value></data>
+  <data name="Plugin_Done" xml:space="preserve"><value>Concluído</value></data>
+  <data name="Plugin_ReadNow" xml:space="preserve"><value>Permitir que o plugin leia o texto da área de transferência?</value></data>
+  <data name="Plugin_Copy" xml:space="preserve"><value>Copiar este texto para a área de transferência?</value></data>
+  <data name="Plugin_ConfirmBitrate" xml:space="preserve"><value>Desativar a taxa de bits automática e usar {0} Mbps nesta sessão?</value></data>
+  <data name="Plugin_device_read" xml:space="preserve"><value>Ler o nome, o status da conexão e a nota do dispositivo selecionado</value></data>
+  <data name="Plugin_device_note" xml:space="preserve"><value>Sugerir alterações nas notas dos dispositivos</value></data>
+  <data name="Plugin_session_events" xml:space="preserve"><value>Receber eventos de início e fim de sessão</value></data>
+  <data name="Plugin_session_stats" xml:space="preserve"><value>Consultar latência, taxa de bits, perda de pacotes e tipo de conexão</value></data>
+  <data name="Plugin_session_osd" xml:space="preserve"><value>Mostrar informações sobre a tela remota</value></data>
+  <data name="Plugin_session_bitrate" xml:space="preserve"><value>Sugerir uma taxa de bits para a sessão</value></data>
+  <data name="Plugin_launcher_order" xml:space="preserve"><value>Ler nomes de aplicativos e mudar a ordem da Inicialização rápida</value></data>
+  <data name="Plugin_clipboard_read" xml:space="preserve"><value>Ler texto da área de transferência após confirmação</value></data>
+  <data name="Plugin_clipboard_write" xml:space="preserve"><value>Gravar na área de transferência após confirmação</value></data>
+  <data name="Plugin_network_https" xml:space="preserve"><value>Acessar serviços HTTPS públicos</value></data>
+  <data name="Plugin_network_lan" xml:space="preserve"><value>Acessar serviços HTTPS da rede local</value></data>
+  <data name="Plugin_network_loopback" xml:space="preserve"><value>Acessar serviços de rede deste PC</value></data>
+  <data name="Plugin_network_send" xml:space="preserve"><value>Enviar dados aos endereços selecionados</value></data>
+  <data name="Plugin_network_background" xml:space="preserve"><value>Permitir solicitações de rede em segundo plano</value></data>
+  <data name="Plugin_session_panel" xml:space="preserve"><value>Substituir o painel de status da rede nas sessões remotas</value></data>
 </root>

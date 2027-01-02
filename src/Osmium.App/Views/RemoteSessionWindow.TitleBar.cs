@@ -1063,6 +1063,7 @@ public sealed partial class RemoteSessionWindow : Window
         if (_isClosed || _remoteSessionEnded) return;
         StopInk(true);
         _remoteSessionEnded = true;
+        StopSessionPlugins();
         string reason = BuildSessionEndedText(msg);
         App.Engine.Logging.Info(reason);
         App.Engine.Coordinator.ReportClientSessionFailure(_launchArgs.SessionId, msg ?? reason);

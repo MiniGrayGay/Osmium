@@ -98,6 +98,7 @@ public sealed partial class RemoteSessionWindow
             NetworkOsdSize.Large => 13,
             _ => 11
         };
+        PluginNetworkPanel.FontSize = fontSize;
         NetworkOsdTitle.FontSize = fontSize;
         NetworkOsdLatency.FontSize = fontSize;
         NetworkOsdBitrate.FontSize = fontSize - 1;

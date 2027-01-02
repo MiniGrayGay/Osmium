@@ -391,6 +391,7 @@ public sealed partial class MainWindow : Window
             var t when t.StartsWith("PeerDevice:", StringComparison.Ordinal) => typeof(PeerDevicePage),
             "RemoteConnect" => typeof(RemoteConnectPage),
             "QuickLaunch" => typeof(QuickLaunchPage),
+            var t when t.StartsWith("Plugin:", StringComparison.Ordinal) => typeof(PluginPage),
             "GamepadMapper" => typeof(GamepadMapperPage),
             "PortMapping" => typeof(PortMappingPage),
             "LanDevices" or "LanLibrary" => typeof(LanDevicesPage),
@@ -407,6 +408,10 @@ public sealed partial class MainWindow : Window
         {
             parameter = _pendingSettingsTab;
             _pendingSettingsTab = null;
+        }
+        else if (tag.StartsWith("Plugin:", StringComparison.Ordinal))
+        {
+            parameter = tag["Plugin:".Length..];
         }
         else if (tag == "Account")
         {

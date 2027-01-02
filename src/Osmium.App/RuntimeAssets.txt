@@ -1,5 +1,15 @@
 Osmium.dll
 Osmium.Core.dll
+Osmium.Plugins.dll
+Osmium.PluginSdk.dll
+PluginHost/Osmium.PluginHost.exe
+PluginHost/Osmium.PluginHost.dll
+PluginHost/Osmium.PluginHost.deps.json
+PluginHost/Osmium.PluginHost.runtimeconfig.json
+PluginHost/McMaster.NETCore.Plugins.dll
+PluginHost/Wasmtime.Dotnet.dll
+PluginHost/wasmtime.dll
+PluginHost/shared.runtime
 Osmium.Update.dll
 OsmiumEngine.dll
 Microsoft.WindowsAppRuntime.dll
@@ -42,6 +52,7 @@ Views/LanDevicesPage.xbf
 Views/MessageCenterPage.xbf
 Views/NetworkDiagnosticsWindow.xbf
 Views/PeerDevicePage.xbf
+Views/PluginPage.xbf
 Views/PortMappingPage.xbf
 Views/QuickLaunchPage.xbf
 Views/RemoteConnectPage.xbf

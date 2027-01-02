@@ -2419,4 +2419,45 @@ Recupera las actualizaciones pendientes e inicia Osmium. El programa principal i
   <data name="ServerPlan_IdentityError" xml:space="preserve"><value>No se puede confirmar la identidad del servidor. Revisa la dirección y la hora del sistema o comunícate con el administrador para verificar la versión y la clave del servidor.</value></data>
   <data name="ServerPlan_UseHttps" xml:space="preserve"><value>Usar HTTPS</value></data>
   <data name="ServerPlan_HttpWarning" xml:space="preserve"><value>HTTP no cifra los datos de acceso. Otras personas de la red podrían leer o modificar la contraseña, los códigos de verificación y los datos del dispositivo. Úsalo solo en redes de confianza y nunca ingreses la contraseña de tu cuenta oficial.</value></data>
+  <data name="Plugin_Title" xml:space="preserve"><value>Complementos</value></data>
+  <data name="Plugin_Install" xml:space="preserve"><value>Instalar desde un archivo</value></data>
+  <data name="Plugin_Online" xml:space="preserve"><value>Permitir que los complementos usen la red</value></data>
+  <data name="Plugin_Empty" xml:space="preserve"><value>No tienes complementos instalados</value></data>
+  <data name="Plugin_Unsigned" xml:space="preserve"><value>No se verificó al desarrollador. Los complementos pueden ejecutar código. Usa solo fuentes de confianza.</value></data>
+  <data name="Plugin_Replace" xml:space="preserve"><value>Se reemplazará el complemento con el mismo ID y se eliminarán sus ajustes y permisos.</value></data>
+  <data name="Plugin_Installed" xml:space="preserve"><value>Se instaló el complemento. Revisa los permisos y actívalo.</value></data>
+  <data name="Plugin_Invalid" xml:space="preserve"><value>No se pudo instalar. Revisa el paquete, la versión de la API y los permisos de almacenamiento.</value></data>
+  <data name="Plugin_Access" xml:space="preserve"><value>Permisos</value></data>
+  <data name="Plugin_Remember" xml:space="preserve"><value>Conservar permisos al reiniciar</value></data>
+  <data name="Plugin_Enable" xml:space="preserve"><value>Activar complemento</value></data>
+  <data name="Plugin_Disable" xml:space="preserve"><value>Desactivar</value></data>
+  <data name="Plugin_On" xml:space="preserve"><value>Activado</value></data>
+  <data name="Plugin_Off" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="Plugin_Stopped" xml:space="preserve"><value>Se desactivó tras varios errores</value></data>
+  <data name="Plugin_Remove" xml:space="preserve"><value>¿Quitar el complemento y eliminar su configuración y permisos?</value></data>
+  <data name="Plugin_Activity" xml:space="preserve"><value>Actividad reciente de la red</value></data>
+  <data name="Plugin_Share" xml:space="preserve"><value>Si permites el envío de datos, el complemento podrá enviar la información que puede leer a las direcciones seleccionadas.</value></data>
+  <data name="Plugin_Exclusive" xml:space="preserve"><value>Se desactivarán los demás complementos que reemplacen esta función.</value></data>
+  <data name="Plugin_Locked" xml:space="preserve"><value>Los complementos se pausan si alguien controla esta PC de forma remota o tu cuenta está bloqueada.</value></data>
+  <data name="Plugin_Safe" xml:space="preserve"><value>El modo seguro pausó todos los complementos.</value></data>
+  <data name="Plugin_Failed" xml:space="preserve"><value>No se pudo completar la acción. Revisa el complemento y sus permisos.</value></data>
+  <data name="Plugin_Done" xml:space="preserve"><value>Listo</value></data>
+  <data name="Plugin_ReadNow" xml:space="preserve"><value>¿Permitir que este complemento lea el texto del portapapeles?</value></data>
+  <data name="Plugin_Copy" xml:space="preserve"><value>¿Copiar este texto al portapapeles?</value></data>
+  <data name="Plugin_ConfirmBitrate" xml:space="preserve"><value>¿Desactivar la tasa de bits automática y usar {0} Mbps en esta sesión?</value></data>
+  <data name="Plugin_device_read" xml:space="preserve"><value>Leer el nombre, el estado de conexión y la nota del dispositivo seleccionado</value></data>
+  <data name="Plugin_device_note" xml:space="preserve"><value>Sugerir cambios en las notas de dispositivos</value></data>
+  <data name="Plugin_session_events" xml:space="preserve"><value>Recibir avisos cuando inicia o termina una sesión</value></data>
+  <data name="Plugin_session_stats" xml:space="preserve"><value>Consultar la latencia, la tasa de bits, la pérdida de paquetes y el tipo de conexión</value></data>
+  <data name="Plugin_session_osd" xml:space="preserve"><value>Mostrar información en la pantalla remota</value></data>
+  <data name="Plugin_session_bitrate" xml:space="preserve"><value>Sugerir una tasa de bits para la sesión</value></data>
+  <data name="Plugin_launcher_order" xml:space="preserve"><value>Leer nombres de aplicaciones y cambiar el orden de Inicio rápido</value></data>
+  <data name="Plugin_clipboard_read" xml:space="preserve"><value>Leer el texto del portapapeles con tu confirmación</value></data>
+  <data name="Plugin_clipboard_write" xml:space="preserve"><value>Escribir en el portapapeles con tu confirmación</value></data>
+  <data name="Plugin_network_https" xml:space="preserve"><value>Acceder a servicios HTTPS públicos</value></data>
+  <data name="Plugin_network_lan" xml:space="preserve"><value>Acceder a servicios HTTPS de la red local</value></data>
+  <data name="Plugin_network_loopback" xml:space="preserve"><value>Acceder a servicios de red en esta PC</value></data>
+  <data name="Plugin_network_send" xml:space="preserve"><value>Enviar datos a las direcciones seleccionadas</value></data>
+  <data name="Plugin_network_background" xml:space="preserve"><value>Permitir solicitudes de red en segundo plano</value></data>
+  <data name="Plugin_session_panel" xml:space="preserve"><value>Reemplazar el panel de estado de la red en sesiones remotas</value></data>
 </root>

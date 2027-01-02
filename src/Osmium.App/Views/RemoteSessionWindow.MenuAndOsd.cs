@@ -1695,6 +1695,7 @@ public sealed partial class RemoteSessionWindow : Window
 
     private void SessionMenuFlyout_Opened(object? sender, object e)
     {
+        PopulateSessionPlugins();
         UpdateNetworkOsdMenu();
         UpdateRelayMenuItems();
         ShellAssistanceMenuItem.IsEnabled = ShellMapping != null;

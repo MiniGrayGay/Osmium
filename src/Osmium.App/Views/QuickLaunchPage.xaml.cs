@@ -58,6 +58,7 @@ public sealed partial class QuickLaunchPage : Page
     private void QuickLaunchPage_Loaded(object sender, RoutedEventArgs e)
     {
         LocalizationService.LanguageChanged += OnLanguageChanged;
+        if (App.MainWindowInstance != null) App.MainWindowInstance.PluginsChanged += RenderLauncherGrid;
         App.Engine.AccountService.SessionChanged -= OnSessionChanged;
         App.Engine.AccountService.SessionChanged += OnSessionChanged;
         App.Engine.AccountService.SameAccountDevicesChanged -= OnDevicesChanged;
@@ -81,6 +82,8 @@ public sealed partial class QuickLaunchPage : Page
         ResetSteamView();
         _browseRevision++;
         LocalizationService.LanguageChanged -= OnLanguageChanged;
+        ++_pluginGridRevision;
+        if (App.MainWindowInstance != null) App.MainWindowInstance.PluginsChanged -= RenderLauncherGrid;
         App.Engine.AccountService.SessionChanged -= OnSessionChanged;
         App.Engine.AccountService.SameAccountDevicesChanged -= OnDevicesChanged;
         App.Engine.Signaling.QuickLaunchAppsSyncReceived -= OnAppsSyncReceived;
@@ -374,6 +377,7 @@ public sealed partial class QuickLaunchPage : Page
 
     private void RenderLauncherGrid()
     {
+        int revision = ++_pluginGridRevision;
         if (!App.Engine.AccountService.IsLoggedIn)
         {
             LoggedOutStatePanel.Visibility = Visibility.Visible;
@@ -418,6 +422,7 @@ public sealed partial class QuickLaunchPage : Page
         {
             AppsGridView.Items.Add(BuildAppIconTile(app, isDark));
         }
+        ApplyPluginOrder(filtered.ToArray(), revision);
     }
 
     private UIElement BuildAppIconTile(QuickLaunchAppDto app, bool isDark)

@@ -156,7 +156,7 @@ Source: "{#RemoveHost}"; DestDir: "{code:ServiceDirectory}\Installer"; Flags: ig
 Source: "..\assets\licenses\FluentSetup-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion; BeforeInstall: BeginInstallFile; AfterInstall: EndInstallFile
 Source: "..\assets\licenses\EatenDLP-LICENSE.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion; BeforeInstall: BeginInstallFile; AfterInstall: EndInstallFile
 Source: "{#SrcDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "\{#AppExe},*.pdb,*.lib,*.exp,*.xml,*.log,*.exe.WebView2\*,BuildHost-*,obj\*{#PayloadExcludes}"; BeforeInstall: BeginInstallFile; AfterInstall: EndInstallFile
-Source: "{#SrcDir}\*"; DestDir: "{commonpf64}\{#ServiceFolder}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "\{#AppExe},\updater\*,*.pdb,*.lib,*.exp,*.xml,*.log,*.exe.WebView2\*,BuildHost-*,obj\*{#PayloadExcludes}"; Check: SeparateService; BeforeInstall: BeginInstallFile; AfterInstall: EndInstallFile
+Source: "{#SrcDir}\*"; DestDir: "{commonpf64}\{#ServiceFolder}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "\{#AppExe},\PluginHost\*,\updater\*,*.pdb,*.lib,*.exp,*.xml,*.log,*.exe.WebView2\*,BuildHost-*,obj\*{#PayloadExcludes}"; Check: SeparateService; BeforeInstall: BeginInstallFile; AfterInstall: EndInstallFile
 Source: "{#SrcDir}\{#AppExe}"; DestDir: "{code:ServiceDirectory}"; Flags: ignoreversion; BeforeInstall: BeginInstallFile; AfterInstall: InstallRequiredComponents
 
 [Icons]

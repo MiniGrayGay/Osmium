@@ -191,6 +191,13 @@
             </controls:CursorLockGrid>
 
 
+            <Border x:Name="PluginOsd" CornerRadius="9" Background="#DE111924" BorderBrush="#407AB4FF"
+                    BorderThickness="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="14,12"
+                    Visibility="Collapsed" IsHitTestVisible="False" Padding="12,8" MaxWidth="360">
+                <TextBlock x:Name="PluginOsdText" TextWrapping="Wrap" MaxLines="5" TextTrimming="CharacterEllipsis"
+                           FontFamily="{StaticResource AppGlobalFont}" Foreground="#FFF1F5F9" FontSize="13" />
+            </Border>
+
             <controls:CursorLockGrid x:Name="NetworkOsdBorder"
                                      HorizontalAlignment="Left" VerticalAlignment="Top"
                                      Margin="14,12" Padding="9,7" CornerRadius="9"
@@ -200,7 +207,10 @@
                 <controls:CursorLockGrid.RenderTransform>
                     <TranslateTransform x:Name="NetworkOsdOffset" />
                 </controls:CursorLockGrid.RenderTransform>
-                <Grid RowSpacing="4" IsHitTestVisible="False">
+                <TextBlock x:Name="PluginNetworkPanel" IsHitTestVisible="False" TextWrapping="Wrap"
+                           TextTrimming="CharacterEllipsis" Visibility="Collapsed" Foreground="#FFF1F5F9"
+                           FontFamily="{StaticResource AppGlobalFont}" VerticalAlignment="Center" />
+                <Grid x:Name="BuiltinNetworkPanel" RowSpacing="4" IsHitTestVisible="False">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
@@ -431,6 +441,7 @@
                                 </Style>
                             </MenuFlyout.MenuFlyoutPresenterStyle>
 
+                            <MenuFlyoutSubItem x:Name="SessionPlugins" Visibility="Collapsed" />
                             <MenuFlyoutSubItem x:Name="MenuSubDisplay">
                                 <MenuFlyoutSubItem.Icon>
                                     <FontIcon FontFamily="{StaticResource FluentIconsFont}" Glyph="&#xF35A;" />

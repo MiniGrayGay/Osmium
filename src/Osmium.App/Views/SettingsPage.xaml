@@ -81,6 +81,7 @@
                 <NavigationViewItem x:Name="NavTabNetwork" Tag="Network" />
                 <NavigationViewItem x:Name="NavTabDevices" Tag="Devices" />
                 <NavigationViewItem x:Name="NavTabAdvanced" Tag="Advanced" />
+                <NavigationViewItem x:Name="NavTabPlugins" Tag="Plugins" />
                 <NavigationViewItem x:Name="NavTabSponsor" Tag="Sponsor" />
                 <NavigationViewItem x:Name="NavTabAbout" Tag="About" />
             </NavigationView.MenuItems>
@@ -1433,6 +1434,13 @@
                         </StackPanel>
                     </StackPanel>
 
+
+                    <StackPanel x:Name="PanelPlugins" Visibility="Collapsed" Spacing="12">
+                        <StackPanel.RenderTransform>
+                            <TranslateTransform x:Name="PanelPluginsTranslate" />
+                        </StackPanel.RenderTransform>
+                        <StackPanel x:Name="PluginCards" Spacing="10" />
+                    </StackPanel>
 
                     <StackPanel x:Name="PanelSponsor" Visibility="Collapsed">
                         <StackPanel.RenderTransform>

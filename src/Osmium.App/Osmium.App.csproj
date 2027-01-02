@@ -58,6 +58,10 @@
     <ItemGroup>
         <ProjectReference Include="..\Osmium.Core\Osmium.Core.csproj" />
         <ProjectReference Include="..\Osmium.Update\Osmium.Update.csproj" />
+        <ProjectReference Include="..\Osmium.Plugins\Osmium.Plugins.csproj" />
+        <ProjectReference Include="..\Osmium.PluginHost\Osmium.PluginHost.csproj" ReferenceOutputAssembly="false" Private="false" />
+        <None Include="..\..\assets\licenses\McMaster.NETCore.Plugins-LICENSE.txt;..\..\assets\licenses\Wasmtime-LICENSE.txt"
+                 Link="licenses\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
         <EmbeddedResource Include="Strings\de-DE\Resources.resw" LogicalName="Osmium.Strings.de-DE" WithCulture="false" />
         <EmbeddedResource Include="Strings\en-US\Resources.resw" LogicalName="Osmium.Strings.en-US" WithCulture="false" />
         <EmbeddedResource Include="Strings\es-ES\Resources.resw" LogicalName="Osmium.Strings.es-ES" WithCulture="false" />
@@ -138,6 +142,27 @@
             <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
         </Content>
     </ItemGroup>
+
+    <Target Name="StagePluginHost" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+        <PropertyGroup>
+            <_PluginOut>$(MSBuildProjectDirectory)\..\Osmium.PluginHost\bin\$(Platform)\$(Configuration)\net10.0\$(RuntimeIdentifier)\</_PluginOut>
+        </PropertyGroup>
+        <Error Condition="!Exists('$(_PluginOut)Osmium.PluginHost.exe') or !Exists('$(_PluginOut)wasmtime.dll')" Text="Missing isolated plugin host." />
+        <ItemGroup>
+            <_HostFiles Include="$(_PluginOut)*.dll;$(_PluginOut)Osmium.PluginHost.exe;$(_PluginOut)Osmium.PluginHost.*.json" Exclude="$(_PluginOut)*.pdb" />
+            <_SharedHostFiles Include="@(_HostFiles)" Condition="'%(Extension)' == '.dll' and Exists('$(TargetDir)%(Filename)%(Extension)')" />
+            <_UniqueHostFiles Include="@(_HostFiles)" Exclude="@(_SharedHostFiles)" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_UniqueHostFiles)" DestinationFolder="$(TargetDir)PluginHost" SkipUnchangedFiles="true" />
+        <WriteLinesToFile File="$(TargetDir)PluginHost\shared.runtime" Lines="@(_SharedHostFiles->'%(Filename)%(Extension)')" Overwrite="true" />
+    </Target>
+
+    <Target Name="PublishPluginHost" AfterTargets="ComputeFilesToPublish">
+        <ItemGroup>
+            <ResolvedFileToPublish Include="$(TargetDir)PluginHost\*" RelativePath="PluginHost\%(Filename)%(Extension)"
+                                   CopyToPublishDirectory="PreserveNewest" />
+        </ItemGroup>
+    </Target>
 
     <Target Name="BuildDeploymentCli" AfterTargets="_CreateAppHost" Condition="'$(DesignTimeBuild)' != 'true' and Exists('$(AppHostSourcePath)')">
         <CreateAppHost AppHostSourcePath="$(AppHostSourcePath)"

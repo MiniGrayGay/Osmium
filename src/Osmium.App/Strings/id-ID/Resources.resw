@@ -2419,4 +2419,45 @@ Memulihkan pembaruan yang belum selesai lalu menjalankan Osmium. Pembaruan dan p
   <data name="ServerPlan_IdentityError" xml:space="preserve"><value>Identitas server tidak bisa dikonfirmasi. Periksa alamat dan waktu sistem atau hubungi admin untuk memastikan versi dan kunci server.</value></data>
   <data name="ServerPlan_UseHttps" xml:space="preserve"><value>Gunakan HTTPS</value></data>
   <data name="ServerPlan_HttpWarning" xml:space="preserve"><value>HTTP tidak mengenkripsi informasi masuk. Orang lain di jaringan bisa membaca atau mengubah kata sandi, kode verifikasi, dan informasi perangkat. Gunakan hanya di jaringan tepercaya. Jangan pernah gunakan kata sandi akun resmi.</value></data>
+  <data name="Plugin_Title" xml:space="preserve"><value>Plugin</value></data>
+  <data name="Plugin_Install" xml:space="preserve"><value>Instal dari komputer ini</value></data>
+  <data name="Plugin_Online" xml:space="preserve"><value>Izinkan plugin mengakses jaringan</value></data>
+  <data name="Plugin_Empty" xml:space="preserve"><value>Belum ada plugin yang diinstal</value></data>
+  <data name="Plugin_Unsigned" xml:space="preserve"><value>Identitas penerbit belum diverifikasi. Plugin dapat menjalankan kode. Gunakan hanya plugin dari sumber tepercaya.</value></data>
+  <data name="Plugin_Replace" xml:space="preserve"><value>Plugin dengan ID yang sama akan diganti. Pengaturan dan izinnya akan dihapus.</value></data>
+  <data name="Plugin_Installed" xml:space="preserve"><value>Plugin diinstal. Periksa izin lalu aktifkan plugin.</value></data>
+  <data name="Plugin_Invalid" xml:space="preserve"><value>Instalasi gagal. Periksa paket plugin, versi API, dan izin penyimpanan.</value></data>
+  <data name="Plugin_Access" xml:space="preserve"><value>Izin</value></data>
+  <data name="Plugin_Remember" xml:space="preserve"><value>Ingat izin saat aplikasi dibuka kembali</value></data>
+  <data name="Plugin_Enable" xml:space="preserve"><value>Aktifkan plugin</value></data>
+  <data name="Plugin_Disable" xml:space="preserve"><value>Nonaktifkan</value></data>
+  <data name="Plugin_On" xml:space="preserve"><value>Aktif</value></data>
+  <data name="Plugin_Off" xml:space="preserve"><value>Nonaktif</value></data>
+  <data name="Plugin_Stopped" xml:space="preserve"><value>Dinonaktifkan setelah gagal beberapa kali</value></data>
+  <data name="Plugin_Remove" xml:space="preserve"><value>Hapus plugin beserta pengaturan dan izinnya?</value></data>
+  <data name="Plugin_Activity" xml:space="preserve"><value>Lihat aktivitas jaringan terbaru</value></data>
+  <data name="Plugin_Share" xml:space="preserve"><value>Jika diizinkan mengirim data, plugin dapat mengirim informasi yang boleh dibacanya ke alamat yang dipilih.</value></data>
+  <data name="Plugin_Exclusive" xml:space="preserve"><value>Plugin lain yang menggantikan fungsi ini akan dinonaktifkan.</value></data>
+  <data name="Plugin_Locked" xml:space="preserve"><value>Plugin dijeda saat komputer ini dikendalikan dari jarak jauh atau akun terkunci.</value></data>
+  <data name="Plugin_Safe" xml:space="preserve"><value>Semua plugin dijeda dalam mode aman.</value></data>
+  <data name="Plugin_Failed" xml:space="preserve"><value>Tindakan gagal. Periksa status dan izin plugin.</value></data>
+  <data name="Plugin_Done" xml:space="preserve"><value>Selesai</value></data>
+  <data name="Plugin_ReadNow" xml:space="preserve"><value>Izinkan plugin ini membaca teks di papan klip sekarang?</value></data>
+  <data name="Plugin_Copy" xml:space="preserve"><value>Salin teks berikut ke papan klip?</value></data>
+  <data name="Plugin_ConfirmBitrate" xml:space="preserve"><value>Nonaktifkan laju bit otomatis dan gunakan {0} Mbps untuk sesi ini?</value></data>
+  <data name="Plugin_device_read" xml:space="preserve"><value>Membaca nama, status online, dan catatan perangkat terpilih</value></data>
+  <data name="Plugin_device_note" xml:space="preserve"><value>Mengusulkan perubahan catatan perangkat</value></data>
+  <data name="Plugin_session_events" xml:space="preserve"><value>Menerima pemberitahuan saat sesi jarak jauh dimulai dan berakhir</value></data>
+  <data name="Plugin_session_stats" xml:space="preserve"><value>Membaca latensi, laju bit, kehilangan paket, dan jenis koneksi</value></data>
+  <data name="Plugin_session_osd" xml:space="preserve"><value>Menampilkan informasi di layar jarak jauh</value></data>
+  <data name="Plugin_session_bitrate" xml:space="preserve"><value>Mengusulkan perubahan laju bit sesi</value></data>
+  <data name="Plugin_launcher_order" xml:space="preserve"><value>Membaca nama aplikasi dan mengubah urutan Peluncuran cepat</value></data>
+  <data name="Plugin_clipboard_read" xml:space="preserve"><value>Membaca teks papan klip setelah dikonfirmasi</value></data>
+  <data name="Plugin_clipboard_write" xml:space="preserve"><value>Menulis ke papan klip setelah dikonfirmasi</value></data>
+  <data name="Plugin_network_https" xml:space="preserve"><value>Mengakses layanan HTTPS di internet</value></data>
+  <data name="Plugin_network_lan" xml:space="preserve"><value>Mengakses layanan HTTPS di jaringan lokal</value></data>
+  <data name="Plugin_network_loopback" xml:space="preserve"><value>Mengakses layanan jaringan di komputer ini</value></data>
+  <data name="Plugin_network_send" xml:space="preserve"><value>Mengirim data ke alamat yang dipilih</value></data>
+  <data name="Plugin_network_background" xml:space="preserve"><value>Mengirim permintaan jaringan di latar belakang</value></data>
+  <data name="Plugin_session_panel" xml:space="preserve"><value>Mengganti panel status jaringan di sesi jarak jauh</value></data>
 </root>

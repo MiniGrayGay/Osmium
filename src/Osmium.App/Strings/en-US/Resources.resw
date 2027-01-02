@@ -2407,4 +2407,45 @@
   <data name="CodeRef_Item_AP_503" xml:space="preserve"><value>This service is unavailable. Try again later or contact the administrator.</value></data>
   <data name="ServerPlan_PrivateWarning" xml:space="preserve"><value>This server is managed by a third party. Use a separate account and a different password from your official account.</value></data>
   <data name="ServerPlan_IdentityError" xml:space="preserve"><value>Unable to verify the server. Check the address and system clock, or ask the administrator to confirm the server version and key.</value></data>
+  <data name="Plugin_Title" xml:space="preserve"><value>Plugins</value></data>
+  <data name="Plugin_Install" xml:space="preserve"><value>Install from file</value></data>
+  <data name="Plugin_Online" xml:space="preserve"><value>Allow plugins to use the network</value></data>
+  <data name="Plugin_Empty" xml:space="preserve"><value>No plugins installed</value></data>
+  <data name="Plugin_Unsigned" xml:space="preserve"><value>The publisher is unverified. Plugins can run code. Only use plugins from sources you trust.</value></data>
+  <data name="Plugin_Replace" xml:space="preserve"><value>This replaces the plugin with the same ID and clears its settings and permissions.</value></data>
+  <data name="Plugin_Installed" xml:space="preserve"><value>Installed. Review the permissions and enable the plugin.</value></data>
+  <data name="Plugin_Invalid" xml:space="preserve"><value>Couldn’t install. Check the package, API version and storage permissions.</value></data>
+  <data name="Plugin_Access" xml:space="preserve"><value>Permissions</value></data>
+  <data name="Plugin_Remember" xml:space="preserve"><value>Remember permissions after restart</value></data>
+  <data name="Plugin_Enable" xml:space="preserve"><value>Enable plugin</value></data>
+  <data name="Plugin_Disable" xml:space="preserve"><value>Disable</value></data>
+  <data name="Plugin_On" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Plugin_Off" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Plugin_Stopped" xml:space="preserve"><value>Disabled after repeated failures</value></data>
+  <data name="Plugin_Remove" xml:space="preserve"><value>Remove the plugin and delete its settings and permissions?</value></data>
+  <data name="Plugin_Activity" xml:space="preserve"><value>Recent network activity</value></data>
+  <data name="Plugin_Share" xml:space="preserve"><value>Allowing uploads lets the plugin send data it can read to the selected addresses.</value></data>
+  <data name="Plugin_Exclusive" xml:space="preserve"><value>Enabling this override disables other plugins that replace the same feature.</value></data>
+  <data name="Plugin_Locked" xml:space="preserve"><value>Plugins are paused while this PC is being controlled or your account is locked.</value></data>
+  <data name="Plugin_Safe" xml:space="preserve"><value>Safe mode has paused all plugins.</value></data>
+  <data name="Plugin_Failed" xml:space="preserve"><value>Couldn’t complete the action. Check the plugin and its permissions.</value></data>
+  <data name="Plugin_Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Plugin_ReadNow" xml:space="preserve"><value>Let this plugin read the text on your clipboard?</value></data>
+  <data name="Plugin_Copy" xml:space="preserve"><value>Copy the following text to the clipboard?</value></data>
+  <data name="Plugin_ConfirmBitrate" xml:space="preserve"><value>Turn off automatic bitrate and use {0} Mbps for this session?</value></data>
+  <data name="Plugin_device_read" xml:space="preserve"><value>Read the selected device’s name, online status and note</value></data>
+  <data name="Plugin_device_note" xml:space="preserve"><value>Suggest changes to device notes</value></data>
+  <data name="Plugin_session_events" xml:space="preserve"><value>Receive session start and end events</value></data>
+  <data name="Plugin_session_stats" xml:space="preserve"><value>Read latency, bitrate, packet loss and route type</value></data>
+  <data name="Plugin_session_osd" xml:space="preserve"><value>Show information over the remote screen</value></data>
+  <data name="Plugin_session_bitrate" xml:space="preserve"><value>Suggest a session bitrate</value></data>
+  <data name="Plugin_launcher_order" xml:space="preserve"><value>Read app names and replace Quick Launch sorting</value></data>
+  <data name="Plugin_clipboard_read" xml:space="preserve"><value>Read clipboard text after confirmation</value></data>
+  <data name="Plugin_clipboard_write" xml:space="preserve"><value>Write to the clipboard after confirmation</value></data>
+  <data name="Plugin_network_https" xml:space="preserve"><value>Access public HTTPS services</value></data>
+  <data name="Plugin_network_lan" xml:space="preserve"><value>Access HTTPS services on the local network</value></data>
+  <data name="Plugin_network_loopback" xml:space="preserve"><value>Access network services on this PC</value></data>
+  <data name="Plugin_network_send" xml:space="preserve"><value>Send data to the selected addresses</value></data>
+  <data name="Plugin_network_background" xml:space="preserve"><value>Allow background network requests</value></data>
+  <data name="Plugin_session_panel" xml:space="preserve"><value>Replace the network status panel in remote sessions</value></data>
 </root>

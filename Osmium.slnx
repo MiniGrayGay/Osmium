@@ -32,4 +32,16 @@
   <Project Path="native/osmium-vdd/OsmiumVdd.vcxproj" Id="7e2b6b14-6d2c-4c19-9a84-3f9e4a12d0c8" />
   <Project Path="native/deps/sdl3/VisualC/SDL/SDL.vcxproj" Id="81ce8daf-ebb2-4761-8e45-b71abcca8c68" />
   <Project Path="native/deps/opus/opus.vcxproj" Id="3d4c59a1-c1f2-3268-9335-337d4042dced" />
+  <Project Path="src/Osmium.PluginSdk/Osmium.PluginSdk.csproj">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Project Path="src/Osmium.PluginHost/Osmium.PluginHost.csproj">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
+  <Project Path="src/Osmium.Plugins/Osmium.Plugins.csproj">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+  </Project>
 </Solution>

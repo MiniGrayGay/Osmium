@@ -2419,4 +2419,45 @@ IP-адрес источника: {2}
   <data name="ServerPlan_IdentityError" xml:space="preserve"><value>Не удалось подтвердить подлинность сервера. Проверьте адрес и системное время или уточните версию и ключ сервера у администратора.</value></data>
   <data name="ServerPlan_UseHttps" xml:space="preserve"><value>Использовать HTTPS</value></data>
   <data name="ServerPlan_HttpWarning" xml:space="preserve"><value>HTTP не шифрует данные входа. Другие пользователи сети могут прочитать или изменить пароль, коды подтверждения и данные устройства. Используйте HTTP только в доверенной сети. Никогда не вводите пароль официального аккаунта.</value></data>
+  <data name="Plugin_Title" xml:space="preserve"><value>Плагины</value></data>
+  <data name="Plugin_Install" xml:space="preserve"><value>Установить с компьютера</value></data>
+  <data name="Plugin_Online" xml:space="preserve"><value>Разрешить плагинам доступ к сети</value></data>
+  <data name="Plugin_Empty" xml:space="preserve"><value>Нет установленных плагинов</value></data>
+  <data name="Plugin_Unsigned" xml:space="preserve"><value>Личность издателя не подтверждена. Плагины могут выполнять код. Используйте плагины только из надёжных источников.</value></data>
+  <data name="Plugin_Replace" xml:space="preserve"><value>Плагин с тем же идентификатором будет заменён. Его настройки и разрешения будут удалены.</value></data>
+  <data name="Plugin_Installed" xml:space="preserve"><value>Плагин установлен. Проверьте разрешения и включите его.</value></data>
+  <data name="Plugin_Invalid" xml:space="preserve"><value>Не удалось установить плагин. Проверьте пакет, версию API и права на запись.</value></data>
+  <data name="Plugin_Access" xml:space="preserve"><value>Разрешения</value></data>
+  <data name="Plugin_Remember" xml:space="preserve"><value>Сохранить разрешения при следующем запуске</value></data>
+  <data name="Plugin_Enable" xml:space="preserve"><value>Включить плагин</value></data>
+  <data name="Plugin_Disable" xml:space="preserve"><value>Отключить</value></data>
+  <data name="Plugin_On" xml:space="preserve"><value>Включён</value></data>
+  <data name="Plugin_Off" xml:space="preserve"><value>Отключён</value></data>
+  <data name="Plugin_Stopped" xml:space="preserve"><value>Отключён после нескольких сбоев</value></data>
+  <data name="Plugin_Remove" xml:space="preserve"><value>Удалить плагин вместе с настройками и разрешениями?</value></data>
+  <data name="Plugin_Activity" xml:space="preserve"><value>Недавняя сетевая активность</value></data>
+  <data name="Plugin_Share" xml:space="preserve"><value>Если разрешить передачу данных, плагин сможет отправлять доступную ему информацию по выбранным адресам.</value></data>
+  <data name="Plugin_Exclusive" xml:space="preserve"><value>Другие плагины, заменяющие эту функцию, будут отключены.</value></data>
+  <data name="Plugin_Locked" xml:space="preserve"><value>Плагины приостановлены на время удалённого управления этим компьютером или блокировки учётной записи.</value></data>
+  <data name="Plugin_Safe" xml:space="preserve"><value>В безопасном режиме все плагины приостановлены.</value></data>
+  <data name="Plugin_Failed" xml:space="preserve"><value>Не удалось выполнить действие. Проверьте состояние плагина и его разрешения.</value></data>
+  <data name="Plugin_Done" xml:space="preserve"><value>Готово</value></data>
+  <data name="Plugin_ReadNow" xml:space="preserve"><value>Разрешить плагину прочитать текущий текст в буфере обмена?</value></data>
+  <data name="Plugin_Copy" xml:space="preserve"><value>Скопировать этот текст в буфер обмена?</value></data>
+  <data name="Plugin_ConfirmBitrate" xml:space="preserve"><value>Отключить автоматический битрейт и установить {0} Мбит/с для этого сеанса?</value></data>
+  <data name="Plugin_device_read" xml:space="preserve"><value>Читать имя, статус подключения и заметку выбранного устройства</value></data>
+  <data name="Plugin_device_note" xml:space="preserve"><value>Предлагать изменения заметки об устройстве</value></data>
+  <data name="Plugin_session_events" xml:space="preserve"><value>Получать уведомления о начале и завершении удалённого управления</value></data>
+  <data name="Plugin_session_stats" xml:space="preserve"><value>Читать данные о задержке, битрейте, потере пакетов и типе соединения</value></data>
+  <data name="Plugin_session_osd" xml:space="preserve"><value>Выводить информацию поверх удалённого экрана</value></data>
+  <data name="Plugin_session_bitrate" xml:space="preserve"><value>Предлагать изменение битрейта сеанса</value></data>
+  <data name="Plugin_launcher_order" xml:space="preserve"><value>Читать названия приложений и менять порядок быстрого запуска</value></data>
+  <data name="Plugin_clipboard_read" xml:space="preserve"><value>Читать текст из буфера обмена после подтверждения</value></data>
+  <data name="Plugin_clipboard_write" xml:space="preserve"><value>Записывать в буфер обмена после подтверждения</value></data>
+  <data name="Plugin_network_https" xml:space="preserve"><value>Подключаться к службам HTTPS в интернете</value></data>
+  <data name="Plugin_network_lan" xml:space="preserve"><value>Подключаться к службам HTTPS в локальной сети</value></data>
+  <data name="Plugin_network_loopback" xml:space="preserve"><value>Подключаться к сетевым службам этого компьютера</value></data>
+  <data name="Plugin_network_send" xml:space="preserve"><value>Отправлять данные на выбранные адреса</value></data>
+  <data name="Plugin_network_background" xml:space="preserve"><value>Отправлять сетевые запросы в фоновом режиме</value></data>
+  <data name="Plugin_session_panel" xml:space="preserve"><value>Заменять панель состояния сети в удалённых сеансах</value></data>
 </root>

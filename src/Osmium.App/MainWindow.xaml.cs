@@ -134,6 +134,7 @@ public sealed partial class MainWindow : Window
 
         NavView.SelectedItem = GetDefaultDeviceNavItem();
         InitializeLanNavigation();
+        InitializePlugins();
     }
 
     internal void ShowLaunchSplash()

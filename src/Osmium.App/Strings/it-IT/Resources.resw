@@ -2419,4 +2419,45 @@ Ripristina gli aggiornamenti incompleti e avvia Osmium. Il programma principale 
   <data name="ServerPlan_IdentityError" xml:space="preserve"><value>Impossibile confermare l’identità del server. Controlla l’indirizzo e l’ora di sistema o chiedi all’amministratore di confermare la versione e la chiave del server.</value></data>
   <data name="ServerPlan_UseHttps" xml:space="preserve"><value>Usa HTTPS</value></data>
   <data name="ServerPlan_HttpWarning" xml:space="preserve"><value>HTTP non cifra i dati di accesso. Altre persone sulla rete potrebbero leggere o modificare password, codici di verifica e dati dei dispositivi. Usa HTTP solo su reti fidate e mai con la password dell’account ufficiale.</value></data>
+  <data name="Plugin_Title" xml:space="preserve"><value>Estensioni</value></data>
+  <data name="Plugin_Install" xml:space="preserve"><value>Installa da file</value></data>
+  <data name="Plugin_Online" xml:space="preserve"><value>Consenti alle estensioni di usare la rete</value></data>
+  <data name="Plugin_Empty" xml:space="preserve"><value>Nessuna estensione installata</value></data>
+  <data name="Plugin_Unsigned" xml:space="preserve"><value>L’autore non è verificato. Le estensioni possono eseguire codice. Usa solo fonti attendibili.</value></data>
+  <data name="Plugin_Replace" xml:space="preserve"><value>L’estensione con lo stesso ID verrà sostituita e le sue impostazioni e autorizzazioni verranno eliminate.</value></data>
+  <data name="Plugin_Installed" xml:space="preserve"><value>Installazione completata. Controlla le autorizzazioni e attiva l’estensione.</value></data>
+  <data name="Plugin_Invalid" xml:space="preserve"><value>Installazione non riuscita. Controlla il pacchetto, la versione dell’API e i permessi di scrittura.</value></data>
+  <data name="Plugin_Access" xml:space="preserve"><value>Autorizzazioni</value></data>
+  <data name="Plugin_Remember" xml:space="preserve"><value>Mantieni le autorizzazioni al riavvio</value></data>
+  <data name="Plugin_Enable" xml:space="preserve"><value>Attiva estensione</value></data>
+  <data name="Plugin_Disable" xml:space="preserve"><value>Disattiva</value></data>
+  <data name="Plugin_On" xml:space="preserve"><value>Attiva</value></data>
+  <data name="Plugin_Off" xml:space="preserve"><value>Disattivata</value></data>
+  <data name="Plugin_Stopped" xml:space="preserve"><value>Disattivata dopo ripetuti errori</value></data>
+  <data name="Plugin_Remove" xml:space="preserve"><value>Rimuovere l’estensione, le impostazioni e le autorizzazioni?</value></data>
+  <data name="Plugin_Activity" xml:space="preserve"><value>Attività di rete recente</value></data>
+  <data name="Plugin_Share" xml:space="preserve"><value>Se consenti l’invio di dati, l’estensione potrà trasmettere le informazioni a cui ha accesso agli indirizzi selezionati.</value></data>
+  <data name="Plugin_Exclusive" xml:space="preserve"><value>Le altre estensioni che sostituiscono questa funzione verranno disattivate.</value></data>
+  <data name="Plugin_Locked" xml:space="preserve"><value>Le estensioni sono sospese durante il controllo remoto di questo PC o se l’account è bloccato.</value></data>
+  <data name="Plugin_Safe" xml:space="preserve"><value>La modalità provvisoria ha sospeso tutte le estensioni.</value></data>
+  <data name="Plugin_Failed" xml:space="preserve"><value>Operazione non riuscita. Controlla l’estensione e le autorizzazioni.</value></data>
+  <data name="Plugin_Done" xml:space="preserve"><value>Completato</value></data>
+  <data name="Plugin_ReadNow" xml:space="preserve"><value>Consentire all’estensione di leggere il testo negli appunti?</value></data>
+  <data name="Plugin_Copy" xml:space="preserve"><value>Copiare questo testo negli appunti?</value></data>
+  <data name="Plugin_ConfirmBitrate" xml:space="preserve"><value>Disattivare il bitrate automatico e usare {0} Mbps per questa sessione?</value></data>
+  <data name="Plugin_device_read" xml:space="preserve"><value>Leggere il nome, lo stato di connessione e la nota del dispositivo selezionato</value></data>
+  <data name="Plugin_device_note" xml:space="preserve"><value>Proporre modifiche alle note dei dispositivi</value></data>
+  <data name="Plugin_session_events" xml:space="preserve"><value>Ricevere eventi di inizio e fine sessione</value></data>
+  <data name="Plugin_session_stats" xml:space="preserve"><value>Leggere latenza, bitrate, perdita di pacchetti e tipo di connessione</value></data>
+  <data name="Plugin_session_osd" xml:space="preserve"><value>Mostrare informazioni sullo schermo remoto</value></data>
+  <data name="Plugin_session_bitrate" xml:space="preserve"><value>Proporre un bitrate per la sessione</value></data>
+  <data name="Plugin_launcher_order" xml:space="preserve"><value>Leggere i nomi delle app e modificare l’ordine di Avvio rapido</value></data>
+  <data name="Plugin_clipboard_read" xml:space="preserve"><value>Leggere il testo negli appunti dopo la conferma</value></data>
+  <data name="Plugin_clipboard_write" xml:space="preserve"><value>Scrivere negli appunti dopo la conferma</value></data>
+  <data name="Plugin_network_https" xml:space="preserve"><value>Accedere ai servizi HTTPS pubblici</value></data>
+  <data name="Plugin_network_lan" xml:space="preserve"><value>Accedere ai servizi HTTPS della rete locale</value></data>
+  <data name="Plugin_network_loopback" xml:space="preserve"><value>Accedere ai servizi di rete del PC</value></data>
+  <data name="Plugin_network_send" xml:space="preserve"><value>Inviare dati agli indirizzi selezionati</value></data>
+  <data name="Plugin_network_background" xml:space="preserve"><value>Consentire richieste di rete in background</value></data>
+  <data name="Plugin_session_panel" xml:space="preserve"><value>Sostituire il riquadro di stato della rete nelle sessioni remote</value></data>
 </root>

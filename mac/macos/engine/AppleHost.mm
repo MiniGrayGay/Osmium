@@ -495,6 +495,34 @@ int MacKey(uint16_t vk, bool extended) {
     }
 }
 
+// Flags a keyboard sets for the key itself, which system shortcuts check for.
+CGEventFlags KeyOwnFlags(int64_t key) {
+    switch (key) {
+    case kVK_LeftArrow: case kVK_RightArrow: case kVK_UpArrow: case kVK_DownArrow:
+        return kCGEventFlagMaskSecondaryFn | kCGEventFlagMaskNumericPad;
+    case kVK_Home: case kVK_End: case kVK_PageUp: case kVK_PageDown: case kVK_ForwardDelete:
+    case kVK_F1: case kVK_F2: case kVK_F3: case kVK_F4: case kVK_F5:
+    case kVK_F6: case kVK_F7: case kVK_F8: case kVK_F9: case kVK_F10:
+    case kVK_F11: case kVK_F12: case kVK_F13: case kVK_F14: case kVK_F15:
+    case kVK_F16: case kVK_F17: case kVK_F18: case kVK_F19: case kVK_F20:
+        return kCGEventFlagMaskSecondaryFn;
+    case kVK_ANSI_Keypad0: case kVK_ANSI_Keypad1: case kVK_ANSI_Keypad2: case kVK_ANSI_Keypad3: case kVK_ANSI_Keypad4:
+    case kVK_ANSI_Keypad5: case kVK_ANSI_Keypad6: case kVK_ANSI_Keypad7: case kVK_ANSI_Keypad8: case kVK_ANSI_Keypad9:
+    case kVK_ANSI_KeypadDecimal: case kVK_ANSI_KeypadMultiply: case kVK_ANSI_KeypadPlus: case kVK_ANSI_KeypadDivide:
+    case kVK_ANSI_KeypadEnter: case kVK_ANSI_KeypadMinus: case kVK_ANSI_KeypadEquals:
+        return kCGEventFlagMaskNumericPad;
+    default:
+        return 0;
+    }
+}
+
+int64_t MousePressCount() {
+    int64_t count = 0;
+    for (const auto type : {kCGEventLeftMouseDown, kCGEventRightMouseDown, kCGEventOtherMouseDown})
+        count += CGEventSourceCounterForEventType(kCGEventSourceStateCombinedSessionState, type);
+    return count;
+}
+
 struct MouseTypes { CGEventType down, up, drag; CGMouseButton button; };
 constexpr MouseTypes mouse[] = {
     {kCGEventLeftMouseDown, kCGEventLeftMouseUp, kCGEventLeftMouseDragged, kCGMouseButtonLeft},
@@ -671,6 +699,10 @@ struct Host {
     std::array<int, std::size(mouse)> clickCount{};
     std::array<uint64_t, std::size(mouse)> lastClick{};
     std::array<CGPoint, std::size(mouse)> clickAt{};
+    // Ties the drags and the release to their press.
+    std::array<int64_t, std::size(mouse)> pressNumber{};
+    int64_t lastPressNumber = MousePressCount();
+    double motionRemainderX = 0, motionRemainderY = 0;
     int wheelRemainderX = 0, wheelRemainderY = 0;
     uint16_t lastAction = 0;
     uint16_t mouseMotionEpoch = 0;
@@ -851,8 +883,10 @@ struct Host {
         if (!event) return;
         CGEventFlags flags = 0;
         const auto type = CGEventGetType(event);
-        if (modifiers && (type == kCGEventKeyDown || type == kCGEventKeyUp || type == kCGEventFlagsChanged) &&
-            CapsLockEnabled()) flags |= kCGEventFlagMaskAlphaShift;
+        if (modifiers && (type == kCGEventKeyDown || type == kCGEventKeyUp || type == kCGEventFlagsChanged)) {
+            flags |= KeyOwnFlags(CGEventGetIntegerValueField(event, kCGKeyboardEventKeycode));
+            if (CapsLockEnabled()) flags |= kCGEventFlagMaskAlphaShift;
+        }
         if (modifiers) for (int key : keys) {
             switch (key) {
             case kVK_Shift: flags |= kCGEventFlagMaskShift | NX_DEVICELSHIFTKEYMASK; break;
@@ -2321,9 +2355,14 @@ void Host::Button(size_t i, bool down, CGPoint pos) {
             ? std::min(clickCount[i] + 1, 3) : 1;
         lastClick[i] = now;
         clickAt[i] = pos;
+        // The event holds 16 bits.
+        pressNumber[i] = lastPressNumber = lastPressNumber % 32767 + 1;
     }
     auto event = CGEventCreateMouseEvent(source, down ? m.down : m.up, pos, m.button);
-    if (event) CGEventSetIntegerValueField(event, kCGMouseEventClickState, clickCount[i]);
+    if (event) {
+        CGEventSetIntegerValueField(event, kCGMouseEventClickState, clickCount[i]);
+        CGEventSetIntegerValueField(event, kCGMouseEventNumber, pressNumber[i]);
+    }
     Post(event);
 }
 
@@ -2604,20 +2643,27 @@ void Host::Process(const std::vector<uint8_t>& packet, uint64_t wireSequence) {
         pos.y = std::clamp(pos.y, CGRectGetMinY(pointerBounds), CGRectGetMaxY(pointerBounds) - 1);
         postedMouse = pos;
         postedMouseMs = MobileTransport::NowMillis();
-        for (size_t i = 0; i < buttons.size(); ++i) {
-            if (!buttons[i]) continue;
-            // The client repeats the absolute position before each button edge.
-            if (previous.x == pos.x && previous.y == pos.y) return;
-            auto event = CGEventCreateMouseEvent(source, mouse[i].drag, pos, mouse[i].button);
-            if (event) {
-                CGEventSetIntegerValueField(event, kCGMouseEventClickState, clickCount[i]);
-                CGEventSetIntegerValueField(event, kCGMouseEventDeltaX, std::lround(pos.x - previous.x));
-                CGEventSetIntegerValueField(event, kCGMouseEventDeltaY, std::lround(pos.y - previous.y));
-            }
-            Post(event);
-            return;
+        const size_t held = std::find(buttons.begin(), buttons.end(), true) - buttons.begin();
+        const bool dragging = held < buttons.size();
+        // The client repeats the absolute position before each button edge.
+        if (dragging && move->isAbsolute && previous.x == pos.x && previous.y == pos.y) return;
+        auto event = CGEventCreateMouseEvent(source, dragging ? mouse[held].drag : kCGEventMouseMoved, pos,
+            dragging ? mouse[held].button : kCGMouseButtonLeft);
+        if (!event) return;
+        if (dragging) {
+            CGEventSetIntegerValueField(event, kCGMouseEventClickState, clickCount[held]);
+            CGEventSetIntegerValueField(event, kCGMouseEventNumber, pressNumber[held]);
         }
-        Post(CGEventCreateMouseEvent(source, kCGEventMouseMoved, pos, kCGMouseButtonLeft));
+        // Relative motion goes on where the screen ends. The event holds whole 16-bit steps.
+        const auto setDelta = [&](CGEventField field, double delta, double& remainder) {
+            const double total = remainder + delta;
+            const double steps = std::round(total);
+            remainder = total - steps;
+            CGEventSetIntegerValueField(event, field, static_cast<int64_t>(std::clamp(steps, -32768.0, 32767.0)));
+        };
+        setDelta(kCGMouseEventDeltaX, move->isAbsolute ? pos.x - previous.x : x, motionRemainderX);
+        setDelta(kCGMouseEventDeltaY, move->isAbsolute ? pos.y - previous.y : y, motionRemainderY);
+        Post(event);
     } else if (type == Type::InputMouseButton && len == sizeof(proto::InputMouseButtonPayload)) {
         auto* btn = reinterpret_cast<const proto::InputMouseButtonPayload*>(data);
         Button(static_cast<size_t>(btn->button) - 1, btn->isDown != 0, Cursor());

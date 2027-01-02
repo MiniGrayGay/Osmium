@@ -994,6 +994,9 @@ class HostSessionController extends ChangeNotifier {
       if (request.webRtc) {
         return _reject(request, 'TRANSPORT_ERROR', 'Mac host does not support WebRTC');
       }
+      if (request.sameAccountVerified && request.sameAccountSecret?.trim().isNotEmpty != true) {
+        return _reject(request, 'INVALID_ACCESS_CODE', 'Missing account authorization');
+      }
     }
     final previous = fileOnly ? null : _attempt;
     if (previous?.request.sessionId == sid || _replacement?.request.sessionId == sid) return;
@@ -1023,6 +1026,7 @@ class HostSessionController extends ChangeNotifier {
     );
     Pointer<Void>? host;
     DerivedSessionMaterial? material;
+    Uint8List? fixedTag;
     Timer? retry;
     StreamSubscription<RelayFallbackEvent>? relaySub;
     Future<bool>? audioSetup;
@@ -1116,7 +1120,6 @@ class HostSessionController extends ChangeNotifier {
       final peerKey = base64Decode(request.clientPublicKey);
       final key = _engine.generateKeyPair();
       if (key == null) throw StateError('Key generation failed');
-      Uint8List? fixedTag;
       try {
         final secret = request.sameAccountSecret;
         material = _engine.deriveSessionMaterial(
@@ -1129,9 +1132,7 @@ class HostSessionController extends ChangeNotifier {
               : secret != null && secret.isNotEmpty ? secret : _code,
           localIsHost: true,
         );
-        // Windows accepts the fixed code alongside the temporary one; the
-        // AES key comes from ECDH alone, so only the auth tag differs.
-        final fixed = !fileOnly && settings.useFixedAccessCode ? fixedAccessCode.trim() : '';
+        final fixed = fixedCodeForSession(request, settings, fixedAccessCode);
         if (fixed.isNotEmpty) {
           final alt = _engine.deriveSessionMaterial(
             keyHandle: key.handle,
@@ -1194,14 +1195,14 @@ class HostSessionController extends ChangeNotifier {
       if (fileOnly && !filesAllowed()) {
         return _reject(request, 'FILE_TRANSFER_UNSUPPORTED', 'Bound file authorization required');
       }
-      final expected = proof.$4 || fileOnly
-          ? material.bindSignalingAuthTag()
-          : material.authTag32;
-      final expectedFixed = fixedTag != null && proof.$4
-          ? material.bindSignalingAuthTag(fixedTag)
-          : fixedTag;
-      if (!_validTag(proof.$3, expected) &&
-          (expectedFixed == null || !_validTag(proof.$3, expectedFixed))) {
+      final tunnelTag = selectTunnelTag(
+        material: material,
+        proof: proof.$3,
+        bound: proof.$4 || fileOnly,
+        fixedTag: fixedTag,
+      );
+      if (!identical(tunnelTag, fixedTag)) fixedTag?.fillRange(0, 32, 0);
+      if (tunnelTag == null) {
         return _reject(
           request,
           'INVALID_ACCESS_CODE',
@@ -1444,8 +1445,8 @@ class HostSessionController extends ChangeNotifier {
         enabled: !fileOnly && punched && route.kcpEnabled,
       );
       if (fileOnly) {
-        final tag = material.authTag32;
-        final verified = await _waitFileHostAuth(address, tag, 5500);
+        final verified = await _waitFileHostAuth(address, tunnelTag, 5500);
+        tunnelTag.fillRange(0, tunnelTag.length, 0);
         if (!attempt.active || !filesAllowed()) return;
         if (verified == 0) {
           return _reject(request, 'FILE_TRANSFER_P2P_REQUIRED', fileWorkspaceP2pFailure);
@@ -1477,7 +1478,6 @@ class HostSessionController extends ChangeNotifier {
         if (workspace.interrupted) endReason = 'NETWORK_PATH_LOST';
         return;
       }
-      final tag = material.authTag32;
       int? macDisplayId;
       if (Platform.isMacOS && settings.hostMacDisplayUuid.isNotEmpty) {
         // Zero requests the primary display without reusing the UUID's old index.
@@ -1497,31 +1497,24 @@ class HostSessionController extends ChangeNotifier {
             : null,
       );
       if (!attempt.active) return;
-      var (result, hostAddress) = await _startHost(
-        address,
-        tag,
-        viewOnly,
-        settings.hostCaptureCursor,
-        captureAudio,
-        punched ? 5500 : 12000,
-        capture,
-      );
-      if (result == 0 &&
-          punched &&
-          attempt.active &&
-          await switchToRelay() &&
-          attempt.active) {
-        _engine.setTransportKcpEnabled(transport: transport, enabled: false);
-        (result, hostAddress) = await _startHost(
+      final (result, hostAddress) = await startTunnelWithRelayFallback(
+        tag: tunnelTag,
+        direct: punched,
+        active: () => attempt.active,
+        switchToRelay: switchToRelay,
+        onRelayConnected: () =>
+            _engine.setTransportKcpEnabled(transport: transport, enabled: false),
+        start: (tag, timeout) => _startHost(
           address,
           tag,
           viewOnly,
           settings.hostCaptureCursor,
           captureAudio,
-          12000,
+          timeout,
           capture,
-        );
-      }
+        ),
+      );
+      tunnelTag.fillRange(0, tunnelTag.length, 0);
       if (hostAddress != 0) host = Pointer<Void>.fromAddress(hostAddress);
       if (!attempt.active) return;
       if (host == null || result != 1) {
@@ -1599,6 +1592,7 @@ class HostSessionController extends ChangeNotifier {
         }
       }
     } finally {
+      fixedTag?.fillRange(0, 32, 0);
       attempt.feedback?.finish(interrupted: attempt.interrupted);
       if (attempt.active) {
         if (authenticated) {
@@ -1963,8 +1957,58 @@ class HostSessionController extends ChangeNotifier {
 
   static final _sessionId = RegExp(r'^[0-9A-F]{32}$');
 
+  static String fixedCodeForSession(
+    IncomingConnectEvent request,
+    OsmiumSettings settings,
+    String configuredCode,
+  ) {
+    if (!settings.useFixedAccessCode || request.sameAccountVerified ||
+        request.fileTransferOnly || request.extendedDisplay) {
+      return '';
+    }
+    return DeviceIdentity.normalizeAccessCode(configuredCode);
+  }
+
+  static Uint8List? selectTunnelTag({
+    required DerivedSessionMaterial material,
+    required String proof,
+    required bool bound,
+    required Uint8List? fixedTag,
+  }) {
+    bool matches(Uint8List tag) {
+      if (!bound) return _validTag(proof, tag);
+      final expected = material.bindSignalingAuthTag(tag);
+      try {
+        return _validTag(proof, expected);
+      } finally {
+        expected.fillRange(0, expected.length, 0);
+      }
+    }
+
+    if (matches(material.authTag32)) return material.authTag32;
+    if (fixedTag != null && matches(fixedTag)) return fixedTag;
+    return null;
+  }
+
+  static Future<(int, int)> startTunnelWithRelayFallback({
+    required Uint8List tag,
+    required bool direct,
+    required bool Function() active,
+    required Future<bool> Function() switchToRelay,
+    required Future<(int, int)> Function(Uint8List, int) start,
+    void Function()? onRelayConnected,
+  }) async {
+    var result = await start(tag, direct ? 5500 : 12000);
+    if (result.$1 == 0 && direct && active() &&
+        await switchToRelay() && active()) {
+      onRelayConnected?.call();
+      result = await start(tag, 12000);
+    }
+    return result;
+  }
+
   static bool _validTag(String encoded, Uint8List expected) {
-    if (encoded.length != 44) return false;
+    if (encoded.length != 44 || expected.length != 32) return false;
     try {
       final actual = base64Decode(encoded);
       if (actual.length != 32) return false;

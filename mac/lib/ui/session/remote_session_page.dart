@@ -870,8 +870,10 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     final platform = _session.hostStatus.platform;
     final windowsHost = platform.isEmpty || platform == 'windows';
     final pointsPerStep = windowsHost ? 40.0 : 1.0;
-    final unitsPerStep = windowsHost ? 120 : 1;
-    final maxSteps = windowsHost ? 127 : 32767;
+    // A Mac host scrolls one point for every three units.
+    final unitsPerStep = windowsHost ? 120 : (platform == 'macos' ? 3 : 1);
+    // The packet holds 16 bits.
+    final maxSteps = windowsHost ? 127 : 32767 ~/ unitsPerStep;
     final sign = _session.settings.reverseScroll ? -1 : 1;
     _scrollRemainder += Offset(delta.dx * sign, -delta.dy * sign);
     final stepsX = (_scrollRemainder.dx / pointsPerStep).truncate();

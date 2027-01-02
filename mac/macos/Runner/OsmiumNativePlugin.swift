@@ -1097,6 +1097,8 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
       let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
       _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
     }
+    // Since macOS 27.3, AXIsProcessTrusted is also true with access to a single app.
+    if #available(macOS 27.3, *) { return CGPreflightPostEventAccess() }
     return AXIsProcessTrusted() || CGPreflightPostEventAccess()
   }
 

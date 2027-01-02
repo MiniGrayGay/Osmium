@@ -100,6 +100,9 @@ bool IsRecoveryInputPacket(proto::AppPacketType type) {
 }
 
 bool HasHostInputAccess() {
+    // Since macOS 27.3, AXIsProcessTrusted is also true with access to a single app.
+    if (@available(macOS 27.3, *)) return CGPreflightPostEventAccess();
+    // Much cheaper, and this runs every two seconds during a session.
     return AXIsProcessTrusted() || CGPreflightPostEventAccess();
 }
 

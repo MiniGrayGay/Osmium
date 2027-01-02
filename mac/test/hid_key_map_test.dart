@@ -112,18 +112,42 @@ void main() {
     expect(engine.held, {onMac});
     command(false);
 
-    // The release may never arrive, as after losing focus or the connection.
-    for (final releaseAll in [
-      session.releaseHeldInput,
-      () => session.setSessionVisible(false),
-    ]) {
-      platform('');
-      command(true);
-      platform('macos');
-      releaseAll();
-      command(true);
-      expect(engine.held, {onMac});
-      releaseAll();
+    platform('');
+    command(true);
+    platform('macos');
+    session.releaseHeldInput();
+    command(true);
+    expect(engine.held, {onMac});
+    session.setSessionVisible(false);
+    expect(engine.held, isEmpty);
+    command(true);
+    expect(engine.held, isEmpty);
+  });
+
+  test('system shortcuts and Flutter release the same physical key', () {
+    final engine = _Engine();
+    final session = RemoteSessionController(
+      engine: engine,
+      platformBridge: _Platform(),
+      signaling: _Signaling(),
+      initialSettings: const OsmiumSettings(),
+    );
+    session.debugSetHost(
+      Pointer<Void>.fromAddress(1),
+      const HostSessionStatusDto(platform: 'macos'),
+    );
+    for (final (down, up) in [(0x70052, 0x52), (0x52, 0x70052)]) {
+      session.sendHidKey(down, true);
+      expect(engine.held, {WinKeys.arrowUp.vk});
+      session.sendHidKey(up, false);
+      expect(engine.held, isEmpty);
     }
+
+    session.sendHidKey(0x70028, true);
+    session.sendHidKey(0x70058, true);
+    session.sendHidKey(0x70028, false);
+    expect(engine.held, {0x0D});
+    session.sendHidKey(0x70058, false);
+    expect(engine.held, isEmpty);
   });
 }

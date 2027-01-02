@@ -2830,6 +2830,7 @@ class RemoteSessionController extends ChangeNotifier {
     );
     if (wait == null) return false;
     final generation = _recovery.generation;
+    _heldHidKeys.clear();
     if (_sessionHandle != null) {
       engine.releaseHeldInput(_sessionHandle, includeKeys: true);
     }
@@ -2984,6 +2985,7 @@ class RemoteSessionController extends ChangeNotifier {
 
   @visibleForTesting
   void debugSetHost(Pointer<Void>? session, HostSessionStatusDto status) {
+    if (!kDebugMode) return;
     _sessionHandle = session;
     _hostStatus = status;
   }
@@ -2993,13 +2995,20 @@ class RemoteSessionController extends ChangeNotifier {
 
   /// Physical key (USB HID usage) to the matching Windows key.
   void sendHidKey(int usage, bool isDown) {
+    final keyId = usage & 0xFFFF;
     if (!isDown) {
-      final held = _heldHidKeys.remove(usage);
-      if (held != null) sendKey(held, false);
+      final held = _heldHidKeys.remove(keyId);
+      if (held != null && !_heldHidKeys.values.any((key) => key.vk == held.vk)) {
+        sendKey(held, false);
+      }
       return;
     }
-    final spec = _heldHidKeys[usage] ?? HidKeyMap.lookup(
-      usage,
+    if (_disposed || _cancelling || _viewOnly || _sessionHandle == null ||
+        !_recovery.visible || !_windowFocused || _hiddenByBossKey) {
+      return;
+    }
+    final spec = _heldHidKeys[keyId] ?? HidKeyMap.lookup(
+      keyId,
       command: HidKeyMap.mappingFor(
         _hostStatus.platform,
         _settings.commandKeyMapping,
@@ -3007,7 +3016,7 @@ class RemoteSessionController extends ChangeNotifier {
       ),
     );
     if (spec == null) return;
-    _heldHidKeys[usage] = spec;
+    _heldHidKeys[keyId] = spec;
     sendKey(spec, true);
   }
 

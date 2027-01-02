@@ -447,11 +447,14 @@ int MacKey(uint16_t vk, bool extended) {
     constexpr int letters[] = {0, 11, 8, 2, 14, 3, 5, 4, 34, 38, 40, 37, 46, 45, 31, 35, 12, 15, 1, 17, 32, 9, 13, 7, 16, 6};
     constexpr int digits[] = {29, 18, 19, 20, 21, 23, 22, 26, 28, 25};
     constexpr int keypad[] = {82, 83, 84, 85, 86, 87, 88, 89, 91, 92};
-    constexpr int functions[] = {122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111};
+    constexpr int functions[] = {
+        kVK_F1, kVK_F2, kVK_F3, kVK_F4, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9, kVK_F10,
+        kVK_F11, kVK_F12, kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19, kVK_F20
+    };
     if (vk >= 'A' && vk <= 'Z') return letters[vk - 'A'];
     if (vk >= '0' && vk <= '9') return digits[vk - '0'];
     if (vk >= 0x60 && vk <= 0x69) return keypad[vk - 0x60];
-    if (vk >= 0x70 && vk <= 0x7b) return functions[vk - 0x70];
+    if (vk >= 0x70 && vk < 0x70 + std::size(functions)) return functions[vk - 0x70];
     switch (vk) {
     case 0x08: return kVK_Delete;
     case 0x09: return kVK_Tab;
@@ -705,6 +708,7 @@ struct Host {
     // Ties the drags and the release to their press.
     std::array<int64_t, std::size(mouse)> pressNumber{};
     int64_t lastPressNumber = MousePressCount();
+    bool lastMotionAbsolute = false;
     double motionRemainderX = 0, motionRemainderY = 0;
     int wheelRemainderX = 0, wheelRemainderY = 0;
     uint16_t lastAction = 0;
@@ -911,6 +915,7 @@ struct Host {
         CFRelease(event);
     }
     void ReleaseMouse() {
+        motionRemainderX = motionRemainderY = 0;
         for (size_t i = 0; i < buttons.size(); ++i) if (buttons[i]) Button(i, false, Cursor());
         postedMouse.reset();
     }
@@ -2619,7 +2624,10 @@ void Host::Process(const std::vector<uint8_t>& packet, uint64_t wireSequence) {
         auto* move = reinterpret_cast<const proto::InputMouseMovePayload*>(data);
         if (move->motionEpoch != 0) {
             if (mouseMotionEpoch && static_cast<int16_t>(move->motionEpoch - mouseMotionEpoch) < 0) return;
-            mouseMotionEpoch = move->motionEpoch;
+            if (move->motionEpoch != mouseMotionEpoch) {
+                mouseMotionEpoch = move->motionEpoch;
+                motionRemainderX = motionRemainderY = 0;
+            }
         }
         if (move->motionFlags & proto::kMouseMotionFlagModeChange) return;
         if (move->isAbsolute && wireSequence) {
@@ -2628,6 +2636,10 @@ void Host::Process(const std::vector<uint8_t>& packet, uint64_t wireSequence) {
         }
         bounds = CGDisplayBounds(display != kCGNullDirectDisplay ? display : CGMainDisplayID());
         if (!std::isfinite(move->xOrDeltaX) || !std::isfinite(move->yOrDeltaY) || CGRectIsEmpty(bounds)) return;
+        if (lastMotionAbsolute != (move->isAbsolute != 0)) {
+            lastMotionAbsolute = move->isAbsolute != 0;
+            motionRemainderX = motionRemainderY = 0;
+        }
         const auto previous = Cursor();
         auto pos = previous;
         auto pointerBounds = bounds;
@@ -2660,7 +2672,7 @@ void Host::Process(const std::vector<uint8_t>& packet, uint64_t wireSequence) {
         // Relative motion goes on where the screen ends. The event holds whole 16-bit steps.
         const auto setDelta = [&](CGEventField field, double delta, double& remainder) {
             const double total = remainder + delta;
-            const double steps = std::round(total);
+            const double steps = delta == 0 ? 0 : std::round(total);
             remainder = total - steps;
             CGEventSetIntegerValueField(event, field, static_cast<int64_t>(std::clamp(steps, -32768.0, 32767.0)));
         };

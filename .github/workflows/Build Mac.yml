@@ -33,7 +33,7 @@ jobs:
         working-directory: mac
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           submodules: recursive
           persist-credentials: false
@@ -361,7 +361,7 @@ jobs:
           xcrun altool --upload-app --type macos --file "$RUNNER_TEMP/osmium-artifacts/$APPSTORE_PKG" --username "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PWD"
 
       - name: Upload macOS packages
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ steps.package.outputs.name }}
           path: ${{ runner.temp }}/osmium-artifacts/

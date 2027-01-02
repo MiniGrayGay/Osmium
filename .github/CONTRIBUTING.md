@@ -39,22 +39,43 @@ We welcome contributions in many forms:
 - [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) or later.
 - Visual Studio 2026 (18.0+) with the **Desktop development with C++** and **.NET desktop development** workloads.
 - The [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
-- FFmpeg n9.0 shared runtime DLLs (`avcodec-63.dll`, `avutil-61.dll`, `swscale-10.dll`, `swresample-7.dll`) placed in `native\deps\ffmpeg\bin\`.
+- The native engine fetches the FFmpeg SDK through `scripts\setup-ffmpeg.ps1`. The default release is `n8.1.3-osmium.1`. The x64 build uses `native\deps\ffmpeg` and ARM64 uses `native\deps\ffmpeg-arm64`. Each SDK includes headers, import libraries and the shared DLLs (`avcodec-62.dll`, `avutil-60.dll`, `swscale-9.dll`, `swresample-6.dll`).
 
 ### Building the Project
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/OsmiumRemote/Osmium.git
+   git clone --recurse-submodules https://github.com/OsmiumRemote/Osmium.git
+   cd Osmium
    ```
 2. Build the native C++ engine (`OsmiumEngine`, including `SDL3` and `opus`):
    ```powershell
    msbuild native\osmium-engine\OsmiumEngine.vcxproj /m /p:Configuration=Release /p:Platform=x64
    ```
-3. Open `Osmium.sln` in Visual Studio / Rider, or build from the command line:
+3. Open `Osmium.slnx` in Visual Studio / Rider, or build from the command line:
    ```powershell
    dotnet build src\Osmium.App\Osmium.App.csproj -c Release -p:Platform=x64
    ```
+
+### Windows command-line deployment
+
+The build produces `Osmium-cli.exe` beside `Osmium.exe` in
+`src\Osmium.App\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\`.
+The ARM64 build uses the corresponding `ARM64` and `win-arm64` directories.
+The default installation path is `%LOCALAPPDATA%\Programs\Osmium\Osmium-cli.exe`.
+If you chose a custom folder, use the copy next to the installed `Osmium.exe`.
+
+Close the desktop client and use an elevated PowerShell session for changes.
+`--status` reports the current device and service state without changing it.
+Deployment options include `--install`, `--auth temporary|approval|fixed`,
+`--fixed-stdin`, `--rotate`, and `--bitrate-kbps <2000..500000|0>`.
+
+```powershell
+$cli = Join-Path $env:LOCALAPPDATA 'Programs\Osmium\Osmium-cli.exe'
+& $cli --status
+& $cli --install --auth approval
+& $cli --status
+```
 
 ## How to Report a Bug
 

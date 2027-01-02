@@ -1497,31 +1497,23 @@ class HostSessionController extends ChangeNotifier {
             : null,
       );
       if (!attempt.active) return;
-      var (result, hostAddress) = await _startHost(
-        address,
-        tunnelTag,
-        viewOnly,
-        settings.hostCaptureCursor,
-        captureAudio,
-        punched ? 5500 : 12000,
-        capture,
-      );
-      if (result == 0 &&
-          punched &&
-          attempt.active &&
-          await switchToRelay() &&
-          attempt.active) {
-        _engine.setTransportKcpEnabled(transport: transport, enabled: false);
-        (result, hostAddress) = await _startHost(
+      final (result, hostAddress) = await startTunnelWithRelayFallback(
+        tag: tunnelTag,
+        direct: punched,
+        active: () => attempt.active,
+        switchToRelay: switchToRelay,
+        onRelayConnected: () =>
+            _engine.setTransportKcpEnabled(transport: transport, enabled: false),
+        start: (tag, timeout) => _startHost(
           address,
-          tunnelTag,
+          tag,
           viewOnly,
           settings.hostCaptureCursor,
           captureAudio,
-          12000,
+          timeout,
           capture,
-        );
-      }
+        ),
+      );
       tunnelTag.fillRange(0, tunnelTag.length, 0);
       if (hostAddress != 0) host = Pointer<Void>.fromAddress(hostAddress);
       if (!attempt.active) return;
@@ -1996,6 +1988,23 @@ class HostSessionController extends ChangeNotifier {
     if (matches(material.authTag32)) return material.authTag32;
     if (fixedTag != null && matches(fixedTag)) return fixedTag;
     return null;
+  }
+
+  static Future<(int, int)> startTunnelWithRelayFallback({
+    required Uint8List tag,
+    required bool direct,
+    required bool Function() active,
+    required Future<bool> Function() switchToRelay,
+    required Future<(int, int)> Function(Uint8List, int) start,
+    void Function()? onRelayConnected,
+  }) async {
+    var result = await start(tag, direct ? 5500 : 12000);
+    if (result.$1 == 0 && direct && active() &&
+        await switchToRelay() && active()) {
+      onRelayConnected?.call();
+      result = await start(tag, 12000);
+    }
+    return result;
   }
 
   static bool _validTag(String encoded, Uint8List expected) {

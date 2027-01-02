@@ -96,6 +96,37 @@ void main() {
       expect(select(proofFor(Uint8List(32))), isNull);
       expect(select(''), isNull);
       if (bound) expect(select(base64Encode(fixed)), isNull);
+
+      for (final accepted in [primary, fixed]) {
+        final startTags = <Uint8List>[];
+        final timeouts = <int>[];
+        var relayRequested = false;
+        var relayConnected = false;
+        final authenticatedTag = select(proofFor(accepted))!;
+        final startResult = await HostSessionController.startTunnelWithRelayFallback(
+          tag: authenticatedTag,
+          direct: true,
+          active: () => true,
+          switchToRelay: () async {
+            relayRequested = true;
+            return true;
+          },
+          onRelayConnected: () => relayConnected = true,
+          start: (tag, timeout) async {
+            startTags.add(Uint8List.fromList(tag));
+            timeouts.add(timeout);
+            return startTags.length == 1 ? (0, 0) : (1, 99);
+          },
+        );
+
+        expect(startResult, (1, 99));
+        expect(relayRequested, isTrue);
+        expect(relayConnected, isTrue);
+        expect(timeouts, [5500, 12000]);
+        expect(startTags, hasLength(2));
+        expect(startTags[0], accepted);
+        expect(startTags[1], accepted);
+      }
     }
   });
 

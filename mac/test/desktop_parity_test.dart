@@ -11,11 +11,13 @@ import 'package:flutter/services.dart' show MethodChannel;
 import 'package:osmium_mac/app.dart';
 import 'package:osmium_mac/core/models/osmium_settings.dart';
 import 'package:osmium_mac/core/models/port_rule.dart';
+import 'package:osmium_mac/services/engine/osmium_engine.dart' show DerivedSessionMaterial;
 import 'package:osmium_mac/services/network/lan_host_service.dart';
 import 'package:osmium_mac/services/session/aux_channel.dart';
 import 'package:osmium_mac/services/session/host_port_mapping.dart';
 import 'package:osmium_mac/services/session/host_session_controller.dart';
 import 'package:osmium_mac/services/session/port_mapping_client.dart';
+import 'package:osmium_mac/services/signaling/signaling_client.dart' show IncomingConnectEvent, fileWorkspacePurpose;
 import 'package:osmium_mac/ui/devices/lan_devices_page.dart';
 import 'package:osmium_mac/ui/shell/shell_scope.dart';
 import 'package:osmium_mac/ui/shell/window_language.dart';
@@ -52,6 +54,51 @@ class _PairingClient implements LanClient {
 }
 
 void main() {
+  test('only a regular desktop connection accepts a configured fixed code', () {
+    String fixedFor(Map<String, dynamic> fields, {bool enabled = true}) =>
+        HostSessionController.fixedCodeForSession(
+          IncomingConnectEvent({'clientName': 'Desktop', ...fields}),
+          OsmiumSettings(useFixedAccessCode: enabled),
+          '  AbC 123xY  ',
+        );
+
+    expect(fixedFor({}), 'ABC 123XY');
+    expect(fixedFor({}, enabled: false), isEmpty);
+    expect(fixedFor({'sameAccountVerified': true}), isEmpty);
+    expect(fixedFor({'extendedDisplay': true}), isEmpty);
+    expect(fixedFor({
+      'requestedProfile': {'purpose': fileWorkspacePurpose},
+    }), isEmpty);
+  });
+
+  test('desktop tunnels use the original tag matched during signaling', () {
+    final primary = Uint8List(32)..[0] = 1;
+    final fixed = Uint8List(32)..[0] = 2;
+    final material = DerivedSessionMaterial(
+      aesKey32: Uint8List(32)..[0] = 3,
+      authTag32: primary,
+    );
+    for (final bound in [false, true]) {
+      String proofFor(Uint8List tag) =>
+          base64Encode(bound ? material.bindSignalingAuthTag(tag) : tag);
+      Uint8List? select(String proof, {bool allowFixed = true}) =>
+          HostSessionController.selectTunnelTag(
+            material: material,
+            proof: proof,
+            bound: bound,
+            fixedTag: allowFixed ? fixed : null,
+          );
+
+      expect(select(proofFor(primary)), same(primary));
+      expect(select(proofFor(fixed)), same(fixed));
+      expect(select(proofFor(primary), allowFixed: false), same(primary));
+      expect(select(proofFor(fixed), allowFixed: false), isNull);
+      expect(select(proofFor(Uint8List(32))), isNull);
+      expect(select(''), isNull);
+      if (bound) expect(select(base64Encode(fixed)), isNull);
+    }
+  });
+
   test('desktop clipboard defaults on and respects saved choices', () {
     for (final settings in [const OsmiumSettings(), OsmiumSettings.fromJson({})]) {
       expect(settings.sharedClipboardEnabled, isTrue);

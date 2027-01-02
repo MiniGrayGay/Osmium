@@ -2460,4 +2460,15 @@
   <data name="Plugin_network_send" xml:space="preserve"><value>傳送資料至所選位址</value></data>
   <data name="Plugin_network_background" xml:space="preserve"><value>允許在背景連上網路</value></data>
   <data name="Plugin_session_panel" xml:space="preserve"><value>取代遠端畫面的網路狀態面板</value></data>
+  <data name="Plugin_Store" xml:space="preserve"><value>外掛程式商店</value></data>
+  <data name="Plugin_Back" xml:space="preserve"><value>返回外掛程式清單</value></data>
+  <data name="Plugin_Version" xml:space="preserve"><value>版本</value></data>
+  <data name="Plugin_Update" xml:space="preserve"><value>更新</value></data>
+  <data name="Plugin_CheckUpdate" xml:space="preserve"><value>檢查更新</value></data>
+  <data name="Plugin_Sponsor" xml:space="preserve"><value>贊助開發者</value></data>
+  <data name="Plugin_Latest" xml:space="preserve"><value>已是最新版本。</value></data>
+  <data name="Plugin_NotListed" xml:space="preserve"><value>商店尚無此外掛程式，請向作者取得更新。</value></data>
+  <data name="Plugin_Changed" xml:space="preserve"><value>外掛程式版本已變更，請重新整理後再試。</value></data>
+  <data name="Plugin_Cancelled" xml:space="preserve"><value>已取消安裝。</value></data>
+  <data name="Plugin_SignIn" xml:space="preserve"><value>請先登入Osmium官方帳號，再開啟商店。</value></data>
 </root>

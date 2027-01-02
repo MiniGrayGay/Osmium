@@ -2460,4 +2460,15 @@ Stellt unvollständige Updates wieder her und startet Osmium. Updates und Instal
   <data name="Plugin_network_send" xml:space="preserve"><value>Daten an ausgewählte Adressen senden</value></data>
   <data name="Plugin_network_background" xml:space="preserve"><value>Netzwerkanfragen im Hintergrund zulassen</value></data>
   <data name="Plugin_session_panel" xml:space="preserve"><value>Netzwerkanzeige in Remotesitzungen ersetzen</value></data>
+  <data name="Plugin_Store" xml:space="preserve"><value>Plug-in-Store</value></data>
+  <data name="Plugin_Back" xml:space="preserve"><value>Zurück zu Plug-ins</value></data>
+  <data name="Plugin_Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Plugin_Update" xml:space="preserve"><value>Aktualisieren</value></data>
+  <data name="Plugin_CheckUpdate" xml:space="preserve"><value>Nach Updates suchen</value></data>
+  <data name="Plugin_Sponsor" xml:space="preserve"><value>Entwickler unterstützen</value></data>
+  <data name="Plugin_Latest" xml:space="preserve"><value>Die Version ist aktuell.</value></data>
+  <data name="Plugin_NotListed" xml:space="preserve"><value>Dieses Plug-in ist nicht im Store. Updates gibt es beim Autor.</value></data>
+  <data name="Plugin_Changed" xml:space="preserve"><value>Die Version hat sich geändert. Aktualisiere die Seite und versuche es erneut.</value></data>
+  <data name="Plugin_Cancelled" xml:space="preserve"><value>Installation abgebrochen.</value></data>
+  <data name="Plugin_SignIn" xml:space="preserve"><value>Melde dich mit deinem offiziellen Osmium-Konto an, um den Store zu öffnen.</value></data>
 </root>

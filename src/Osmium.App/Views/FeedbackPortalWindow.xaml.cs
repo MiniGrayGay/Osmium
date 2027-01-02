@@ -19,6 +19,8 @@ public sealed partial class FeedbackPortalWindow : Window
     private readonly long _generation;
     private FeedbackUpload? _upload;
     private bool _closed;
+    private readonly bool _store;
+    private readonly CancellationTokenSource _storeLifetime = new();
     private bool _popupConfigured;
     private bool _popupPending;
 
@@ -27,10 +29,11 @@ public sealed partial class FeedbackPortalWindow : Window
         _account = account;
         _generation = generation;
         _upload = upload;
+        _store = upload.Target == FeedbackTarget.Plugins;
         CrashReports.TrackView(typeof(FeedbackPortalWindow), CrashUiAction.Creating);
         InitializeComponent();
         Title = WindowHeaderText.Text = LocalizationService.GetString(
-            upload.Target == FeedbackTarget.Suggest ? "Feedback_Suggest" : "Feedback_Title");
+            _store ? "Plugin_Store" : upload.Target == FeedbackTarget.Suggest ? "Feedback_Suggest" : "Feedback_Title");
         ClosePopupButton.Content = LocalizationService.GetString("Dialog_Close");
         OpenError.Text = LocalizationService.GetString("Feedback_OpenFailed");
         RootGrid.RequestedTheme = App.Engine.SettingsService.Settings.UiTheme switch
@@ -55,6 +58,8 @@ public sealed partial class FeedbackPortalWindow : Window
         Closed += (_, _) =>
         {
             _closed = true;
+            _storeLifetime.Cancel();
+            _storeLifetime.Dispose();
             _upload = null;
             _account.SessionChanged -= CheckOwner;
             if (_active == this) _active = null;
@@ -78,7 +83,8 @@ public sealed partial class FeedbackPortalWindow : Window
         _ = window.InitializeAsync();
     }
 
-    private bool IsCurrent => !_closed && _account.LoginGeneration == _generation && !_account.IsLocked;
+    private bool IsCurrent => !_closed && _account.LoginGeneration == _generation && !_account.IsLocked &&
+        (!_store || _account.CanUseFeedbackAccount);
 
     private void CheckOwner()
     {
@@ -116,6 +122,11 @@ public sealed partial class FeedbackPortalWindow : Window
         view.NewWindowRequested += (sender, args) =>
         {
             args.Handled = true;
+            if (!popup && args.IsUserInitiated && _store && StorePage(sender.Source))
+            {
+                if (IsStoreLink(args.Uri)) _ = OpenStoreLink(args.Uri);
+                return;
+            }
             if (!popup && args.IsUserInitiated && Allowed(args.Uri, true) && args.Uri != "about:blank")
                 _ = ShowPopupAsync(args.Uri);
         };
@@ -131,6 +142,11 @@ public sealed partial class FeedbackPortalWindow : Window
             Configure(core, false);
             core.NavigationCompleted += PageReady;
             core.WebMessageReceived += HandleAuth;
+            if (_store)
+            {
+                core.WebMessageReceived += StoreMessage;
+                core.DownloadStarting += (_, args) => args.Cancel = true;
+            }
             core.Navigate(EntryUrl);
         }
         catch { Failed(); }
@@ -172,6 +188,7 @@ public sealed partial class FeedbackPortalWindow : Window
         {
             string target = upload.Target switch
             {
+                FeedbackTarget.Plugins => "plugins",
                 FeedbackTarget.Mine => "mine",
                 FeedbackTarget.Suggest => "suggest",
                 _ => "report"

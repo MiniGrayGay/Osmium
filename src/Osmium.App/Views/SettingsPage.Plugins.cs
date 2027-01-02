@@ -9,7 +9,6 @@ namespace Osmium.App.Views;
 public sealed partial class SettingsPage
 {
     private readonly InfoBar _pluginNotice = new() { IsClosable = true };
-    private readonly HashSet<string> _expandedPlugins = [];
 
     private void SubscribePlugins()
     {
@@ -41,11 +40,25 @@ public sealed partial class SettingsPage
             return;
         }
         bool blocked = MainWindow.PluginsLocked;
+        if (_detailScope != manager || blocked) _selectedPlugin = null;
+        _detailScope = manager;
+        if (_selectedPlugin != null && manager.Installed.FirstOrDefault(p => p.Identity.Id == _selectedPlugin) is { } selected)
+        {
+            RenderDetails(manager, selected);
+            return;
+        }
+        _selectedPlugin = null;
         var bar = new Grid { ColumnSpacing = 10 };
         bar.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
         bar.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        bar.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        var store = PluginUi.Button(PluginUi.L("Store"));
+        store.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
+        store.IsEnabled = !blocked && !manager.SafeMode;
+        store.Click += async (_, _) => await OpenPluginStore(store);
+        Grid.SetColumn(store, 2);
+        bar.Children.Add(store);
         var install = PluginUi.Button(PluginUi.L("Install"));
-        install.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         install.IsEnabled = !blocked && !manager.SafeMode;
         install.Click += async (_, _) => await InstallPlugin(manager, install);
         var network = new ToggleSwitch { Header = PluginUi.Text(PluginUi.L("Online")), IsOn = manager.Online,
@@ -66,7 +79,7 @@ public sealed partial class SettingsPage
         var installed = manager.Installed;
         if (installed.Length == 0) PluginCards.Children.Add(PluginUi.Text(PluginUi.L("Empty")));
         foreach (var plugin in installed)
-            PluginCards.Children.Add(PluginCard(manager, plugin));
+            PluginCards.Children.Add(PluginRow(plugin));
     }
 
     private async Task InstallPlugin(PluginManager manager, Button button)
@@ -82,16 +95,11 @@ public sealed partial class SettingsPage
             var package = await Task.Run(() => Package.Open(file.Path));
             var manifest = package.Manifest;
             var old = manager.Installed.FirstOrDefault(p => p.Identity.Id == manifest.Id);
-            string text = PluginUi.L("Unsigned") + (old != null ? "\n\n" + PluginUi.L("Replace") : "") +
-                $"\n\n{manifest.Name}   {manifest.Version}\n{manifest.Author}\nSHA-256   {package.Digest}";
-            if (manifest.Permissions.Length > 0)
-                text += "\n\n" + PluginUi.L("Access") + "\n" +
-                    string.Join("\n", manifest.Permissions.Select(key => PluginUi.L(key.Replace('.', '_'))));
-            foreach (var endpoint in manifest.Endpoints) text += $"\n{endpoint.Method}   {endpoint.Url}";
+            string text = PluginInstallation.Summary(package, old != null);
             if (!IsLoaded || _currentTabIndex != PluginTabIndex || window.Plugins != manager ||
                 !await PluginUi.Confirm(this, manifest, text, LocalizationService.GetString("Dialog_DriverActionInstall"))) return;
             if (window.Plugins != manager || _currentTabIndex != PluginTabIndex || MainWindow.PluginsLocked) return;
-            _expandedPlugins.Add(manifest.Id);
+            _selectedPlugin = manifest.Id;
             await Task.Run(() => manager.Install(package));
             PluginNotice("Installed", InfoBarSeverity.Success);
         }
@@ -103,25 +111,10 @@ public sealed partial class SettingsPage
         finally { button.IsEnabled = !MainWindow.PluginsLocked; }
     }
 
-    private Expander PluginCard(PluginManager manager, PluginInstance plugin)
+    private Border PluginPermissions(PluginManager manager, PluginInstance plugin)
     {
         var m = plugin.Manifest;
-        string Local(string value) => m.Label(LocalizationService.ActiveLanguage, value);
-        var header = new StackPanel { Spacing = 3 };
-        header.Children.Add(PluginUi.Text(Local(m.Name) + "   " + m.Version, 16));
-        string state = plugin.Failures >= 3 ? "Stopped" : plugin.Active ? "On" : "Off";
-        header.Children.Add(PluginUi.Text(m.Id + " - " + PluginUi.L(state), 12));
-        var card = new Expander
-        {
-            Header = header, HorizontalAlignment = HorizontalAlignment.Stretch,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch, IsExpanded = _expandedPlugins.Contains(m.Id)
-        };
-        card.Expanding += (_, _) => _expandedPlugins.Add(m.Id);
-        card.Collapsed += (_, _) => _expandedPlugins.Remove(m.Id);
         var panel = new StackPanel { Spacing = 10 };
-        card.Content = panel;
-        if (m.Description.Length != 0) panel.Children.Add(PluginUi.Text(Local(m.Description)));
-        panel.Children.Add(PluginUi.Text(m.Author + "   " + (m.Entry switch { "none" => "JSON", "plugin.wasm" => "WebAssembly", _ => ".NET DLL" }) + "\nSHA-256   " + plugin.Identity.Sha256, 12));
         var grants = new Dictionary<string, CheckBox>();
         void Grant(string id, string label)
         {
@@ -178,14 +171,14 @@ public sealed partial class SettingsPage
                 if (await PluginUi.Confirm(this, plugin, PluginUi.L("Remove")))
                 {
                     manager.Remove(plugin);
-                    _expandedPlugins.Remove(m.Id);
+                    _selectedPlugin = null;
                 }
             }
             catch (Exception) { PluginNotice("Failed"); }
         };
         actions.Children.Add(remove);
         panel.Children.Add(actions);
-        if (plugin.Active && !m.Commands.Any(c => c.Surface == "page")) PluginUi.AddSettings(panel, plugin);
+        if (plugin.Active) PluginUi.AddSettings(panel, plugin);
         if (m.Endpoints.Length > 0)
         {
             var history = new StackPanel { Spacing = 4 };
@@ -201,6 +194,6 @@ public sealed partial class SettingsPage
             panel.Children.Add(refresh);
             panel.Children.Add(history);
         }
-        return card;
+        return PluginUi.Card(panel);
     }
 }

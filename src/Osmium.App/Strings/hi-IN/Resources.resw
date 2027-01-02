@@ -2460,4 +2460,15 @@
   <data name="Plugin_network_send" xml:space="preserve"><value>चुने हुए पतों पर डेटा भेजना</value></data>
   <data name="Plugin_network_background" xml:space="preserve"><value>बैकग्राउंड में नेटवर्क अनुरोध भेजना</value></data>
   <data name="Plugin_session_panel" xml:space="preserve"><value>रिमोट सत्र में नेटवर्क की स्थिति का पैनल बदलना</value></data>
+  <data name="Plugin_Store" xml:space="preserve"><value>प्लगइन स्टोर</value></data>
+  <data name="Plugin_Back" xml:space="preserve"><value>प्लगइन पर वापस जाएँ</value></data>
+  <data name="Plugin_Version" xml:space="preserve"><value>संस्करण</value></data>
+  <data name="Plugin_Update" xml:space="preserve"><value>अपडेट करें</value></data>
+  <data name="Plugin_CheckUpdate" xml:space="preserve"><value>अपडेट देखें</value></data>
+  <data name="Plugin_Sponsor" xml:space="preserve"><value>डेवलपर की मदद करें</value></data>
+  <data name="Plugin_Latest" xml:space="preserve"><value>नया संस्करण पहले से इंस्टॉल है।</value></data>
+  <data name="Plugin_NotListed" xml:space="preserve"><value>यह प्लगइन स्टोर में नहीं है। अपडेट के लिए इसके लेखक से संपर्क करें।</value></data>
+  <data name="Plugin_Changed" xml:space="preserve"><value>संस्करण बदल गया। पेज रीफ़्रेश करके फिर कोशिश करें।</value></data>
+  <data name="Plugin_Cancelled" xml:space="preserve"><value>इंस्टॉलेशन रद्द हुआ।</value></data>
+  <data name="Plugin_SignIn" xml:space="preserve"><value>स्टोर खोलने के लिए अपने आधिकारिक Osmium खाते में साइन इन करें।</value></data>
 </root>

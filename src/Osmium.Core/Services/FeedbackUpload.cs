@@ -11,7 +11,8 @@ public enum FeedbackTarget
 {
     Report,
     Mine,
-    Suggest
+    Suggest,
+    Plugins
 }
 
 public sealed class FeedbackUpload
@@ -34,7 +35,7 @@ public sealed class FeedbackUpload
     internal static FeedbackUpload Prepare(FeedbackTarget target, IReadOnlyList<FeedbackRecord> records)
     {
         if (records.Count == 0) return new FeedbackUpload(target);
-        if (target == FeedbackTarget.Suggest) throw new InvalidOperationException();
+        if (target is FeedbackTarget.Suggest or FeedbackTarget.Plugins) throw new InvalidOperationException();
         using var plain = new MemoryStream();
         int[] lengths = new int[records.Count];
         for (int i = 0; i < records.Count; i++)

@@ -2448,4 +2448,15 @@
   <data name="Plugin_network_send" xml:space="preserve"><value>Send data to the selected addresses</value></data>
   <data name="Plugin_network_background" xml:space="preserve"><value>Allow background network requests</value></data>
   <data name="Plugin_session_panel" xml:space="preserve"><value>Replace the network status panel in remote sessions</value></data>
+  <data name="Plugin_Store" xml:space="preserve"><value>Plugin Store</value></data>
+  <data name="Plugin_Back" xml:space="preserve"><value>Back to plugins</value></data>
+  <data name="Plugin_Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Plugin_Update" xml:space="preserve"><value>Update</value></data>
+  <data name="Plugin_CheckUpdate" xml:space="preserve"><value>Check for updates</value></data>
+  <data name="Plugin_Sponsor" xml:space="preserve"><value>Support the developer</value></data>
+  <data name="Plugin_Latest" xml:space="preserve"><value>You’re up to date.</value></data>
+  <data name="Plugin_NotListed" xml:space="preserve"><value>This plugin isn’t listed. Check with the author for updates.</value></data>
+  <data name="Plugin_Changed" xml:space="preserve"><value>The version changed. Refresh and try again.</value></data>
+  <data name="Plugin_Cancelled" xml:space="preserve"><value>Installation canceled.</value></data>
+  <data name="Plugin_SignIn" xml:space="preserve"><value>Sign in to your official Osmium account to open the store.</value></data>
 </root>

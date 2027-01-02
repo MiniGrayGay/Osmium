@@ -25,7 +25,7 @@ public sealed partial class AccountService
 
     public async Task<FeedbackUpload?> CreateFeedbackUploadAsync(FeedbackTarget target, IReadOnlyList<FeedbackRecord> records, long generation)
     {
-        if (generation != LoginGeneration || records.Count > 6 || (target == FeedbackTarget.Suggest && records.Count != 0)) return null;
+        if (generation != LoginGeneration || records.Count > 6 || (target is FeedbackTarget.Suggest or FeedbackTarget.Plugins && records.Count != 0)) return null;
         if (!CanUseFeedbackAccount) return records.Count == 0 ? new FeedbackUpload(target) : null;
         string owner = FeedbackSessionLog.Owner(CurrentUserId);
         if (records.Any(item => item.Owner != owner)) return null;

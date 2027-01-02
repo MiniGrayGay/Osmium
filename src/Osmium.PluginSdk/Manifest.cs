@@ -9,6 +9,8 @@ public sealed record PluginManifest
     public string Entry { get; init; } = "none";
     public string Author { get; init; } = "";
     public string Description { get; init; } = "";
+    public string? Github { get; init; }
+    public string? Sponsor { get; init; }
     public string[] Permissions { get; init; } = [];
     public PluginCommand[] Commands { get; init; } = [];
     public PluginSetting[] Settings { get; init; } = [];

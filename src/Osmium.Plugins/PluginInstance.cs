@@ -17,6 +17,9 @@ public sealed class PluginInstance
     internal Package Package { get; }
     internal Grant Grant { get; }
     internal NetworkBroker Broker { get; }
+    public bool HasBanner => Package.HasBanner;
+    public int Size => Package.Size;
+    public byte[]? Artwork(bool banner) => Package.Artwork(banner);
     public PluginManifest Manifest => Package.Manifest;
     public PluginIdentity Identity { get; }
     public bool Persistent => _owner.Remembered(this);

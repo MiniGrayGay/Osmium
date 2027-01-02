@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -9,7 +10,8 @@ namespace Osmium.Plugins;
 public sealed partial class Package
 {
     public const int MaxBytes = 16 * 1024 * 1024;
-    internal int Size => _bytes.Length;
+    public bool HasBanner { get; }
+    public int Size => _bytes.Length;
     public PluginManifest Manifest { get; }
     public string Digest { get; }
     private readonly byte[] _bytes;
@@ -55,15 +57,22 @@ public sealed partial class Package
         Require(archive.Entries.Count is >= 1 and <= 32);
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         long total = 0;
+        int images = 0;
         foreach (var file in archive.Entries)
         {
             string name = file.FullName;
-            Require(name.Length <= 100 && names.Add(name) && (name is "manifest.json" or "plugin.wasm" || Library().IsMatch(name)));
+            Require(name.Length <= 100 && names.Add(name) && (name is "manifest.json" or "plugin.wasm" or "icon.png" or "banner.png" || Library().IsMatch(name)));
             Require(!Regex.IsMatch(name, @"^(CON|PRN|AUX|NUL|COM\d|LPT\d)\.", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
             Require(((file.ExternalAttributes >> 16) & 0xf000) is 0 or 0x8000 && (file.ExternalAttributes & 0x410) == 0);
             Require(!file.IsEncrypted && file.Length is > 0 and <= MaxBytes);
             Require((total += file.Length) <= 32 * 1024 * 1024);
+            if (name is "icon.png" or "banner.png")
+            {
+                CheckImage(file, name == "icon.png");
+                images++;
+            }
         }
+        HasBanner = names.Contains("banner.png");
         var manifest = archive.GetEntry("manifest.json") ?? throw new InvalidDataException();
         Require(manifest.Length <= 64 * 1024);
         Manifest = JsonSerializer.Deserialize<PluginManifest>(ReadEntry(manifest), PluginProtocol.Json)
@@ -71,11 +80,56 @@ public sealed partial class Package
         Validate(Manifest);
         Require(Manifest.Entry switch
         {
-            "none" => names.Count == 1,
-            "plugin.wasm" => names.Count == 2 && archive.GetEntry("plugin.wasm") != null,
+            "none" => names.Count == images + 1,
+            "plugin.wasm" => names.Count == images + 2 && archive.GetEntry("plugin.wasm") != null,
             "plugin.dll" => !names.Contains("plugin.wasm") && archive.GetEntry("plugin.dll") != null,
             _ => false
         });
+    }
+
+    public byte[]? Artwork(bool banner)
+    {
+        using var archive = new ZipArchive(new MemoryStream(_bytes, false));
+        var file = archive.GetEntry(banner ? "banner.png" : "icon.png");
+        return file == null ? null : ReadEntry(file);
+    }
+
+    private static void CheckImage(ZipArchiveEntry file, bool icon)
+    {
+        Require(file.Length >= 45 && file.Length <= (icon ? 512 : 2048) * 1024);
+        ReadOnlySpan<byte> bytes = ReadEntry(file);
+        Require(bytes[..16].SequenceEqual(new byte[] { 137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82 }));
+        uint width = BinaryPrimitives.ReadUInt32BigEndian(bytes[16..]);
+        uint height = BinaryPrimitives.ReadUInt32BigEndian(bytes[20..]);
+        Require(width > 0 && height > 0 && (icon ? width == height && width <= 512 : width <= 2400 && height <= 1350));
+        Require(bytes[24] == 8 && bytes[25] is 2 or 3 or 6 && bytes[26] == 0 && bytes[27] == 0 && bytes[28] <= 1);
+        int offset = 8;
+        bool data = false;
+        for (int chunks = 0; chunks < 512 && offset <= bytes.Length - 12; chunks++)
+        {
+            uint length = BinaryPrimitives.ReadUInt32BigEndian(bytes[offset..]);
+            Require(length <= bytes.Length - offset - 12);
+            var type = bytes.Slice(offset + 4, 4);
+            Require(!type.SequenceEqual("acTL"u8) && !type.SequenceEqual("iCCP"u8) && !type.SequenceEqual("zTXt"u8) &&
+                !type.SequenceEqual("iTXt"u8) && (offset == 8 || !type.SequenceEqual("IHDR"u8)));
+            if (type.SequenceEqual("IDAT"u8)) data = true;
+            offset += (int)length + 12;
+            if (type.SequenceEqual("IEND"u8))
+            {
+                Require(data && length == 0 && offset == bytes.Length);
+                return;
+            }
+        }
+        throw new InvalidDataException();
+    }
+
+    public static bool ValidLink(string url, bool sponsor)
+    {
+        if (url.Length > 240 || !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.AbsoluteUri != url) return false;
+        return Regex.IsMatch(url, sponsor
+            ? @"\Ahttps://(?:github\.com/sponsors/|ko-fi\.com/|(?:www\.)?patreon\.com/|afdian\.(?:com|net)/a/)[a-zA-Z0-9_-]{1,80}/?\z"
+            : @"\Ahttps://github\.com/[a-zA-Z0-9-]{1,39}/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,99}/?\z",
+            RegexOptions.CultureInvariant);
     }
 
     private static byte[] ReadEntry(ZipArchiveEntry file)
@@ -94,7 +148,7 @@ public sealed partial class Package
         using var archive = new ZipArchive(new MemoryStream(_bytes, false));
         foreach (var file in archive.Entries)
         {
-            if (file.FullName == "manifest.json") continue;
+            if (file.FullName is "manifest.json" or "icon.png" or "banner.png") continue;
             byte[] bytes = ReadEntry(file);
             using var output = new FileStream(Path.Combine(directory, file.FullName), FileMode.CreateNew, FileAccess.Write, FileShare.None);
             output.Write(bytes);
@@ -114,6 +168,7 @@ public sealed partial class Package
     private static void Validate(PluginManifest m)
     {
         Require(m.Api == PluginProtocol.Version && Id(m.Id) && Title(m.Name) && Display(m.Author, 80) && Display(m.Description, 400));
+        Require((m.Github == null || ValidLink(m.Github, false)) && (m.Sponsor == null || ValidLink(m.Sponsor, true)));
         Require(m.Version is { Length: <= 40 } && Version.TryParse(m.Version, out var version) && version.ToString() == m.Version);
         if (m.Commands == null || m.Settings == null || m.Endpoints == null || m.Permissions == null || m.Locales == null)
             throw new InvalidDataException();

@@ -2460,4 +2460,15 @@ Recupera atualizações incompletas e inicia o Osmium. O programa principal cham
   <data name="Plugin_network_send" xml:space="preserve"><value>Enviar dados aos endereços selecionados</value></data>
   <data name="Plugin_network_background" xml:space="preserve"><value>Permitir solicitações de rede em segundo plano</value></data>
   <data name="Plugin_session_panel" xml:space="preserve"><value>Substituir o painel de status da rede nas sessões remotas</value></data>
+  <data name="Plugin_Store" xml:space="preserve"><value>Loja de plugins</value></data>
+  <data name="Plugin_Back" xml:space="preserve"><value>Voltar aos plugins</value></data>
+  <data name="Plugin_Version" xml:space="preserve"><value>Versão</value></data>
+  <data name="Plugin_Update" xml:space="preserve"><value>Atualizar</value></data>
+  <data name="Plugin_CheckUpdate" xml:space="preserve"><value>Buscar atualizações</value></data>
+  <data name="Plugin_Sponsor" xml:space="preserve"><value>Apoiar o desenvolvedor</value></data>
+  <data name="Plugin_Latest" xml:space="preserve"><value>Você já usa a versão mais recente.</value></data>
+  <data name="Plugin_NotListed" xml:space="preserve"><value>Este plugin não está na loja. Consulte o autor para obter atualizações.</value></data>
+  <data name="Plugin_Changed" xml:space="preserve"><value>A versão mudou. Atualize a página e tente de novo.</value></data>
+  <data name="Plugin_Cancelled" xml:space="preserve"><value>Instalação cancelada.</value></data>
+  <data name="Plugin_SignIn" xml:space="preserve"><value>Entre na sua conta oficial do Osmium para abrir a loja.</value></data>
 </root>

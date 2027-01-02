@@ -2448,4 +2448,15 @@
   <data name="Plugin_network_send" xml:space="preserve"><value>向所选地址发送数据</value></data>
   <data name="Plugin_network_background" xml:space="preserve"><value>允许在后台请求网络</value></data>
   <data name="Plugin_session_panel" xml:space="preserve"><value>替换远控画面的网络状态面板</value></data>
+  <data name="Plugin_Store" xml:space="preserve"><value>插件商城</value></data>
+  <data name="Plugin_Back" xml:space="preserve"><value>返回插件列表</value></data>
+  <data name="Plugin_Version" xml:space="preserve"><value>版本</value></data>
+  <data name="Plugin_Update" xml:space="preserve"><value>更新</value></data>
+  <data name="Plugin_CheckUpdate" xml:space="preserve"><value>检查更新</value></data>
+  <data name="Plugin_Sponsor" xml:space="preserve"><value>打赏开发者</value></data>
+  <data name="Plugin_Latest" xml:space="preserve"><value>已是最新版本。</value></data>
+  <data name="Plugin_NotListed" xml:space="preserve"><value>商城暂无此插件，请向作者获取更新。</value></data>
+  <data name="Plugin_Changed" xml:space="preserve"><value>插件版本已变更，请刷新后重试。</value></data>
+  <data name="Plugin_Cancelled" xml:space="preserve"><value>已取消安装。</value></data>
+  <data name="Plugin_SignIn" xml:space="preserve"><value>请先登录Osmium官方账户，再打开插件商城。</value></data>
 </root>

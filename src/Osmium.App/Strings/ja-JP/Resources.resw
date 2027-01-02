@@ -2460,4 +2460,15 @@
   <data name="Plugin_network_send" xml:space="preserve"><value>選択した宛先にデータを送信する</value></data>
   <data name="Plugin_network_background" xml:space="preserve"><value>バックグラウンド通信を許可する</value></data>
   <data name="Plugin_session_panel" xml:space="preserve"><value>リモート画面のネットワーク状態パネルを置き換える</value></data>
+  <data name="Plugin_Store" xml:space="preserve"><value>プラグインストア</value></data>
+  <data name="Plugin_Back" xml:space="preserve"><value>一覧に戻る</value></data>
+  <data name="Plugin_Version" xml:space="preserve"><value>バージョン</value></data>
+  <data name="Plugin_Update" xml:space="preserve"><value>更新</value></data>
+  <data name="Plugin_CheckUpdate" xml:space="preserve"><value>更新を確認</value></data>
+  <data name="Plugin_Sponsor" xml:space="preserve"><value>開発者を支援</value></data>
+  <data name="Plugin_Latest" xml:space="preserve"><value>最新バージョンです。</value></data>
+  <data name="Plugin_NotListed" xml:space="preserve"><value>ストアに掲載されていません。更新は作者にお問い合わせください。</value></data>
+  <data name="Plugin_Changed" xml:space="preserve"><value>バージョンが変わりました。再読み込みしてお試しください。</value></data>
+  <data name="Plugin_Cancelled" xml:space="preserve"><value>インストールをキャンセルしました。</value></data>
+  <data name="Plugin_SignIn" xml:space="preserve"><value>公式のOsmiumアカウントにログインしてストアを開いてください。</value></data>
 </root>

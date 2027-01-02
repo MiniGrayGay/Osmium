@@ -138,7 +138,11 @@ public sealed class PluginManager : IDisposable
         lock (_gate) return _preferences.Installed.GetValueOrDefault(plugin.Identity.Id)?.Enabled == true;
     }
 
-    public PluginInstance Install(Package package)
+    public PluginInstance Install(Package package) => Install(package, null, false);
+
+    public PluginInstance InstallChecked(Package package, PluginInstance? expected) => Install(package, expected, true);
+
+    private PluginInstance Install(Package package, PluginInstance? expected, bool checkVersion)
     {
         PluginInstance result;
         lock (_gate)
@@ -147,6 +151,8 @@ public sealed class PluginManager : IDisposable
             package = Package.ReadPackageCopy(package);
             var m = package.Manifest;
             var old = _plugins.GetValueOrDefault(m.Id);
+            if (checkVersion && (old != expected || old != null && Version.Parse(m.Version) <= Version.Parse(old.Identity.Version)))
+                throw new InvalidOperationException();
             Package.Require(old != null || _plugins.Count < 32);
             Package.Require(_plugins.Values.Where(p => p != old).Sum(p => p.Package.Size) + package.Size <= MaxStorage);
             var identity = new PluginIdentity(m.Id, m.Version, package.Digest);

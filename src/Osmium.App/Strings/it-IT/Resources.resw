@@ -2460,4 +2460,15 @@ Ripristina gli aggiornamenti incompleti e avvia Osmium. Il programma principale 
   <data name="Plugin_network_send" xml:space="preserve"><value>Inviare dati agli indirizzi selezionati</value></data>
   <data name="Plugin_network_background" xml:space="preserve"><value>Consentire richieste di rete in background</value></data>
   <data name="Plugin_session_panel" xml:space="preserve"><value>Sostituire il riquadro di stato della rete nelle sessioni remote</value></data>
+  <data name="Plugin_Store" xml:space="preserve"><value>Store delle estensioni</value></data>
+  <data name="Plugin_Back" xml:space="preserve"><value>Torna alle estensioni</value></data>
+  <data name="Plugin_Version" xml:space="preserve"><value>Versione</value></data>
+  <data name="Plugin_Update" xml:space="preserve"><value>Aggiorna</value></data>
+  <data name="Plugin_CheckUpdate" xml:space="preserve"><value>Cerca aggiornamenti</value></data>
+  <data name="Plugin_Sponsor" xml:space="preserve"><value>Sostieni lo sviluppatore</value></data>
+  <data name="Plugin_Latest" xml:space="preserve"><value>È già installata l’ultima versione.</value></data>
+  <data name="Plugin_NotListed" xml:space="preserve"><value>Estensione non presente nello store. Contatta l’autore per gli aggiornamenti.</value></data>
+  <data name="Plugin_Changed" xml:space="preserve"><value>La versione è cambiata. Ricarica la pagina e riprova.</value></data>
+  <data name="Plugin_Cancelled" xml:space="preserve"><value>Installazione annullata.</value></data>
+  <data name="Plugin_SignIn" xml:space="preserve"><value>Accedi con il tuo account ufficiale Osmium per aprire lo store.</value></data>
 </root>

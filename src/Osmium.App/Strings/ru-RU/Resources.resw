@@ -2460,4 +2460,15 @@ IP-адрес источника: {2}
   <data name="Plugin_network_send" xml:space="preserve"><value>Отправлять данные на выбранные адреса</value></data>
   <data name="Plugin_network_background" xml:space="preserve"><value>Отправлять сетевые запросы в фоновом режиме</value></data>
   <data name="Plugin_session_panel" xml:space="preserve"><value>Заменять панель состояния сети в удалённых сеансах</value></data>
+  <data name="Plugin_Store" xml:space="preserve"><value>Магазин плагинов</value></data>
+  <data name="Plugin_Back" xml:space="preserve"><value>К списку плагинов</value></data>
+  <data name="Plugin_Version" xml:space="preserve"><value>Версия</value></data>
+  <data name="Plugin_Update" xml:space="preserve"><value>Обновить</value></data>
+  <data name="Plugin_CheckUpdate" xml:space="preserve"><value>Проверить обновления</value></data>
+  <data name="Plugin_Sponsor" xml:space="preserve"><value>Поддержать разработчика</value></data>
+  <data name="Plugin_Latest" xml:space="preserve"><value>Установлена последняя версия.</value></data>
+  <data name="Plugin_NotListed" xml:space="preserve"><value>Плагина нет в магазине. Узнайте об обновлениях у автора.</value></data>
+  <data name="Plugin_Changed" xml:space="preserve"><value>Версия изменилась. Обновите страницу и повторите попытку.</value></data>
+  <data name="Plugin_Cancelled" xml:space="preserve"><value>Установка отменена.</value></data>
+  <data name="Plugin_SignIn" xml:space="preserve"><value>Чтобы открыть магазин, войдите в официальную учётную запись Osmium.</value></data>
 </root>

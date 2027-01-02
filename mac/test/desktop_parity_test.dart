@@ -71,7 +71,7 @@ void main() {
     }), isEmpty);
   });
 
-  test('desktop tunnels use the original tag matched during signaling', () {
+  test('desktop tunnels use the original tag matched during signaling', () async {
     final primary = Uint8List(32)..[0] = 1;
     final fixed = Uint8List(32)..[0] = 2;
     final material = DerivedSessionMaterial(

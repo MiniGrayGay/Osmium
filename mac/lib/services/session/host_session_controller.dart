@@ -1131,7 +1131,9 @@ class HostSessionController extends ChangeNotifier {
         );
         // Windows accepts the fixed code alongside the temporary one; the
         // AES key comes from ECDH alone, so only the auth tag differs.
-        final fixed = !fileOnly && settings.useFixedAccessCode ? fixedAccessCode.trim() : '';
+        final fixed = !fileOnly && settings.useFixedAccessCode
+            ? DeviceIdentity.normalizeAccessCode(fixedAccessCode)
+            : '';
         if (fixed.isNotEmpty) {
           final alt = _engine.deriveSessionMaterial(
             keyHandle: key.handle,
@@ -1200,14 +1202,17 @@ class HostSessionController extends ChangeNotifier {
       final expectedFixed = fixedTag != null && proof.$4
           ? material.bindSignalingAuthTag(fixedTag)
           : fixedTag;
-      if (!_validTag(proof.$3, expected) &&
-          (expectedFixed == null || !_validTag(proof.$3, expectedFixed))) {
+      final usesFixedCode =
+          expectedFixed != null && _validTag(proof.$3, expectedFixed);
+      if (!usesFixedCode && !_validTag(proof.$3, expected)) {
         return _reject(
           request,
           'INVALID_ACCESS_CODE',
           'Invalid remote access code',
         );
       }
+      // The controller proves the same code again inside the tunnel.
+      final tunnelTag = usesFixedCode ? fixedTag! : material.authTag32;
       authenticated = true;
       if (previous != null) {
         if (!_enabled || isControllingDevice(request.clientId)) {
@@ -1477,7 +1482,7 @@ class HostSessionController extends ChangeNotifier {
         if (workspace.interrupted) endReason = 'NETWORK_PATH_LOST';
         return;
       }
-      final tag = material.authTag32;
+      final tag = tunnelTag;
       int? macDisplayId;
       if (Platform.isMacOS && settings.hostMacDisplayUuid.isNotEmpty) {
         // Zero requests the primary display without reusing the UUID's old index.

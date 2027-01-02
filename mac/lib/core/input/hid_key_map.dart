@@ -1,6 +1,6 @@
 import '../constants/osmium_constants.dart';
 
-/// How the Mac Command key reaches the Windows host.
+/// How the Mac Command key reaches a Windows or Linux host.
 enum CommandKeyMapping { ctrl, win }
 
 /// USB HID keyboard usages (page 0x07) to Windows VK + set-1 scan codes.
@@ -18,6 +18,15 @@ class HidKeyMap {
   static const int rightShift = 0xE5;
   static const int rightAlt = 0xE6;
   static const int rightGui = 0xE7;
+
+  /// A Mac controlling a Mac keeps Command and Control as they are.
+  static CommandKeyMapping mappingFor(
+    String hostPlatform,
+    CommandKeyMapping setting, {
+    required bool macKeyboard,
+  }) => macKeyboard && hostPlatform == 'macos'
+      ? CommandKeyMapping.win
+      : setting;
 
   static WinKeySpec? lookup(
     int usage, {

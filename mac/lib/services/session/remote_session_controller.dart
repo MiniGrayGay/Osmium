@@ -2788,6 +2788,7 @@ class RemoteSessionController extends ChangeNotifier {
     if (_disposed || _recovery.visible == visible) return;
     _recovery.setVisible(visible);
     if (!visible) {
+      _heldHidKeys.clear();
       engine.releaseHeldInput(_sessionHandle, includeKeys: true);
       return;
     }
@@ -2981,15 +2982,39 @@ class RemoteSessionController extends ChangeNotifier {
     );
   }
 
-  /// Physical Mac key (USB HID usage) to the matching Windows key.
+  @visibleForTesting
+  void debugSetHost(Pointer<Void>? session, HostSessionStatusDto status) {
+    _sessionHandle = session;
+    _hostStatus = status;
+  }
+
+  // What each held key was sent as. The mapping can change before its release.
+  final _heldHidKeys = <int, WinKeySpec>{};
+
+  /// Physical key (USB HID usage) to the matching Windows key.
   void sendHidKey(int usage, bool isDown) {
-    final spec = HidKeyMap.lookup(usage, command: _settings.commandKeyMapping);
-    if (spec != null) sendKey(spec, isDown);
+    if (!isDown) {
+      final held = _heldHidKeys.remove(usage);
+      if (held != null) sendKey(held, false);
+      return;
+    }
+    final spec = _heldHidKeys[usage] ?? HidKeyMap.lookup(
+      usage,
+      command: HidKeyMap.mappingFor(
+        _hostStatus.platform,
+        _settings.commandKeyMapping,
+        macKeyboard: Platform.isMacOS,
+      ),
+    );
+    if (spec == null) return;
+    _heldHidKeys[usage] = spec;
+    sendKey(spec, true);
   }
 
   /// Releases everything the host may still think is held, e.g. after the
   /// window loses focus mid-chord.
   void releaseHeldInput() {
+    _heldHidKeys.clear();
     if (_viewOnly && _viewOnlyLocked) return;
     _resetGamepadMouse();
     if (_sessionHandle == null) return;
@@ -3641,6 +3666,7 @@ class RemoteSessionController extends ChangeNotifier {
       inkBoard.stop();
       engine.stopSession(_sessionHandle);
       _sessionHandle = null;
+      _heldHidKeys.clear();
     }
 
     try {

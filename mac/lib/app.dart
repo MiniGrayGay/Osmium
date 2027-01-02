@@ -36,7 +36,6 @@ class OsmiumMacApp extends ConsumerStatefulWidget {
 class _OsmiumMacAppState extends ConsumerState<OsmiumMacApp>
     with WidgetsBindingObserver {
   Locale? _nativeLocale;
-  bool _serverChosen = false;
   final _crashObserver = CrashNavigationObserver();
   @override
   void initState() {
@@ -133,11 +132,31 @@ class _OsmiumMacAppState extends ConsumerState<OsmiumMacApp>
         ),
       ),
       home: widget.sessionPage ??
-          (widget.chooseServer && !_serverChosen && !launchMode.isHeadless
-              ? ServerSelectionPage(onSelected: () => setState(() => _serverChosen = true))
-              : MacShell(disableWallpaperTinting: widget.disableWallpaperTinting)),
+          _ServerGate(
+            choose: widget.chooseServer && !launchMode.isHeadless,
+            child: MacShell(disableWallpaperTinting: widget.disableWallpaperTinting),
+          ),
     );
   }
+}
+
+class _ServerGate extends StatefulWidget {
+  const _ServerGate({required this.choose, required this.child});
+
+  final bool choose;
+  final Widget child;
+
+  @override
+  State<_ServerGate> createState() => _ServerGateState();
+}
+
+class _ServerGateState extends State<_ServerGate> {
+  late bool _choosing = widget.choose;
+
+  @override
+  Widget build(BuildContext context) => _choosing
+      ? ServerSelectionPage(onSelected: () => setState(() => _choosing = false))
+      : widget.child;
 }
 
 class _LoginWindowAgentHost extends ConsumerStatefulWidget {
